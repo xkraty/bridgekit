@@ -10,6 +10,14 @@ shows: a person on the agenda, a place, a filter.
 | iOS | `TitleMenuComponent` (`ios/Sources/Bridgekit/TitleMenuComponent.swift`) |
 | Android | `TitleMenuComponent` (`android/bridgekit/src/main/java/dev/bridgekit/TitleMenuComponent.kt`) |
 
+## Screenshots
+
+Taken in a real app (in Spanish), on the iOS simulator and the Android emulator.
+
+| iOS | Android |
+|---|---|
+| <img src="../images/title-menu-ios.png" width="260" alt="The title menu open on iOS, with Todos checked"> | <img src="../images/title-menu-android.png" width="260" alt="The title menu open on Android, with Todos selected"> |
+
 ## Markup
 
 ```erb

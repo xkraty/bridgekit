@@ -12,6 +12,14 @@ turbo_confirm: }` an app already has ask natively in the shells and with
 | iOS | `ConfirmComponent` (`ios/Sources/Bridgekit/ConfirmComponent.swift`) |
 | Android | `ConfirmComponent` (`android/bridgekit/src/main/java/dev/bridgekit/ConfirmComponent.kt`) |
 
+## Screenshots
+
+Taken in a real app (in Spanish), on the iOS simulator and the Android emulator.
+
+| iOS | Android |
+|---|---|
+| <img src="../images/confirm-ios.png" width="260" alt="A native confirmation with a red destructive button on iOS"> | <img src="../images/confirm-android.png" width="260" alt="A native confirmation dialog on Android"> |
+
 ## Markup
 
 Nothing new is needed. Options sit next to `data-turbo-confirm`:

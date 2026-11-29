@@ -10,6 +10,14 @@ views of the same thing (Day / Week).
 | iOS | `SegmentsComponent` (`ios/Sources/Bridgekit/SegmentsComponent.swift`) |
 | Android | `SegmentsComponent` (`android/bridgekit/src/main/java/dev/bridgekit/SegmentsComponent.kt`) |
 
+## Screenshots
+
+Taken in a real app (in Spanish), on the iOS simulator and the Android emulator.
+
+| iOS | Android |
+|---|---|
+| <img src="../images/segments-ios.png" width="260" alt="Three segments as the title on iOS"> | <img src="../images/segments-android.png" width="260" alt="Three toggle buttons as the title on Android"> |
+
 ## Markup
 
 ```erb

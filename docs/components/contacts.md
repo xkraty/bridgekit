@@ -14,6 +14,20 @@ needs no permission at all.
 | iOS | `ContactsComponent` (`ios/Sources/Bridgekit/ContactsComponent.swift`) |
 | Android | `ContactsComponent` (`android/bridgekit/src/main/java/dev/bridgekit/ContactsComponent.kt`) |
 
+## Screenshots
+
+Taken in a real app (in Spanish), on the iOS simulator and the Android emulator.
+
+| iOS, limited access | Android |
+|---|---|
+| <img src="../images/contacts-ios.png" width="260" alt="A checklist of the shared contacts, with the Add more contacts row"> | <img src="../images/contacts-android.png" width="260" alt="A checklist of the phone's contacts on Android"> |
+
+`more` on iOS 18, with limited access: the system picker, then the bigger list.
+
+| The system picker | After sharing one more |
+|---|---|
+| <img src="../images/contacts-more-ios.png" width="260" alt="iOS's contact access picker"> | <img src="../images/contacts-more-result-ios.png" width="260" alt="The checklist with the newly shared contact"> |
+
 ## Markup
 
 ```erb

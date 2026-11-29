@@ -10,6 +10,16 @@ contact picked: a new-customer form, an invitation.
 | iOS | `ContactPickerComponent` (`ios/Sources/Bridgekit/ContactPickerComponent.swift`) |
 | Android | `ContactPickerComponent` (`android/bridgekit/src/main/java/dev/bridgekit/ContactPickerComponent.kt`) |
 
+## Screenshots
+
+Taken in a real app (in Spanish), on the iOS simulator and the Android emulator.
+
+| iOS: the system picker | iOS: the fields filled |
+|---|---|
+| <img src="../images/contact-picker-ios.png" width="260" alt="The system contact picker on iOS"> | <img src="../images/contact-picker-filled-ios.png" width="260" alt="The name and phone fields filled from the picked contact"> |
+
+Android's picker is the Contacts app's own screen, which Android keeps out of screenshots.
+
 ## Markup
 
 ```erb
