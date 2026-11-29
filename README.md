@@ -40,6 +40,7 @@ bridgekit/
 | `review` | Asks for the store's rating prompt, which the OS may show | `AppStore.requestReview` | Play In-App Review | [review](docs/components/review.md) |
 | `keyboard` | Turns off iOS's ↑ ↓ Done bar above the keyboard on a page | The web view's accessory view removed | Nothing to do | [keyboard](docs/components/keyboard.md) |
 | `logo` | An image (light and dark) in place of the screen's title | `UIImageView` title view | `ImageView` in the toolbar | [logo](docs/components/logo.md) |
+| `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A web strip, with a selection haptic per letter | A web strip, with a selection haptic per letter | [section-index](docs/components/section-index.md) |
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
@@ -211,16 +212,30 @@ Raster images, 30 pt/dp tall. The plain title stays until they load and
 remains the accessibility label (or `label:`). It gives way to title-menu
 and segments.
 
+### section-index
+
+```erb
+<%= render Bridgekit::SectionIndex.new(label: "Jump to a letter", class: "letters") do |index| %>
+  <% index.with_entry title: "A", href: "#people-a" %>
+  <% index.with_entry title: "B" %>
+  <% index.with_entry title: "#", href: "#people-other", label: "Other" %>
+<% end %>
+```
+
+A web control everywhere, with a selection haptic per letter in the apps
+(`haptic:`). Entries without `href:` are dimmed placeholders; scrubbing
+over one lands on the nearest live entry. The app styles and places it.
+
 ## Install
 
-The examples use the tag `0.5.0`. Tags carry no `v`, so the JitPack version,
+The examples use the tag `0.6.0`. Tags carry no `v`, so the JitPack version,
 the SPM version and the gem's `VERSION` are the same string.
 
 ### Rails
 
 ```ruby
 # Gemfile
-gem "bridgekit", github: "xkraty/bridgekit", tag: "0.5.0"
+gem "bridgekit", github: "xkraty/bridgekit", tag: "0.6.0"
 ```
 
 The engine adds its pins to the app's importmap and its files to the asset
@@ -257,7 +272,7 @@ controller and helper), and adds the new ones on upgrade.
 ### iOS
 
 In Xcode: File › Add Package Dependencies…, `https://github.com/xkraty/bridgekit`,
-from `0.5.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
+from `0.6.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
 1.3.1. Then register bridgekit's components with the app's own:
 
 ```swift
@@ -290,7 +305,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.xkraty:bridgekit:0.5.0")
+    implementation("com.github.xkraty:bridgekit:0.6.0")
 }
 ```
 

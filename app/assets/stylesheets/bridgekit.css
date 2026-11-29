@@ -37,6 +37,15 @@
     display: contents;
   }
 
+  /* section-index: a finger on the strip scrubs it, so it must not scroll
+     the page, select the letters or open iOS's link callout. */
+  [data-controller~="bridgekit--section-index"] {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   /* The other way round: the contact picker and contacts have no web
      version, so they show only where the app registered the native half.
      data-bridgekit-requires="contacts" (or any component's name) hides any
