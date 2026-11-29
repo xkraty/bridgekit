@@ -18,7 +18,7 @@
 //
 //  Several numbers: when the page asks for a phone and the contact has more
 //  than one, the picker opens the contact's card and the person taps the
-//  number. Only phone numbers are tappable there; the email is then the
+//  number. The card shows only phone numbers; the email is then the
 //  contact's first. With no phone asked for, the same goes for emails. A
 //  phone the person didn't choose is the mobile one, else the first.
 //
@@ -95,12 +95,11 @@ enum ContactPick {
     }
 
     static func configure(_ picker: CNContactPickerViewController, for fields: [String]) {
-        var shown: [String] = []
-        if fields.contains("phone") { shown.append(CNContactPhoneNumbersKey) }
-        if fields.contains("email") { shown.append(CNContactEmailAddressesKey) }
-        if !shown.isEmpty { picker.displayedPropertyKeys = shown }
-
         guard let key = chosenKey(for: fields) else { return }
+        // The card shows only what can be chosen: a tap on anything else
+        // (an email while choosing a phone) would run its default action,
+        // composing a mail, instead of returning it.
+        picker.displayedPropertyKeys = [key]
         // One value or none: the contact itself is the pick. More: its card
         // opens and only that key's values can be tapped.
         picker.predicateForSelectionOfContact = NSPredicate(format: "%K.@count <= 1", key)

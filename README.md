@@ -35,6 +35,10 @@ bridgekit/
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
 
+Replies are camelCase JSON (`givenName`, `index`). On iOS they go through
+`Hotwire.config.jsonEncoder`, so an app that sets it to
+`.convertToSnakeCase` breaks them; leave it at the default.
+
 ### title-menu
 
 ```erb

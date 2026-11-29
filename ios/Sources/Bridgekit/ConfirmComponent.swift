@@ -13,11 +13,12 @@
 //
 //  A destructive confirm is an action sheet on iPhone (the confirm button in
 //  red, cancel apart at the bottom); anything else, and every confirm on
-//  iPad, is an alert. Labels the page didn't set are the package's own "OK"
+//  iPad or Mac, is an alert. Labels the page didn't set are the package's own "OK"
 //  and "Cancel", in English or Spanish.
 //
-//  Every "show" gets exactly one answer, so Turbo's promise never hangs: a
-//  second confirm while one is up, or a screen that can't present, is a no.
+//  Every "show" gets an answer, so Turbo's promise doesn't hang: an
+//  unreadable message, a second confirm while one is up, or a screen that
+//  can't present is a no.
 //
 
 import HotwireNative
@@ -33,7 +34,10 @@ public final class ConfirmComponent: BridgeComponent {
     override public func onReceive(message: Message) {
         switch message.event {
         case "show":
-            guard let request: Confirm.Request = message.data() else { return }
+            guard let request: Confirm.Request = message.data() else {
+                answer(false, to: message)
+                return
+            }
             show(request, for: message)
         default:
             logger.warning("Unknown confirm event: \(message.event)")
@@ -41,7 +45,7 @@ public final class ConfirmComponent: BridgeComponent {
     }
 
     private func show(_ request: Confirm.Request, for message: Message) {
-        guard let presenter = viewController.map(Confirm.topmost), !(presenter is UIAlertController) else {
+        guard let presenter = viewController.map(Confirm.topmost), Confirm.canPresent(from: presenter) else {
             answer(false, to: message)
             return
         }
@@ -95,8 +99,19 @@ enum Confirm {
         let confirmed: Bool
     }
 
+    /// An action sheet only on iPhone: on iPad (and Mac Catalyst) it would
+    /// need a popover anchor the page can't give.
     static func style(for request: Request, idiom: UIUserInterfaceIdiom) -> UIAlertController.Style {
-        request.destructive && idiom != .pad ? .actionSheet : .alert
+        request.destructive && idiom == .phone ? .actionSheet : .alert
+    }
+
+    /// UIKit drops a presentation silently from a view off screen, or from
+    /// one already presenting (say, a modal on its way out); the page would
+    /// wait forever. Those, and another dialog up, answer no instead.
+    static func canPresent(from presenter: UIViewController) -> Bool {
+        presenter.viewIfLoaded?.window != nil
+            && presenter.presentedViewController == nil
+            && !(presenter is UIAlertController)
     }
 
     static func controller(for request: Request, idiom: UIUserInterfaceIdiom,

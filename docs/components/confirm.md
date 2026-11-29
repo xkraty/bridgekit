@@ -61,6 +61,11 @@ Turbo), keeping whatever was there before as the fallback. Pass
 `registerBridgekit(application, { confirm: false })` to leave Turbo's hook
 alone, or `{ turbo: Turbo }` if Turbo isn't on `window`.
 
+An app with its own confirm method sets it before `registerBridgekit`, so
+bridgekit keeps it as the fallback; one set afterwards replaces bridgekit's.
+Turbo 7's `setConfirmMethod` can't be read back, so there the fallback is
+always `window.confirm`.
+
 ## Web fallback
 
 The hook decides on every confirm. If the bridge says the app registered
@@ -84,16 +89,17 @@ Native → web:
 | that `show` message | `{ confirmed: boolean }` | Resolves Turbo's promise: `true` submits, `false` doesn't. A reply without `confirmed` is a no. |
 
 The reply goes to the very message (by id), never "the latest show", and
-every `show` gets exactly one reply, so the submission never hangs: cancel,
-back, a tap outside, a second confirm while one is up, or a screen that
-can't present all answer `false`.
+every `show` gets a reply, so the submission doesn't hang: cancel, back, a
+tap outside, an unreadable message, a second confirm while one is up, a
+screen that can't present, or (Android) the screen stopping with the dialog
+open all answer `false`.
 
 ## Native rendering
 
 - **iOS:** `UIAlertController`. Destructive on iPhone: an action sheet, the
   confirm action `.destructive`, cancel at the bottom. Everything else, and
-  every confirm on iPad (an action sheet there would need an anchor), is an
-  alert with the confirm action preferred (bold) unless destructive.
+  every confirm on iPad or Mac (an action sheet there would need an anchor),
+  is an alert with the confirm action preferred (bold) unless destructive.
   Presented over whatever is on screen, a modal included.
 - **Android:** `MaterialAlertDialogBuilder`, so the app theme must be a
   Material Components or Material 3 theme. A destructive confirm's button

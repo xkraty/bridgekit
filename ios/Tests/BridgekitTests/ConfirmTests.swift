@@ -65,9 +65,25 @@ struct ConfirmTests {
         #expect(answers == [true, false])
     }
 
-    @Test func aPageInAModalPresentsOverTheModal() {
+    @Test func aScreenOffScreenCantPresent() {
         let screen = FakeScreen()
         #expect(Confirm.topmost(from: screen) === screen)
+        #expect(Confirm.canPresent(from: screen) == false)
+    }
+
+    @Test func anUnreadableShowAnswersNo() async throws {
+        let screen = FakeScreen()
+        let bridge = FakeBridge(destination: screen)
+        let component = ConfirmComponent(destination: screen, delegate: bridge)
+
+        component.didReceive(message: message("confirm", "show", #"{"description":"no title"}"#))
+        try await Task.sleep(for: .milliseconds(50))
+
+        #expect(bridge.replies.last?.jsonData == #"{"confirmed":false}"#)
+    }
+
+    @Test func onAMacTooADestructiveConfirmIsAnAlert() {
+        #expect(Confirm.style(for: Confirm.Request(title: "¿Borrar?", destructive: true), idiom: .mac) == .alert)
     }
 
     @Test func aScreenThatCantPresentAnswersNo() async throws {

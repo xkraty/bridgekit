@@ -52,14 +52,15 @@ export function confirmMethod({ fallback, root, sourceLink = () => null, bridge 
     if (!web?.supportsComponent(COMPONENT)) return fallback(message, form, submitter)
 
     const elements = [ submitter, sourceLink(form, message), form ].filter(Boolean)
+    // supportsComponent means the adapter is set, so send delivers now and
+    // the native side answers every "show".
     return new Promise(resolve => {
-      const id = web.send({
+      web.send({
         component: COMPONENT,
         event: "show",
         data: { ...confirmPayload(message, elements, root), metadata: { url: globalThis.location?.href } },
         callback: ({ data }) => resolve(data?.confirmed === true)
       })
-      if (id == null) resolve(fallback(message, form, submitter))
     })
   }
 }

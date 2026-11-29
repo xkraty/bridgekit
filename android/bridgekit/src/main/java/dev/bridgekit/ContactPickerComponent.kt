@@ -11,6 +11,7 @@ import android.provider.ContactsContract.CommonDataKinds.StructuredName
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Data
 import android.util.Log
+import java.util.UUID
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.hotwire.core.bridge.BridgeComponent
@@ -61,18 +62,30 @@ class ContactPickerComponent(
 
         // The activity's registry, not the fragment's registerForActivityResult:
         // components are created after the fragment started, when the
-        // lifecycle-bound one refuses to register.
+        // lifecycle-bound one refuses to register. A fresh key each time:
+        // message ids restart with every page, and a result parked for an
+        // old key (the activity was recreated while the picker was up) would
+        // be handed to a new registration at once, stale.
+        var delivered = false
         val registered = activity.activityResultRegistry.register(
-            "bridgekit-contact-picker-${message.id}",
+            "bridgekit-contact-picker-${UUID.randomUUID()}",
             ActivityResultContracts.StartActivityForResult()
         ) { result ->
+            delivered = true
             finish()
             val uri = result.data?.data
             if (result.resultCode != Activity.RESULT_OK || uri == null) return@register
-            val contact = ContactReader(activity.contentResolver).read(uri, kind, request.fields)
+            val contact = try {
+                ContactReader(activity.contentResolver).read(uri, kind, request.fields)
+            } catch (error: RuntimeException) {
+                // A picker that returned no read grant, a provider that threw.
+                Log.w(TAG, "Picked contact unreadable: $uri", error)
+                return@register
+            }
             replyWith(message.replacing(jsonData = contact.toJson()))
         }
         launcher = registered
+        if (delivered) return
 
         try {
             registered.launch(Intent(Intent.ACTION_PICK, kind.uri))

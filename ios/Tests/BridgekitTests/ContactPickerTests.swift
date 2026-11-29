@@ -66,7 +66,7 @@ struct ContactPickerTests {
         let picker = CNContactPickerViewController()
         ContactPick.configure(picker, for: ["name", "phone", "email"])
 
-        #expect(picker.displayedPropertyKeys == [CNContactPhoneNumbersKey, CNContactEmailAddressesKey])
+        #expect(picker.displayedPropertyKeys == [CNContactPhoneNumbersKey])
         #expect(picker.predicateForSelectionOfContact?.evaluate(with: rita) == false)
         #expect(picker.predicateForSelectionOfProperty?.predicateFormat == #"key == "phoneNumbers""#)
     }
@@ -82,6 +82,7 @@ struct ContactPickerTests {
 
         #expect(picker.predicateForSelectionOfContact == nil)
         #expect(picker.predicateForSelectionOfProperty == nil)
+        #expect(picker.displayedPropertyKeys == nil)
     }
 
     @Test func aCancelSendsNoReply() {

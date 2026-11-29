@@ -40,6 +40,17 @@ test("looks in the form first, then the whole page", () => {
   assert.equal(outside.value, "600")
 })
 
+test("a bad selector is skipped, and the other fields still fill", () => {
+  const phone = new FakeInput()
+  const scope = { querySelector: selector => { if (selector === "#!") throw new SyntaxError("bad"); return phone } }
+  const error = console.error
+  console.error = () => {}
+  fillFields({ name: "#!", phone: "#phone" }, { name: "Rita", phone: "600" }, { scope })
+  console.error = error
+
+  assert.equal(phone.value, "600")
+})
+
 test("skips selectors that match nothing, and a missing form", () => {
   assert.deepEqual(fillFields({ phone: "#nope" }, { phone: "600" }, { scope: null, root: scopeOf({}) }), [])
 })

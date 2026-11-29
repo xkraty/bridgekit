@@ -15,7 +15,7 @@ export function fillFields(fields, contact, { scope, root = scope }) {
     const value = contact?.[field]
     if (typeof value !== "string" || value === "") continue
 
-    const input = scope?.querySelector(selector) ?? root?.querySelector(selector)
+    const input = find(scope, selector) ?? find(root, selector)
     if (!input) continue
 
     input.value = value
@@ -23,6 +23,17 @@ export function fillFields(fields, contact, { scope, root = scope }) {
     written.push(input)
   }
   return written
+}
+
+// querySelector, with a bad selector skipped (and logged) rather than
+// stopping the rest of the fill.
+function find(scope, selector) {
+  try {
+    return scope?.querySelector(selector) ?? null
+  } catch (error) {
+    console.error(`bridgekit: contact-picker field selector ${JSON.stringify(selector)} is invalid`, error)
+    return null
+  }
 }
 
 // The fields to ask the native picker for: the known ones the page maps.

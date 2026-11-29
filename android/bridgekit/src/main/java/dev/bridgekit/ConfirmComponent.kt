@@ -25,8 +25,9 @@ import kotlinx.serialization.json.Json
  * A Material dialog (the app theme must be a Material Components or
  * Material 3 one); a destructive confirm's button takes the theme's
  * colorError. Labels the page didn't set are the platform's own OK and
- * Cancel. Every "show" gets exactly one answer, so Turbo's promise never
- * hangs: a second confirm while one is up is a no.
+ * Cancel. Every "show" gets one answer, so Turbo's promise doesn't hang: an
+ * unreadable message, a second confirm while one is up, or the screen
+ * stopping with the dialog open is a no.
  */
 class ConfirmComponent(
     name: String,
@@ -37,7 +38,7 @@ class ConfirmComponent(
 
     override fun onReceive(message: Message) {
         when (message.event) {
-            "show" -> ConfirmRequest.decode(message.jsonData)?.let { show(it, message) }
+            "show" -> ConfirmRequest.decode(message.jsonData)?.let { show(it, message) } ?: answer(message, confirmed = false)
             else -> Log.w(TAG, "Unknown confirm event: ${message.event}")
         }
     }
@@ -74,6 +75,15 @@ class ConfirmComponent(
                     }
                 }
             }
+    }
+
+    /**
+     * The screen went away (another screen, the app backgrounded, the
+     * activity recreated) with the dialog up: close it, which answers no
+     * through the dismiss listener, rather than leak its window.
+     */
+    override fun onStop() {
+        dialog?.dismiss()
     }
 
     /** Replies to this very message, not the latest "show". */

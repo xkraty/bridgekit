@@ -49,9 +49,8 @@ Phone numbers come as the address book has them (`+34 600 12 34 56`,
 ## Several phones or emails
 
 - **iOS:** when the page asks for a phone and the contact has more than
-  one, the picker opens the contact's card and the person taps the number;
-  only phone numbers can be tapped there. The email is then the contact's
-  first. With no phone asked for, the same goes for emails. A phone nobody
+  one, the picker opens the contact's card, showing only its phone numbers,
+  and the person taps one. The email is then the contact's first. With no phone asked for, the same goes for emails. A phone nobody
   chose is the mobile (or iPhone) one, else the first.
 - **Android:** with a phone asked for, the system picker lists phone
   numbers, each under its contact, so the person picks the number itself.
