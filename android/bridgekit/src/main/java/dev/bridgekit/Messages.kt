@@ -96,6 +96,26 @@ internal data class FabRequest(
     }
 }
 
+/** toolbar's "connect". */
+@Serializable
+internal data class ToolbarRequest(
+    val more: String = "More",
+    val items: List<Item> = emptyList()
+) {
+    @Serializable
+    data class Item(
+        val title: String,
+        val androidIcon: String? = null,
+        val placement: String = "bar",
+        val enabled: Boolean = true,
+        val destructive: Boolean = false
+    )
+
+    companion object {
+        fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "toolbar")
+    }
+}
+
 /** logo's "connect". */
 @Serializable
 internal data class LogoRequest(

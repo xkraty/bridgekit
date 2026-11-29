@@ -37,7 +37,8 @@ public enum Bridgekit {
         FabComponent.self,
         ReviewComponent.self,
         KeyboardComponent.self,
-        LogoComponent.self
+        LogoComponent.self,
+        ToolbarComponent.self
     ]
 
     /// Where app-shipped icons are looked up before SF Symbols. The app's

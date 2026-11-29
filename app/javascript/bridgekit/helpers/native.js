@@ -79,6 +79,30 @@ export function titleTaken(root) {
   return Boolean(root?.querySelector?.(TITLE_CONTROLS))
 }
 
+// The toolbar's places: the shared group, the button apart at the trailing
+// end, and the "⋯" menu.
+export const TOOLBAR_PLACEMENTS = ["bar", "primary", "more"]
+export const TOOLBAR_LIMIT = 3
+
+// What toolbar's "connect" sends, from each item's payload (itemPayload),
+// placement and enabled state: up to three bar buttons and one primary, and
+// every more item; the rest are dropped. `shown` holds the indexes of the
+// items kept, so a reply's index finds its element.
+export function toolbarPayload(items, more) {
+  const counts = { bar: 0, primary: 0 }
+  const limits = { bar: TOOLBAR_LIMIT, primary: 1 }
+  const shown = []
+  const payload = []
+  items.forEach(({ item, placement, enabled }, index) => {
+    const place = TOOLBAR_PLACEMENTS.includes(placement) ? placement : "bar"
+    if (place !== "more" && ++counts[place] > limits[place]) return
+    const { selected, destructive, ...rest } = item
+    shown.push(index)
+    payload.push({ ...rest, placement: place, enabled, ...(place === "more" && destructive ? { destructive: true } : {}) })
+  })
+  return { shown, data: { more: more || "More", items: payload } }
+}
+
 // What logo's "connect" sends: absolute URLs, dark falling back to light.
 export function logoPayload({ light, dark, label }, base) {
   const absolute = url => new URL(url, base).href

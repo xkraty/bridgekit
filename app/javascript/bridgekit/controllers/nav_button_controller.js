@@ -16,9 +16,9 @@
 import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
 import { ITEM_ATTRIBUTES, itemPayload, watchItems } from "bridgekit/helpers/items"
 import { isEnabled } from "bridgekit/helpers/native"
+import { STATE, clickTarget, watchClickTargets } from "bridgekit/helpers/targets"
 
 const LIMIT = 2
-const STATE = ["disabled", "aria-disabled"]
 
 export default class extends BridgeComponent {
   static component = "nav-button"
@@ -45,32 +45,14 @@ export default class extends BridgeComponent {
     })
     const buttons = shown.map(element => {
       const { selected, ...button } = itemPayload(element, { destructive: false })
-      return { ...button, side: this.#side(element), enabled: isEnabled(element, this.#target(element)) }
+      return { ...button, side: this.#side(element), enabled: isEnabled(element, clickTarget(element)) }
     })
-    this.#watchTargets(shown)
+    this.targetObserver?.disconnect()
+    this.targetObserver = watchClickTargets(shown, () => this.#show())
     this.send("connect", { buttons }, ({ data }) => shown[data.index]?.click())
   }
 
   #side(element) {
     return element.dataset.bridgeSide === "left" ? "left" : "right"
-  }
-
-  // A click: button greys out with the element it clicks (a form's submit,
-  // which Turbo disables while the form submits).
-  #target(element) {
-    const selector = element.getAttribute("data-bridgekit--click-selector-value")
-    return selector ? document.querySelector(selector) : null
-  }
-
-  // Watched through the document, by selector, so a target a Turbo Stream
-  // replaced is still watched.
-  #watchTargets(elements) {
-    this.targetObserver?.disconnect()
-    const selectors = elements.map(element => element.getAttribute("data-bridgekit--click-selector-value")).filter(Boolean)
-    if (!selectors.length) return
-    this.targetObserver = new MutationObserver(mutations => {
-      if (mutations.some(({ target }) => selectors.some(selector => target.matches?.(selector)))) this.#show()
-    })
-    this.targetObserver.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: STATE })
   }
 }

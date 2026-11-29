@@ -41,6 +41,7 @@ bridgekit/
 | `keyboard` | Turns off iOS's ↑ ↓ Done bar above the keyboard on a page | The web view's accessory view removed | Nothing to do | [keyboard](docs/components/keyboard.md) |
 | `logo` | An image (light and dark) in place of the screen's title | `UIImageView` title view | `ImageView` in the toolbar | [logo](docs/components/logo.md) |
 | `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A web strip, with a selection haptic per letter | A web strip, with a selection haptic per letter | [section-index](docs/components/section-index.md) |
+| `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon buttons and a FAB | [toolbar](docs/components/toolbar.md) |
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
@@ -225,6 +226,20 @@ and segments.
 A web control everywhere, with a selection haptic per letter in the apps
 (`haptic:`). Entries without `href:` are dimmed placeholders; scrubbing
 over one lands on the nearest live entry. The app styles and places it.
+
+### toolbar
+
+```erb
+<%= render Bridgekit::Toolbar.new(label: "Booking actions") do |bar| %>
+  <% bar.with_button title: "Call", icon: "phone", href: "tel:+34600000000" %>
+  <% bar.with_button title: "Move", icon: "calendar", href: new_booking_move_path(@booking), primary: true %>
+  <% bar.with_more_item title: "Cancel booking", href: new_booking_cancellation_path(@booking), destructive: true %>
+<% end %>
+```
+
+Buttons need an icon. Up to three share a group, one `primary: true` stands
+apart at the end, and more items go in a "⋯" menu. On iOS it belongs on a
+screen without a tab bar (`Hotwire.config.hideTabBarWhenPushed`).
 
 ## Install
 
