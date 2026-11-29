@@ -12,6 +12,8 @@ class EngineTest < ActiveSupport::TestCase
     assert_match %r{/assets/bridgekit/confirm-\w+\.js}, imports["bridgekit/confirm"]
     assert_match %r{/assets/bridgekit/controllers/contact_picker_controller-\w+\.js}, imports["bridgekit/controllers/contact_picker_controller"]
     assert_match %r{/assets/bridgekit/helpers/contacts-\w+\.js}, imports["bridgekit/helpers/contacts"]
+    assert_match %r{/assets/bridgekit/controllers/contacts_controller-\w+\.js}, imports["bridgekit/controllers/contacts_controller"]
+    assert_match %r{/assets/bridgekit/helpers/address_book-\w+\.js}, imports["bridgekit/helpers/address_book"]
   end
 
   test "serves the stylesheet" do

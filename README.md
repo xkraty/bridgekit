@@ -31,6 +31,7 @@ bridgekit/
 | `segments` | Up to 3 segmented buttons at the top: Día / Semana | `UISegmentedControl` as the title view | `MaterialButtonToggleGroup` in the toolbar | [segments](docs/components/segments.md) |
 | `confirm` | Every `data-turbo-confirm` as a native dialog, no markup | `UIAlertController` (an action sheet when destructive) | `MaterialAlertDialogBuilder` | [confirm](docs/components/confirm.md) |
 | `contact-picker` | A button that fills form fields from the address book | `CNContactPickerViewController` | `ACTION_PICK` on the contacts provider | [contact-picker](docs/components/contact-picker.md) |
+| `contacts` | The address book as `[{ name, phones }]` for the page to list, with permission | `CNContactStore`, limited access honoured | `READ_CONTACTS` asked at runtime, `ContactsContract` | [contacts](docs/components/contacts.md) |
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
@@ -98,16 +99,32 @@ in browsers. Options sit beside it:
 selectors. The button only shows in a shell with the component; there is no
 web version. No contacts permission on either platform.
 
+### contacts
+
+```erb
+<%= render Bridgekit::Contacts.new(data: { controller: "import",
+      action: "bridgekit--contacts:loaded->import#show bridgekit--contacts:denied->import#explain" }) do %>
+  … the page's own checklist …
+<% end %>
+```
+
+Asks for the address book when the element connects and dispatches
+`bridgekit--contacts:loaded` with `{ status, contacts: [{ name, phones }] }`
+(named contacts only, mobile first) or `:denied`. Draws nothing itself. The
+app declares the permission: `NSContactsUsageDescription` on iOS,
+`READ_CONTACTS` in the Android manifest. `data-bridgekit-requires="contacts"`
+hides any element (a link to the import page) where the shell lacks it.
+
 ## Install
 
-The examples use the tag `0.2.0`. Tags carry no `v`, so the JitPack version,
+The examples use the tag `0.3.0`. Tags carry no `v`, so the JitPack version,
 the SPM version and the gem's `VERSION` are the same string.
 
 ### Rails
 
 ```ruby
 # Gemfile
-gem "bridgekit", github: "xkraty/bridgekit", tag: "0.2.0"
+gem "bridgekit", github: "xkraty/bridgekit", tag: "0.3.0"
 ```
 
 The engine adds its pins to the app's importmap and its files to the asset
@@ -144,7 +161,7 @@ controller and helper), and adds the new ones on upgrade.
 ### iOS
 
 In Xcode: File › Add Package Dependencies…, `https://github.com/xkraty/bridgekit`,
-from `0.2.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
+from `0.3.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
 1.3.1. Then register bridgekit's components with the app's own:
 
 ```swift
@@ -157,8 +174,9 @@ Hotwire.registerBridgeComponents(Bridgekit.components + [
 ```
 
 iOS 15 or later. Icons are looked up in the main bundle's asset catalog
-first; set `Bridgekit.iconBundle` if the app keeps them elsewhere. No
-`Info.plist` keys: the contact picker needs no Contacts permission.
+first; set `Bridgekit.iconBundle` if the app keeps them elsewhere. The
+contact picker needs no `Info.plist` key; `contacts` needs
+`NSContactsUsageDescription`, saying why the app reads the address book.
 
 ### Android
 
@@ -176,7 +194,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.xkraty:bridgekit:0.2.0")
+    implementation("com.github.xkraty:bridgekit:0.3.0")
 }
 ```
 
@@ -190,7 +208,9 @@ Hotwire.registerBridgeComponents(
 
 minSdk 28. `segments` draws Material buttons and `confirm` a Material
 dialog, so the app theme must be a Material Components or Material 3 theme.
-The contact picker needs no `READ_CONTACTS`. bridgekit parses its own messages,
+The contact picker needs no `READ_CONTACTS`; `contacts` needs
+`<uses-permission android:name="android.permission.READ_CONTACTS" />` in the
+app's manifest, and asks for it at runtime. bridgekit parses its own messages,
 so it doesn't mind which `Hotwire.config.jsonConverter` the app uses.
 
 ## Local development

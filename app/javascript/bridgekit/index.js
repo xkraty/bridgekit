@@ -5,6 +5,7 @@
 //   registerBridgekit(application)
 import ClickController from "bridgekit/controllers/click_controller"
 import ContactPickerController from "bridgekit/controllers/contact_picker_controller"
+import ContactsController from "bridgekit/controllers/contacts_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
 import TitleMenuController from "bridgekit/controllers/title_menu_controller"
 import { installConfirm } from "bridgekit/confirm"
@@ -12,6 +13,7 @@ import { installConfirm } from "bridgekit/confirm"
 export const controllers = {
   "bridgekit--click": ClickController,
   "bridgekit--contact-picker": ContactPickerController,
+  "bridgekit--contacts": ContactsController,
   "bridgekit--segments": SegmentsController,
   "bridgekit--title-menu": TitleMenuController
 }

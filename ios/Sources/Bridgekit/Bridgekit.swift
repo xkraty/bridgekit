@@ -21,14 +21,15 @@ import UIKit
 public enum Bridgekit {
     /// The same string as the gem's and the Android library's: one tag of
     /// this repository is one message protocol.
-    public static let version = "0.2.0"
+    public static let version = "0.3.0"
 
     /// Every component in the package.
     public static let components: [BridgeComponent.Type] = [
         TitleMenuComponent.self,
         SegmentsComponent.self,
         ConfirmComponent.self,
-        ContactPickerComponent.self
+        ContactPickerComponent.self,
+        ContactsComponent.self
     ]
 
     /// Where app-shipped icons are looked up before SF Symbols. The app's
