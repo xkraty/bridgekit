@@ -1,7 +1,13 @@
 # JitPack builds the Android library from a git tag of this repository:
 #   implementation("com.github.xkraty:bridgekit:<tag>")
-# Gradle itself picks the daemon JDK (android/gradle/gradle-daemon-jvm.properties).
+#
+# Gradle runs on the JDK installed here. android/gradle/gradle-daemon-jvm.properties
+# pins the daemon to JetBrains 25 (the JDK Android Studio ships) for local
+# builds; on JitPack that would download and unpack a JDK on every build, which
+# broke the 0.3.0 build. So the pin is dropped here first. AGP and Gradle need
+# JDK 17 or later; the library targets Java 17.
 jdk:
   - openjdk21
 install:
+  - rm -f android/gradle/gradle-daemon-jvm.properties
   - cd android && ./gradlew :bridgekit:publishToMavenLocal --no-configuration-cache
