@@ -14,6 +14,11 @@ class EngineTest < ActiveSupport::TestCase
     assert_match %r{/assets/bridgekit/helpers/contacts-\w+\.js}, imports["bridgekit/helpers/contacts"]
     assert_match %r{/assets/bridgekit/controllers/contacts_controller-\w+\.js}, imports["bridgekit/controllers/contacts_controller"]
     assert_match %r{/assets/bridgekit/helpers/address_book-\w+\.js}, imports["bridgekit/helpers/address_book"]
+    %w[toast haptic menu nav_button fab review keyboard].each do |name|
+      assert_match %r{/assets/bridgekit/controllers/#{name}_controller-\w+\.js}, imports["bridgekit/controllers/#{name}_controller"]
+    end
+    assert_match %r{/assets/bridgekit/helpers/once-\w+\.js}, imports["bridgekit/helpers/once"]
+    assert_match %r{/assets/bridgekit/helpers/native-\w+\.js}, imports["bridgekit/helpers/native"]
   end
 
   test "serves the stylesheet" do

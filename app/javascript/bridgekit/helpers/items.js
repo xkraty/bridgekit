@@ -1,5 +1,6 @@
-// Pure helpers shared by the picker controllers (title-menu, segments). No
-// imports, so test/javascript runs them under plain Node.
+// Pure helpers shared by the controllers built on items (title-menu,
+// segments, menu, nav-button, fab). No imports, so test/javascript runs them
+// under plain Node.
 
 // The attributes an item's native rendering depends on. A change to any of
 // them (a Turbo morph flipping data-bridge-selected, say) resends the control.
@@ -25,9 +26,9 @@ export function itemPayload(element, { destructive = true } = {}) {
 }
 
 // Calls `callback` once after any burst of changes to the items: added,
-// removed, or one of ITEM_ATTRIBUTES changed. Returns the observer, for
-// disconnect().
-export function watchItems(element, callback, { schedule = queueMicrotask } = {}) {
+// removed, or one of `attributes` (ITEM_ATTRIBUTES by default) changed.
+// Returns the observer, for disconnect().
+export function watchItems(element, callback, { schedule = queueMicrotask, attributes = ITEM_ATTRIBUTES } = {}) {
   let queued = false
   const observer = new MutationObserver(() => {
     if (queued) return
@@ -37,6 +38,6 @@ export function watchItems(element, callback, { schedule = queueMicrotask } = {}
       callback()
     })
   })
-  observer.observe(element, { subtree: true, childList: true, attributes: true, attributeFilter: ITEM_ATTRIBUTES })
+  observer.observe(element, { subtree: true, childList: true, attributes: true, attributeFilter: attributes })
   return observer
 }

@@ -9,8 +9,31 @@
  */
 @layer bridgekit {
   [data-bridge-components~="title-menu"] [data-controller~="bridgekit--title-menu"],
-  [data-bridge-components~="segments"] [data-controller~="bridgekit--segments"] {
+  [data-bridge-components~="segments"] [data-controller~="bridgekit--segments"],
+  [data-bridge-components~="nav-button"] [data-controller~="bridgekit--nav-button"],
+  [data-bridge-components~="fab"] [data-controller~="bridgekit--fab"],
+  [data-bridge-components~="toast"] [data-controller~="bridgekit--toast"],
+  [data-bridge-components~="menu"] [data-controller~="bridgekit--menu"] > [data-bridgekit--menu-target~="list"] {
     display: none !important;
+  }
+
+  /* An element of the app's that a native control stands in for, such as a
+     form's own Save button under a native nav-bar Save:
+     data-bridgekit-replaced-by="nav-button" hides it where the app draws
+     that component. */
+  [data-bridge-components~="title-menu"] [data-bridgekit-replaced-by~="title-menu"],
+  [data-bridge-components~="segments"] [data-bridgekit-replaced-by~="segments"],
+  [data-bridge-components~="nav-button"] [data-bridgekit-replaced-by~="nav-button"],
+  [data-bridge-components~="fab"] [data-bridgekit-replaced-by~="fab"],
+  [data-bridge-components~="toast"] [data-bridgekit-replaced-by~="toast"],
+  [data-bridge-components~="menu"] [data-bridgekit-replaced-by~="menu"] {
+    display: none !important;
+  }
+
+  /* The fab's wrapper holds the link the app styles; it lays out as if the
+     link stood alone. */
+  [data-controller~="bridgekit--fab"] {
+    display: contents;
   }
 
   /* The other way round: the contact picker and contacts have no web

@@ -1,0 +1,53 @@
+require "test_helper"
+
+module Bridgekit
+  class NavButtonsTest < ViewComponent::TestCase
+    test "renders the buttons as a nav the nav-button controller owns" do
+      render_bar
+
+      assert_selector "nav[data-controller='bridgekit--nav-button'][aria-label='Actions']"
+      assert_selector "nav a[href='/customers'][data-bridge-side='left'][data-bridgekit--nav-button-target='item']", text: "Cancel"
+      assert_selector "nav button[data-bridge-side='right'][data-bridgekit--click-selector-value='#save']", text: "Save"
+    end
+
+    test "a button with an icon keeps its title for the label" do
+      render_inline(NavButtons.new) { |bar| bar.with_button title: "New", href: "/new", icon: "plus" }
+
+      assert_selector "a[data-bridge-title='New'][data-bridge-ios-icon='plus'][data-bridge-side='right']"
+    end
+
+    test "keeps the caller's data on a button" do
+      render_inline(NavButtons.new) { |bar| bar.with_button title: "New", href: "/new", data: { testid: "new" } }
+
+      assert_selector "a[data-testid='new'][data-bridge-side='right']"
+    end
+
+    test "renders nothing without buttons" do
+      render_inline NavButtons.new
+
+      assert_no_selector "nav"
+    end
+
+    test "takes up to two buttons a side" do
+      assert_raises(ArgumentError) do
+        render_inline(NavButtons.new) do |bar|
+          3.times { |n| bar.with_button title: "B#{n}", href: "/#{n}" }
+        end
+      end
+    end
+
+    test "rejects an unknown side" do
+      assert_raises(ArgumentError) do
+        render_inline(NavButtons.new) { |bar| bar.with_button title: "B", href: "/", side: :top }
+      end
+    end
+
+    private
+      def render_bar
+        render_inline(NavButtons.new(label: "Actions")) do |bar|
+          bar.with_button title: "Cancel", href: "/customers", side: :left
+          bar.with_button title: "Save", click: "#save"
+        end
+      end
+  end
+end

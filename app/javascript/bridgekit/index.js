@@ -6,16 +6,30 @@
 import ClickController from "bridgekit/controllers/click_controller"
 import ContactPickerController from "bridgekit/controllers/contact_picker_controller"
 import ContactsController from "bridgekit/controllers/contacts_controller"
+import FabController from "bridgekit/controllers/fab_controller"
+import HapticController from "bridgekit/controllers/haptic_controller"
+import KeyboardController from "bridgekit/controllers/keyboard_controller"
+import MenuController from "bridgekit/controllers/menu_controller"
+import NavButtonController from "bridgekit/controllers/nav_button_controller"
+import ReviewController from "bridgekit/controllers/review_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
 import TitleMenuController from "bridgekit/controllers/title_menu_controller"
+import ToastController from "bridgekit/controllers/toast_controller"
 import { installConfirm } from "bridgekit/confirm"
 
 export const controllers = {
   "bridgekit--click": ClickController,
   "bridgekit--contact-picker": ContactPickerController,
   "bridgekit--contacts": ContactsController,
+  "bridgekit--fab": FabController,
+  "bridgekit--haptic": HapticController,
+  "bridgekit--keyboard": KeyboardController,
+  "bridgekit--menu": MenuController,
+  "bridgekit--nav-button": NavButtonController,
+  "bridgekit--review": ReviewController,
   "bridgekit--segments": SegmentsController,
-  "bridgekit--title-menu": TitleMenuController
+  "bridgekit--title-menu": TitleMenuController,
+  "bridgekit--toast": ToastController
 }
 
 // `confirm: false` leaves Turbo's confirm hook alone. `turbo:` is for an app
