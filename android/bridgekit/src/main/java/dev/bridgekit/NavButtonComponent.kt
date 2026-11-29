@@ -1,0 +1,146 @@
+package dev.bridgekit
+
+import android.graphics.drawable.Drawable
+import android.util.Log
+import android.view.MenuItem
+import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.drawable.DrawableCompat
+import com.google.android.material.color.MaterialColors
+import dev.hotwire.core.bridge.BridgeComponent
+import dev.hotwire.core.bridge.BridgeDelegate
+import dev.hotwire.core.bridge.Message
+import dev.hotwire.navigation.destinations.HotwireDestination
+
+/**
+ * The native half of "nav-button": native buttons in the toolbar, up to two
+ * a side. The web half is bridgekit--nav-button (rendered by
+ * Bridgekit::NavButtons); contract in docs/components/nav-button.md.
+ *
+ * Web → native:
+ *   "connect"    { buttons: [{ title, androidIcon?, side: "left" | "right", enabled }] }
+ *   "disconnect" remove the buttons
+ * Native → web, as the reply to "connect":
+ *   { index }    the tapped button; the web clicks its element
+ *
+ * Toolbar menu items in their own group, in the page's order: an icon
+ * (tinted like the toolbar's, shown if there's room) with the title as its
+ * label, or the title as text (always shown). Android's toolbar has one
+ * slot on the left, the navigation icon: a left button with an icon takes
+ * it where there is no up arrow (a root screen); otherwise a left button
+ * joins the others on the right. Showing the same buttons twice is a no-op,
+ * and they don't outlive the page that sent them (see [ShownPage]).
+ */
+class NavButtonComponent(
+    name: String,
+    private val bridgeDelegate: BridgeDelegate<HotwireDestination>
+) : BridgeComponent<HotwireDestination>(name, bridgeDelegate) {
+
+    private var shown: NavButtons? = null
+    private var toolbar: Toolbar? = null
+    private var navigationIcon: Drawable? = null
+    private val page = ShownPage("bridgekit--nav-button")
+
+    init {
+        bridgeDelegate.destination.checkAfterEachVisit(page, ::remove)
+    }
+
+    override fun onReceive(message: Message) {
+        when (message.event) {
+            "connect" -> NavButtons.decode(message.jsonData)?.let { show(it, message.metadata?.url) }
+            "disconnect" -> remove()
+            else -> Log.w(TAG, "Unknown nav-button event: ${message.event}")
+        }
+    }
+
+    private fun show(buttons: NavButtons, url: String?) {
+        val toolbar = bridgeDelegate.destination.toolbarForNavigation() ?: return
+        if (buttons == shown && this.toolbar === toolbar && installed(toolbar)) {
+            page.shown(url)
+            return
+        }
+        remove()
+
+        val tint = MaterialColors.getColor(toolbar, androidx.appcompat.R.attr.colorControlNormal)
+        val placement = NavButtonPlacement.of(buttons.buttons, hasUpArrow = toolbar.navigationIcon != null) {
+            Bridgekit.icon(toolbar.context, it.androidIcon) != null
+        }
+
+        placement.navigation?.let { index ->
+            val button = buttons.buttons[index]
+            val icon = tinted(Bridgekit.icon(toolbar.context, button.androidIcon), tint)
+            toolbar.navigationIcon = icon
+            toolbar.navigationContentDescription = button.title
+            toolbar.setNavigationOnClickListener { if (button.enabled) reply(index) }
+            navigationIcon = icon
+        }
+        placement.menu.forEachIndexed { order, index ->
+            val button = buttons.buttons[index]
+            toolbar.menu.add(GROUP, index, order, button.title).apply {
+                val icon = tinted(Bridgekit.icon(toolbar.context, button.androidIcon), tint)
+                this.icon = icon
+                setShowAsAction(if (icon != null) MenuItem.SHOW_AS_ACTION_IF_ROOM else MenuItem.SHOW_AS_ACTION_ALWAYS)
+                isEnabled = button.enabled
+                setOnMenuItemClickListener {
+                    reply(index)
+                    true
+                }
+            }
+        }
+
+        this.toolbar = toolbar
+        shown = buttons
+        page.shown(url)
+    }
+
+    private fun installed(toolbar: Toolbar): Boolean {
+        val expected = shown?.buttons?.size ?: return false
+        val inMenu = (0 until toolbar.menu.size()).count { toolbar.menu.getItem(it).groupId == GROUP }
+        val inNavigation = if (navigationIcon != null && toolbar.navigationIcon === navigationIcon) 1 else 0
+        return inMenu + inNavigation == expected
+    }
+
+    private fun tinted(icon: Drawable?, color: Int): Drawable? =
+        icon?.mutate()?.also { DrawableCompat.setTint(it, color) }
+
+    private fun reply(index: Int) {
+        replyTo("connect", Picker.selection(index))
+    }
+
+    private fun remove() {
+        toolbar?.let { toolbar ->
+            toolbar.menu.removeGroup(GROUP)
+            if (navigationIcon != null && toolbar.navigationIcon === navigationIcon) {
+                toolbar.navigationIcon = null
+                toolbar.navigationContentDescription = null
+                toolbar.setNavigationOnClickListener(null)
+            }
+        }
+        toolbar = null
+        navigationIcon = null
+        shown = null
+        page.removed()
+    }
+
+    private companion object {
+        /** Apart from any group the app's own menu uses. */
+        const val GROUP = 0x0b1d
+    }
+}
+
+/**
+ * Where each button goes: [navigation] is the index of the button that takes
+ * the toolbar's navigation slot, if any; [menu] the indexes of the rest, in
+ * the toolbar's order.
+ */
+internal data class NavButtonPlacement(val navigation: Int?, val menu: List<Int>) {
+    companion object {
+        fun of(buttons: List<NavButtons.Button>, hasUpArrow: Boolean, hasIcon: (NavButtons.Button) -> Boolean): NavButtonPlacement {
+            val navigation = if (hasUpArrow) null else buttons.indexOfFirst { it.isLeft && hasIcon(it) }.takeIf { it >= 0 }
+            val rest = buttons.indices.filter { it != navigation }
+            // Left buttons that didn't get the slot come first, so they read
+            // before the right ones.
+            val menu = rest.filter { buttons[it].isLeft } + rest.filterNot { buttons[it].isLeft }
+            return NavButtonPlacement(navigation, menu)
+        }
+    }
+}

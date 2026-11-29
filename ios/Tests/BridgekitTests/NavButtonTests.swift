@@ -1,0 +1,84 @@
+import HotwireNative
+import Testing
+import UIKit
+@testable import Bridgekit
+
+@MainActor
+struct NavButtonTests {
+    let screen = FakeScreen()
+    let bridge: FakeBridge
+    let component: NavButtonComponent
+
+    static let buttons = """
+    {"buttons":[
+      {"title":"Cancel","side":"left","enabled":true},
+      {"title":"Save","side":"right","enabled":false},
+      {"title":"New","iosIcon":"plus","side":"right","enabled":true}
+    ]}
+    """
+
+    init() {
+        bridge = FakeBridge(destination: screen)
+        component = NavButtonComponent(destination: screen, delegate: bridge)
+    }
+
+    @Test func connectPutsTheButtonsOnTheirSides() throws {
+        component.didReceive(message: message("nav-button", "connect", Self.buttons))
+
+        let left = try #require(screen.navigationItem.leftBarButtonItems)
+        let right = try #require(screen.navigationItem.rightBarButtonItems)
+        #expect(left.map(\.title) == ["Cancel"])
+        // Right to left: "New" is the rightmost, as it reads last on the page.
+        #expect(right.map(\.accessibilityLabel) == ["New", "Save"])
+        #expect(screen.navigationItem.leftItemsSupplementBackButton)
+    }
+
+    @Test func anIconButtonShowsTheIconWithTheTitleAsItsLabel() throws {
+        component.didReceive(message: message("nav-button", "connect", Self.buttons))
+        let new = try #require(screen.navigationItem.rightBarButtonItems?.first)
+
+        #expect(new.image != nil)
+        #expect(new.title == nil)
+        #expect(new.accessibilityLabel == "New")
+    }
+
+    @Test func aDisabledButtonIsDisabled() throws {
+        component.didReceive(message: message("nav-button", "connect", Self.buttons))
+
+        #expect(screen.navigationItem.rightBarButtonItems?.last?.isEnabled == false)
+    }
+
+    @Test func theSameButtonsTwiceKeepTheItems() throws {
+        component.didReceive(message: message("nav-button", "connect", Self.buttons))
+        let first = try #require(screen.navigationItem.rightBarButtonItems?.first)
+
+        component.didReceive(message: message("nav-button", "connect", Self.buttons))
+
+        #expect(screen.navigationItem.rightBarButtonItems?.first === first)
+        #expect(screen.navigationItem.rightBarButtonItems?.count == 2)
+    }
+
+    @Test func disconnectRemovesOnlyItsOwnButtons() {
+        let mine = UIBarButtonItem(title: "App's", style: .plain, target: nil, action: nil)
+        screen.navigationItem.rightBarButtonItems = [mine]
+        component.didReceive(message: message("nav-button", "connect", Self.buttons))
+        #expect(screen.navigationItem.rightBarButtonItems?.count == 3)
+
+        component.didReceive(message: message("nav-button", "disconnect"))
+
+        #expect(screen.navigationItem.rightBarButtonItems?.count == 1)
+        #expect(screen.navigationItem.rightBarButtonItems?.first === mine)
+        #expect(screen.navigationItem.leftBarButtonItems?.isEmpty ?? true)
+    }
+
+    @Test func tappingAButtonRepliesWithItsIndex() async throws {
+        component.didReceive(message: message("nav-button", "connect", Self.buttons))
+        let new = try #require(screen.navigationItem.rightBarButtonItems?.first?.primaryAction)
+
+        new.performWithSender(nil, target: nil)
+        try await Task.sleep(for: .milliseconds(50))
+
+        #expect(bridge.replies.last?.event == "connect")
+        #expect(bridge.replies.last?.jsonData == #"{"index":2}"#)
+    }
+}

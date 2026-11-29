@@ -29,7 +29,14 @@ public enum Bridgekit {
         SegmentsComponent.self,
         ConfirmComponent.self,
         ContactPickerComponent.self,
-        ContactsComponent.self
+        ContactsComponent.self,
+        ToastComponent.self,
+        HapticComponent.self,
+        MenuComponent.self,
+        NavButtonComponent.self,
+        FabComponent.self,
+        ReviewComponent.self,
+        KeyboardComponent.self
     ]
 
     /// Where app-shipped icons are looked up before SF Symbols. The app's

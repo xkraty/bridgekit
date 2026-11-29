@@ -12,7 +12,7 @@ final class FakeScreen: UIViewController, BridgeDestination {}
 final class FakeBridge: BridgingDelegate {
     let location = "https://example.test/agenda"
     weak var destination: BridgeDestination?
-    var webView: WKWebView? { nil }
+    var webView: WKWebView?
     private(set) var replies: [Message] = []
 
     init(destination: BridgeDestination) {

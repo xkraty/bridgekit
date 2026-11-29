@@ -1,0 +1,97 @@
+package dev.bridgekit
+
+import android.util.Log
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * The messages of toast, haptic, menu, nav-button and fab, parsed with
+ * kotlinx.serialization like [Picker], so the library works whatever
+ * Hotwire.config.jsonConverter the app configured. See docs/components/.
+ */
+internal object Messages {
+    val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+
+    fun <T> decode(serializer: KSerializer<T>, jsonData: String, what: String): T? = try {
+        json.decodeFromString(serializer, jsonData)
+    } catch (error: IllegalArgumentException) {
+        Log.w(TAG, "Unreadable $what message: $jsonData", error)
+        null
+    }
+}
+
+/** toast's "show". */
+@Serializable
+internal data class ToastRequest(
+    val message: String,
+    val style: String = "default",
+    val duration: Double = 4.0
+) {
+    val isError: Boolean get() = style == "error"
+
+    /** The duration in ms, 1–10 s. */
+    val durationMillis: Int get() = (duration.coerceIn(1.0, 10.0) * 1000).toInt()
+
+    companion object {
+        fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "toast")
+    }
+}
+
+/** haptic's "play". */
+@Serializable
+internal data class HapticRequest(val type: String = "success") {
+    companion object {
+        fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "haptic")
+    }
+}
+
+/** menu's "show": the items, and where the anchor is on the page. */
+@Serializable
+internal data class MenuRequest(
+    val title: String? = null,
+    val items: List<Picker.Item> = emptyList(),
+    val rect: Box = Box(),
+    val scroll: Point = Point()
+) {
+    /** CSS px relative to the viewport. */
+    @Serializable
+    data class Box(val x: Float = 0f, val y: Float = 0f, val width: Float = 0f, val height: Float = 0f)
+
+    @Serializable
+    data class Point(val x: Float = 0f, val y: Float = 0f)
+
+    companion object {
+        fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "menu")
+    }
+}
+
+/** nav-button's "connect". */
+@Serializable
+internal data class NavButtons(val buttons: List<Button> = emptyList()) {
+    @Serializable
+    data class Button(
+        val title: String,
+        val androidIcon: String? = null,
+        val side: String = "right",
+        val enabled: Boolean = true
+    ) {
+        val isLeft: Boolean get() = side == "left"
+    }
+
+    companion object {
+        fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "nav-button")
+    }
+}
+
+/** fab's "connect". */
+@Serializable
+internal data class FabRequest(
+    val title: String,
+    val androidIcon: String? = null,
+    val extended: Boolean = false
+) {
+    companion object {
+        fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "fab")
+    }
+}

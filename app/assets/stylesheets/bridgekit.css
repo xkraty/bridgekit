@@ -38,12 +38,20 @@
 
   /* The other way round: the contact picker and contacts have no web
      version, so they show only where the app registered the native half.
-     data-bridgekit-requires="contacts" hides any other element the same
-     way, such as a link to a page built on the component. */
+     data-bridgekit-requires="contacts" (or any component's name) hides any
+     other element the same way, such as a link to a page built on the
+     component, or a "Rate the app" link outside the shells. */
   :root:not([data-bridge-components~="contact-picker"]) [data-controller~="bridgekit--contact-picker"],
   :root:not([data-bridge-components~="contact-picker"]) [data-bridgekit-requires~="contact-picker"],
   :root:not([data-bridge-components~="contacts"]) [data-controller~="bridgekit--contacts"],
-  :root:not([data-bridge-components~="contacts"]) [data-bridgekit-requires~="contacts"] {
+  :root:not([data-bridge-components~="contacts"]) [data-bridgekit-requires~="contacts"],
+  :root:not([data-bridge-components~="toast"]) [data-bridgekit-requires~="toast"],
+  :root:not([data-bridge-components~="haptic"]) [data-bridgekit-requires~="haptic"],
+  :root:not([data-bridge-components~="menu"]) [data-bridgekit-requires~="menu"],
+  :root:not([data-bridge-components~="nav-button"]) [data-bridgekit-requires~="nav-button"],
+  :root:not([data-bridge-components~="fab"]) [data-bridgekit-requires~="fab"],
+  :root:not([data-bridge-components~="review"]) [data-bridgekit-requires~="review"],
+  :root:not([data-bridge-components~="keyboard"]) [data-bridgekit-requires~="keyboard"] {
     display: none !important;
   }
 }

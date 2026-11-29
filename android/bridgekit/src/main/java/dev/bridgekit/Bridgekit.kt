@@ -31,7 +31,14 @@ object Bridgekit {
         BridgeComponentFactory("segments", ::SegmentsComponent),
         BridgeComponentFactory("confirm", ::ConfirmComponent),
         BridgeComponentFactory("contact-picker", ::ContactPickerComponent),
-        BridgeComponentFactory("contacts", ::ContactsComponent)
+        BridgeComponentFactory("contacts", ::ContactsComponent),
+        BridgeComponentFactory("toast", ::ToastComponent),
+        BridgeComponentFactory("haptic", ::HapticComponent),
+        BridgeComponentFactory("menu", ::MenuComponent),
+        BridgeComponentFactory("nav-button", ::NavButtonComponent),
+        BridgeComponentFactory("fab", ::FabComponent),
+        BridgeComponentFactory("review", ::ReviewComponent),
+        BridgeComponentFactory("keyboard", ::KeyboardComponent)
     )
 
     /**

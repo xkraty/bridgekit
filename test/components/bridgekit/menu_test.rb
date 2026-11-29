@@ -16,11 +16,11 @@ module Bridgekit
     end
 
     test "with an anchor it renders the items as a nav for browsers" do
-      render_inline(Menu.new(anchor: "#booking_12", on: :long_press)) do |menu|
+      render_inline(Menu.new(anchor: "#booking_12", on: :long_press, cancel: "Close")) do |menu|
         menu.with_item title: "Move", href: "/bookings/12/edit"
       end
 
-      assert_selector "div[data-controller='bridgekit--menu'][data-bridgekit--menu-anchor-value='#booking_12'][data-bridgekit--menu-on-value='long-press'] > nav a"
+      assert_selector "div[data-controller='bridgekit--menu'][data-bridgekit--menu-anchor-value='#booking_12'][data-bridgekit--menu-on-value='long-press'][data-bridge-cancel='Close'] > nav a"
       assert_no_selector "details"
     end
 

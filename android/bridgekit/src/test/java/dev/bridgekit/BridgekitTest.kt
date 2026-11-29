@@ -14,7 +14,13 @@ import org.junit.Test
 class BridgekitTest {
     @Test
     fun registersEveryComponentUnderItsWebName() {
-        assertEquals(listOf("title-menu", "segments", "confirm", "contact-picker", "contacts"), Bridgekit.components.map { it.name })
+        assertEquals(
+            listOf(
+                "title-menu", "segments", "confirm", "contact-picker", "contacts",
+                "toast", "haptic", "menu", "nav-button", "fab", "review", "keyboard"
+            ),
+            Bridgekit.components.map { it.name }
+        )
     }
 
     @Test

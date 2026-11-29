@@ -32,6 +32,13 @@ bridgekit/
 | `confirm` | Every `data-turbo-confirm` as a native dialog, no markup | `UIAlertController` (an action sheet when destructive) | `MaterialAlertDialogBuilder` | [confirm](docs/components/confirm.md) |
 | `contact-picker` | A button that fills form fields from the address book | `CNContactPickerViewController` | `ACTION_PICK` on the contacts provider | [contact-picker](docs/components/contact-picker.md) |
 | `contacts` | The address book as `[{ name, phones }]` for the page to list, with permission | `CNContactStore`, limited access honoured | `READ_CONTACTS` asked at runtime, `ContactsContract` | [contacts](docs/components/contacts.md) |
+| `toast` | A short message, like a flash; optional error style | A capsule under the navigation bar | Material `Snackbar` | [toast](docs/components/toast.md) |
+| `haptic` | A haptic on a tap, an event or a page: success, warning, error, selection, light/medium/heavy | `UIFeedbackGenerator`s | `performHapticFeedback` | [haptic](docs/components/haptic.md) |
+| `menu` | A native menu on any element: a pill, a row, a card; tap or long press | `UIMenu` from the element (iOS 17.4+), an action sheet before | `PopupMenu` anchored to the element | [menu](docs/components/menu.md) |
+| `nav-button` | Up to two buttons a side in the navigation bar: Cancel, Save, + | `UIBarButtonItem`s | Toolbar menu items (the navigation icon on a root screen) | [nav-button](docs/components/nav-button.md) |
+| `fab` | The page's primary action as a floating button above the tab bar | A Liquid Glass (iOS 26) or filled button | Material FAB (extended with a title) | [fab](docs/components/fab.md) |
+| `review` | Asks for the store's rating prompt, which the OS may show | `AppStore.requestReview` | Play In-App Review | [review](docs/components/review.md) |
+| `keyboard` | Turns off iOS's ↑ ↓ Done bar above the keyboard on a page | The web view's accessory view removed | Nothing to do | [keyboard](docs/components/keyboard.md) |
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
@@ -115,6 +122,83 @@ Asks for the address book when the element connects and dispatches
 app declares the permission: `NSContactsUsageDescription` on iOS,
 `READ_CONTACTS` in the Android manifest. `data-bridgekit-requires="contacts"`
 hides any element (a link to the import page) where the shell lacks it.
+
+### toast
+
+```erb
+<%= render Bridgekit::Toast.new(message: notice) %>
+<%= render Bridgekit::Toast.new(message: alert, style: :error, haptic: :error) %>
+```
+
+A blank message renders nothing. The element is the web flash in browsers.
+In a shell it toasts once (not again from Turbo's cache). `duration:` takes
+1–10 seconds.
+
+### haptic
+
+```erb
+<%= button_to "Confirm", path, form: { data: Bridgekit::Haptic.data(:success, on: "turbo:submit-end") } %>
+<%= render Bridgekit::Haptic.new(type: :error, on: :connect) %>
+```
+
+The types are `success`, `warning`, `error`, `selection`, `light`, `medium`
+and `heavy`. `on:` is `:click` (the default), any event name, or `:connect`.
+
+### menu
+
+```erb
+<%= render Bridgekit::Menu.new(title: "10:30 Haircut") do |menu| %>
+  <% menu.with_trigger(aria: { label: "Actions" }) { "⋯" } %>
+  <% menu.with_item title: "Move", href: edit_booking_path(@booking), icon: "calendar" %>
+  <% menu.with_item title: "Cancel booking", click: "#cancel-booking", destructive: true %>
+<% end %>
+```
+
+The trigger makes a `<details>` disclosure for browsers. `anchor: "#booking_12"`
+attaches the menu to an element of the page's instead, and
+`on: :long_press` keeps a tap's own action.
+
+### nav-button
+
+```erb
+<%= render Bridgekit::NavButtons.new do |bar| %>
+  <% bar.with_button title: "Cancel", href: customers_path, side: :left %>
+  <% bar.with_button title: "Save", click: "#save-customer" %>
+<% end %>
+<%= f.submit "Save", id: "save-customer", data: { bridgekit_replaced_by: "nav-button" } %>
+```
+
+Up to two buttons a side, each with item options plus `side:`. A button is
+disabled with its element or its `click:` target.
+`data-bridgekit-replaced-by="<component>"` hides an element of the app's
+where the shell draws that component.
+
+### fab
+
+```erb
+<%= render Bridgekit::Fab.new(title: "New booking", icon: "plus", href: new_booking_path) %>
+```
+
+`icon:` and `title:` are required; `extended: true` shows the title too.
+
+### review
+
+```erb
+<%= render Bridgekit::Review.new %>
+```
+
+It asks once when the page shows (or on a tap: `data: Bridgekit::Review.data`),
+at most once per app launch. The OS decides whether a prompt appears.
+Android depends on `com.google.android.play:review` for it.
+
+### keyboard
+
+```erb
+<%= render Bridgekit::Keyboard.new(toolbar: false) %>
+```
+
+It turns off iOS's input accessory bar while the page shows. It does
+nothing on Android.
 
 ## Install
 
@@ -243,7 +327,7 @@ bundle exec rake            # gem tests (Minitest) + JS helper tests (node --tes
 ```
 
 ```bash
-xcodebuild test -scheme Bridgekit -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild test -scheme Bridgekit -destination 'platform=iOS Simulator,name=iPhone 17e'
 ```
 
 ```bash
@@ -278,15 +362,9 @@ with the bare version.
 
 Not built yet, in rough order:
 
-- **toast**: `notice:` flashes as a native toast; alerts stay in the page.
 - **submit button**: a "Save" nav-bar button in modal forms that submits
-  the form and mirrors the web button's disabled state.
-- **navbar buttons and menus**: buttons and overflow menus on the right of the
-  navigation bar.
-- **haptics**: a light tap or success buzz triggered from the page.
-- **FAB**: a floating action button with an app-shipped icon (Agendyo's
-  Chacho mark, through the shared icon rule) that hides with the keyboard.
-- **menus anchored to any element**: a native menu opening from a web element.
+  the form. nav-button with `click:` on the form's submit, and
+  `data-bridgekit-replaced-by`, covers most of it.
 - **share**: the system share sheet for a URL or text.
 - **authentication**: move Agendyo's signIn/signOut component in, so every
   app's shell switches tab sets the same way.

@@ -23,7 +23,10 @@ struct IconTests {
     }
 
     @Test func registersEveryComponentUnderItsWebName() {
-        #expect(Bridgekit.components.map { $0.name } == ["title-menu", "segments", "confirm", "contact-picker", "contacts"])
+        #expect(Bridgekit.components.map { $0.name } == [
+            "title-menu", "segments", "confirm", "contact-picker", "contacts",
+            "toast", "haptic", "menu", "nav-button", "fab", "review", "keyboard"
+        ])
     }
 }
 

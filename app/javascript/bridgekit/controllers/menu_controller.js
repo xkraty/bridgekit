@@ -4,7 +4,7 @@
 // Rendered by Bridgekit::Menu; contract in docs/components/menu.md.
 //
 // Web → native:
-//   "show"  { title?, items: [{ title, iosIcon?, androidIcon?, selected, destructive? }],
+//   "show"  { title?, cancel?, items: [{ title, iosIcon?, androidIcon?, selected, destructive? }],
 //             rect: { x, y, width, height }, scroll: { x, y } }
 //           rect is the anchor's box in CSS px, relative to the viewport
 // Native → web, as the reply to that "show":
@@ -90,8 +90,9 @@ export default class extends BridgeComponent {
   #open(anchor) {
     if (!anchor?.isConnected) return
     const title = this.bridgeElement.bridgeAttribute("title")
+    const cancel = this.bridgeElement.bridgeAttribute("cancel")
     const items = this.itemTargets.map(element => itemPayload(element))
-    this.send("show", { title, items, ...anchorPayload(anchor) }, ({ data }) => {
+    this.send("show", { title, cancel, items, ...anchorPayload(anchor) }, ({ data }) => {
       if (this.element.isConnected) this.itemTargets[data.index]?.click()
     })
   }

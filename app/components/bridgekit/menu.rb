@@ -15,6 +15,9 @@ module Bridgekit
   # for browsers. on: :long_press keeps a tap's own action (a card's link)
   # and opens the menu on a long press.
   #
+  # cancel: labels the Cancel button iOS before 17.4 adds to the menu (an
+  # action sheet there); the package's English "Cancel" otherwise.
+  #
   # In a shell with the component the list is hidden and the native menu
   # opens from the trigger or anchor; the chosen item's element is clicked.
   class Menu < ViewComponent::Base
@@ -22,15 +25,15 @@ module Bridgekit
     ONS = %i[tap long_press].freeze
 
     renders_one :trigger, ->(**html_attributes, &block) do
-      content_tag(:summary, **html_attributes, data: (html_attributes[:data] || {}).merge("#{CONTROLLER}-target": "trigger"), &block)
+      content_tag(:summary, **html_attributes.except(:data), data: (html_attributes[:data] || {}).merge("#{CONTROLLER}-target": "trigger"), &block)
     end
 
     renders_many :items, ->(**options) { Item.new(target: CONTROLLER, **options) }
 
-    def initialize(title: nil, anchor: nil, on: :tap, label: nil, **html_attributes)
+    def initialize(title: nil, anchor: nil, on: :tap, label: nil, cancel: nil, **html_attributes)
       raise ArgumentError, "Unknown menu trigger: on: #{on.inspect} (known: #{ONS.join(", ")})" unless ONS.include?(on.to_sym)
 
-      @title, @anchor, @on, @label = title, anchor, on.to_sym, label
+      @title, @anchor, @on, @label, @cancel = title, anchor, on.to_sym, label, cancel
       @html_attributes = html_attributes
     end
 
@@ -52,7 +55,7 @@ module Bridgekit
       def root_attributes
         @html_attributes.merge(
           data: Data.merge(@html_attributes[:data], controller: CONTROLLER, anchor: @anchor, on: (@on.to_s.dasherize if @on != :tap))
-            .merge(bridge_title: @title).compact
+            .merge(bridge_title: @title, bridge_cancel: @cancel).compact
         )
       end
   end
