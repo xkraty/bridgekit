@@ -53,6 +53,11 @@ Native → web:
 |---|---|---|
 | `connect` | `{ index: number }` | Clicks the item at `index`. |
 
+Segments don't outlive the page that sent them either: on Android a page
+that goes without `disconnect` loses them after the screen's next visit, by
+the same check as [title-menu's](title-menu.md#messages), looking for a
+`bridgekit--segments` element.
+
 ## Native rendering
 
 - **iOS:** a `UISegmentedControl` as `navigationItem.titleView`. A segment

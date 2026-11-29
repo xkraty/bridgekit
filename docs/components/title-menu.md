@@ -84,6 +84,22 @@ The native side shows a message it already shows as a no-op, so the resends
 cost nothing and never loop. `disconnect` restores the plain title, and only
 if the title view is still the component's own.
 
+A page that goes away without `disconnect` doesn't leave its menu behind.
+That happens on Android: Hotwire Native Android hands a screen's components
+the messages of whatever page its shared WebView shows, and right after a
+screen takes over the WebView that is still the previous screen's page,
+which connects again when the bridge reloads. If the screen then cold-boots
+its own page, the bridge resets and nothing sends `disconnect`. So the
+Android side remembers the URL of the page that sent `connect`, and after
+every visit the screen finishes it looks at the page shown: the same page
+keeps the menu; another one keeps it only if it has a `bridgekit--title-menu`
+element (the same document after a `history.replaceState`, or a new page
+whose own `connect` replaces it), otherwise the menu goes. It compares the
+page's URL, not the screen's location, so redirects are fine; the `#fragment`
+is ignored. A web half of your own needs that controller identifier for the
+check. On iOS the bridge doesn't reload when a screen takes over the web
+view, so the previous page doesn't connect to the new screen.
+
 ## Native rendering
 
 - **iOS:** a button in `navigationItem.titleView` (headline font, a small
