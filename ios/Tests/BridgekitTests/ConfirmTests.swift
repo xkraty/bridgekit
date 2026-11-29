@@ -7,58 +7,55 @@ import UIKit
 @MainActor
 struct ConfirmTests {
     @Test func decodesTheShowMessage() throws {
-        let request = try #require(message("confirm", "show", #"{"title":"¿Borrar a Rita?","description":"No se puede deshacer.","confirm":"Borrar","destructive":true,"metadata":{"url":"https://example.test"}}"#).data() as Confirm.Request?)
+        let request = try #require(message("confirm", "show", #"{"title":"Delete Rita?","description":"This can't be undone.","confirm":"Delete","destructive":true,"metadata":{"url":"https://example.test"}}"#).data() as Confirm.Request?)
 
-        #expect(request == Confirm.Request(title: "¿Borrar a Rita?", description: "No se puede deshacer.", confirm: "Borrar", destructive: true))
+        #expect(request == Confirm.Request(title: "Delete Rita?", description: "This can't be undone.", confirm: "Delete", destructive: true))
     }
 
     @Test func destructiveIsOptional() throws {
-        let request = try #require(message("confirm", "show", #"{"title":"¿Seguro?"}"#).data() as Confirm.Request?)
+        let request = try #require(message("confirm", "show", #"{"title":"Are you sure?"}"#).data() as Confirm.Request?)
 
         #expect(request.destructive == false)
         #expect(request.cancel == nil)
     }
 
     @Test func aDestructiveConfirmIsAnActionSheetOnIPhoneAndAnAlertOnIPad() {
-        let destructive = Confirm.Request(title: "¿Borrar?", destructive: true)
+        let destructive = Confirm.Request(title: "Delete?", destructive: true)
 
         #expect(Confirm.style(for: destructive, idiom: .phone) == .actionSheet)
         #expect(Confirm.style(for: destructive, idiom: .pad) == .alert)
-        #expect(Confirm.style(for: Confirm.Request(title: "¿Seguro?"), idiom: .phone) == .alert)
+        #expect(Confirm.style(for: Confirm.Request(title: "Are you sure?"), idiom: .phone) == .alert)
     }
 
     @Test func theDialogCarriesThePagesTextAndLabels() {
-        let alert = Confirm.controller(for: Confirm.Request(title: "¿Borrar?", description: "Para siempre.", confirm: "Borrar",
+        let alert = Confirm.controller(for: Confirm.Request(title: "Delete?", description: "Forever.", confirm: "Delete",
                                                             cancel: "No", destructive: true), idiom: .phone) { _ in }
 
-        #expect(alert.title == "¿Borrar?")
-        #expect(alert.message == "Para siempre.")
-        #expect(alert.actions.map(\.title) == ["Borrar", "No"])
+        #expect(alert.title == "Delete?")
+        #expect(alert.message == "Forever.")
+        #expect(alert.actions.map(\.title) == ["Delete", "No"])
         #expect(alert.actions.map(\.style) == [.destructive, .cancel])
         #expect(alert.preferredAction == nil)
     }
 
     @Test func labelsThePageLeftOutAreThePackagesOwn() {
-        let alert = Confirm.controller(for: Confirm.Request(title: "¿Seguro?"), idiom: .phone) { _ in }
+        let alert = Confirm.controller(for: Confirm.Request(title: "Are you sure?"), idiom: .phone) { _ in }
 
         #expect(alert.actions.map(\.title) == [Strings.ok, Strings.cancel])
         #expect(alert.actions.map(\.style) == [.default, .cancel])
         #expect(alert.preferredAction === alert.actions[0])
     }
 
-    @Test func thePackagesLabelsComeInEnglishAndSpanish() throws {
-        let spanish = try #require(Strings.bundle.path(forResource: "es", ofType: "lproj").flatMap(Bundle.init(path:)))
+    @Test func thePackagesLabelsAreEnglish() throws {
         let english = try #require(Strings.bundle.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
 
-        #expect(spanish.localizedString(forKey: "confirm.ok", value: nil, table: nil) == "Aceptar")
-        #expect(spanish.localizedString(forKey: "confirm.cancel", value: nil, table: nil) == "Cancelar")
         #expect(english.localizedString(forKey: "confirm.ok", value: nil, table: nil) == "OK")
         #expect(english.localizedString(forKey: "confirm.cancel", value: nil, table: nil) == "Cancel")
     }
 
     @Test func eachButtonAnswers() {
         var answers: [Bool] = []
-        let alert = Confirm.controller(for: Confirm.Request(title: "¿Seguro?"), idiom: .phone) { answers.append($0) }
+        let alert = Confirm.controller(for: Confirm.Request(title: "Are you sure?"), idiom: .phone) { answers.append($0) }
 
         alert.actions.forEach(tap)
 
@@ -83,7 +80,7 @@ struct ConfirmTests {
     }
 
     @Test func onAMacTooADestructiveConfirmIsAnAlert() {
-        #expect(Confirm.style(for: Confirm.Request(title: "¿Borrar?", destructive: true), idiom: .mac) == .alert)
+        #expect(Confirm.style(for: Confirm.Request(title: "Delete?", destructive: true), idiom: .mac) == .alert)
     }
 
     @Test func aScreenThatCantPresentAnswersNo() async throws {
@@ -91,7 +88,7 @@ struct ConfirmTests {
         let component = ConfirmComponent(destination: FakeScreen(), delegate: bridge)
         bridge.destination = nil
 
-        component.didReceive(message: message("confirm", "show", #"{"title":"¿Seguro?"}"#))
+        component.didReceive(message: message("confirm", "show", #"{"title":"Are you sure?"}"#))
         try await Task.sleep(for: .milliseconds(50))
 
         #expect(bridge.replies.last?.event == "show")

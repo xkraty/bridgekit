@@ -14,7 +14,7 @@ contact picked: a new-customer form, an invitation.
 
 ```erb
 <%= form_with model: @customer do |form| %>
-  <%= render Bridgekit::ContactPicker.new(label: "Elegir de mis contactos", class: "btn",
+  <%= render Bridgekit::ContactPicker.new(label: "Pick from my contacts", class: "btn",
         fields: { name: "#customer_name", phone: "#customer_phone", email: "#customer_email" }) %>
 
   <%= form.text_field :name %>

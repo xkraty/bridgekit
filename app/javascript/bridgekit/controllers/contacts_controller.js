@@ -40,7 +40,7 @@ export default class extends BridgeComponent {
     this.#ask("read", event)
   }
 
-  // "Añadir más contactos": show it only while the status is limited.
+  // "Add more contacts": show it only while the status is limited.
   more(event) {
     this.#ask("more", event)
   }

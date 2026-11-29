@@ -1,11 +1,11 @@
 module Bridgekit
   # Up to three segmented buttons at the top of the screen, for switching
-  # between views of the same thing (Día / Semana). Contract:
+  # between views of the same thing (Day / Week). Contract:
   # docs/components/segments.md.
   #
-  #   <%= render Bridgekit::Segments.new(label: "Vista") do |segments| %>
-  #     <% segments.with_item title: "Día", href: day_path, selected: true %>
-  #     <% segments.with_item title: "Semana", href: week_path %>
+  #   <%= render Bridgekit::Segments.new(label: "View") do |segments| %>
+  #     <% segments.with_item title: "Day", href: day_path, selected: true %>
+  #     <% segments.with_item title: "Week", href: week_path %>
   #   <% end %>
   #
   # Switching always replaces the history entry: the back button leaves the

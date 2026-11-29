@@ -14,7 +14,8 @@
 //  A destructive confirm is an action sheet on iPhone (the confirm button in
 //  red, cancel apart at the bottom); anything else, and every confirm on
 //  iPad or Mac, is an alert. Labels the page didn't set are the package's own "OK"
-//  and "Cancel", in English or Spanish.
+//  and "Cancel", in English: an app in another language sets its labels on
+//  the page.
 //
 //  Every "show" gets an answer, so Turbo's promise doesn't hang: an
 //  unreadable message, a second confirm while one is up, or a screen that

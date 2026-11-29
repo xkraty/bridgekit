@@ -14,7 +14,7 @@ test("sends the title, selection and both platforms' icons", () => {
 })
 
 test("leaves out icons that aren't set and treats a missing selected as false", () => {
-  assert.deepEqual(itemPayload(element({ bridgeTitle: "Todos" })), { title: "Todos", selected: false })
+  assert.deepEqual(itemPayload(element({ bridgeTitle: "Everyone" })), { title: "Everyone", selected: false })
 })
 
 test("falls back to the element's text for the title", () => {
@@ -22,7 +22,7 @@ test("falls back to the element's text for the title", () => {
 })
 
 test("sends destructive only when asked to and set", () => {
-  const item = element({ bridgeTitle: "Salir", bridgeDestructive: "true" })
+  const item = element({ bridgeTitle: "Sign out", bridgeDestructive: "true" })
 
   assert.equal(itemPayload(item).destructive, true)
   assert.equal(itemPayload(item, { destructive: false }).destructive, undefined)

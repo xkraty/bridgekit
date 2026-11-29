@@ -2,7 +2,7 @@ module Bridgekit
   # A button that opens the system contact picker and fills form fields with
   # the contact picked. Contract: docs/components/contact-picker.md.
   #
-  #   <%= render Bridgekit::ContactPicker.new(label: "Elegir de mis contactos",
+  #   <%= render Bridgekit::ContactPicker.new(label: "Pick from my contacts",
   #         fields: { name: "#customer_name", phone: "#customer_phone", email: "#customer_email" }) %>
   #
   # fields: maps a contact field (name, given_name, family_name, phone,

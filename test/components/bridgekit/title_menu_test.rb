@@ -16,11 +16,11 @@ module Bridgekit
     end
 
     test "an explicit title wins over the selected item" do
-      render_inline(TitleMenu.new(title: "Equipo")) do |menu|
+      render_inline(TitleMenu.new(title: "Team")) do |menu|
         menu.with_item title: "Rita", href: "/agenda?person=rita", selected: true
       end
 
-      assert_selector "nav[data-bridge-title='Equipo'][aria-label='Equipo']"
+      assert_selector "nav[data-bridge-title='Team'][aria-label='Team']"
     end
 
     test "writes what the native side reads on each item" do
@@ -37,7 +37,7 @@ module Bridgekit
 
     test "icon: is the default for both platforms" do
       render_inline(TitleMenu.new) do |menu|
-        menu.with_item title: "Todos", href: "/agenda", icon: "chacho"
+        menu.with_item title: "Everyone", href: "/agenda", icon: "chacho"
       end
 
       assert_selector "a[data-bridge-ios-icon='chacho'][data-bridge-android-icon='chacho']"
@@ -58,7 +58,7 @@ module Bridgekit
 
     test "an item's action overrides the menu's" do
       render_inline(TitleMenu.new(action: :replace)) do |menu|
-        menu.with_item title: "Nueva cita", href: "/appointments/new", action: :advance
+        menu.with_item title: "New appointment", href: "/appointments/new", action: :advance
       end
 
       assert_selector "a[data-turbo-action='advance']"
@@ -66,7 +66,7 @@ module Bridgekit
 
     test "without an action the link keeps Turbo's default" do
       render_inline(TitleMenu.new) do |menu|
-        menu.with_item title: "Todos", href: "/agenda"
+        menu.with_item title: "Everyone", href: "/agenda"
       end
 
       assert_no_selector "a[data-turbo-action]"
@@ -74,7 +74,7 @@ module Bridgekit
 
     test "a click: item is a button that clicks its target" do
       render_inline(TitleMenu.new) do |menu|
-        menu.with_item title: "Cerrar sesión", click: "#sign-out", destructive: true
+        menu.with_item title: "Sign out", click: "#sign-out", destructive: true
       end
 
       button = page.find("button[type='button']")
@@ -102,7 +102,7 @@ module Bridgekit
     end
 
     test "renders nothing without items" do
-      render_inline(TitleMenu.new(title: "Vacío"))
+      render_inline(TitleMenu.new(title: "Empty"))
 
       assert_no_selector "nav"
     end
@@ -119,7 +119,7 @@ module Bridgekit
     private
       def render_menu
         render_inline(TitleMenu.new(action: :replace)) do |menu|
-          menu.with_item title: "Todos", href: "/agenda"
+          menu.with_item title: "Everyone", href: "/agenda"
           menu.with_item title: "Rita", href: "/agenda?person=rita", ios_icon: "person.crop.circle", android_icon: "person", selected: true
         end
       end

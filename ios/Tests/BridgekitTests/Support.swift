@@ -43,8 +43,8 @@ func message(_ component: String, _ event: String, _ json: String = "{}") -> Mes
 
 let people = """
 {"title":"Rita","items":[
-  {"title":"Todos","selected":false},
+  {"title":"Everyone","selected":false},
   {"title":"Rita","iosIcon":"person","selected":true},
-  {"title":"Cerrar sesión","selected":false,"destructive":true}
+  {"title":"Sign out","selected":false,"destructive":true}
 ]}
 """

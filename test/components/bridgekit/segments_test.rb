@@ -5,13 +5,13 @@ module Bridgekit
     test "renders a nav the segments controller owns" do
       render_segments
 
-      assert_selector "nav[data-controller='bridgekit--segments'][aria-label='Vista']"
+      assert_selector "nav[data-controller='bridgekit--segments'][aria-label='View']"
       assert_selector "a[data-bridgekit--segments-target='item']", count: 2
     end
 
     test "switching always replaces the history entry" do
       render_inline(Segments.new) do |segments|
-        segments.with_item title: "Día", href: "/day", action: :advance
+        segments.with_item title: "Day", href: "/day", action: :advance
       end
 
       assert_selector "a[data-turbo-action='replace']"
@@ -36,9 +36,9 @@ module Bridgekit
 
     private
       def render_segments
-        render_inline(Segments.new(label: "Vista")) do |segments|
-          segments.with_item title: "Día", href: "/day", selected: true
-          segments.with_item title: "Semana", href: "/week"
+        render_inline(Segments.new(label: "View")) do |segments|
+          segments.with_item title: "Day", href: "/day", selected: true
+          segments.with_item title: "Week", href: "/week"
         end
       end
   end

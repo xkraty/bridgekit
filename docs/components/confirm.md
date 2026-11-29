@@ -17,15 +17,15 @@ turbo_confirm: }` an app already has ask natively in the shells and with
 Nothing new is needed. Options sit next to `data-turbo-confirm`:
 
 ```erb
-<%= button_to "Borrar", customer_path(@customer), method: :delete,
-      form: { data: { turbo_confirm: "¿Borrar a #{@customer.name}?",
-                      turbo_confirm_description: "Se borran también sus citas.",
-                      turbo_confirm_button: "Borrar",
+<%= button_to "Delete", customer_path(@customer), method: :delete,
+      form: { data: { turbo_confirm: "Delete #{@customer.name}?",
+                      turbo_confirm_description: "Their appointments are deleted too.",
+                      turbo_confirm_button: "Delete",
                       turbo_confirm_destructive: true } } %>
 
-<%= link_to "Cancelar la cita", appointment_cancellation_path(@appointment),
-      data: { turbo_method: :post, turbo_confirm: "¿Cancelar la cita?",
-              turbo_confirm_button: "Cancelar la cita", turbo_confirm_cancel: "Volver" } %>
+<%= link_to "Cancel appointment", appointment_cancellation_path(@appointment),
+      data: { turbo_method: :post, turbo_confirm: "Cancel the appointment?",
+              turbo_confirm_button: "Cancel appointment", turbo_confirm_cancel: "Keep it" } %>
 ```
 
 | Attribute | Meaning |
@@ -45,12 +45,13 @@ The page sets its default labels with two meta tags, so they follow the
 page's language rather than a string in the app:
 
 ```erb
-<meta name="bridgekit:confirm-button" content="<%= t("confirm.ok", default: "Aceptar") %>">
-<meta name="bridgekit:confirm-cancel" content="<%= t("confirm.cancel", default: "Cancelar") %>">
+<meta name="bridgekit:confirm-button" content="<%= t("confirm.ok", default: "OK") %>">
+<meta name="bridgekit:confirm-cancel" content="<%= t("confirm.cancel", default: "Cancel") %>">
 ```
 
 A label neither the element nor the page sets is the platform's own: on
-iOS the package's "OK" / "Cancel" in English or Spanish, on Android
+iOS the package's own "OK" / "Cancel" (English: bridgekit ships no other
+language, so a non-English app sets the meta tags), on Android
 `android.R.string.ok` / `cancel`, in the device's language.
 
 ## Install

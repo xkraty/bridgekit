@@ -29,9 +29,9 @@ struct IconTests {
 
 struct PickerDecodingTests {
     @Test func missingFlagsDefaultToFalse() throws {
-        let picker = try JSONDecoder().decode(Picker.self, from: Data(#"{"items":[{"title":"Todos"}]}"#.utf8))
+        let picker = try JSONDecoder().decode(Picker.self, from: Data(#"{"items":[{"title":"Everyone"}]}"#.utf8))
 
         #expect(picker.title == nil)
-        #expect(picker.items == [Picker.Item(title: "Todos")])
+        #expect(picker.items == [Picker.Item(title: "Everyone")])
     }
 }

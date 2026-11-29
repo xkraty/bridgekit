@@ -15,7 +15,7 @@ struct SegmentsTests {
     }
 
     @Test func tappingASegmentRepliesWithItsIndex() async throws {
-        component.didReceive(message: message("segments", "connect", #"{"items":[{"title":"Día","selected":true},{"title":"Semana"}]}"#))
+        component.didReceive(message: message("segments", "connect", #"{"items":[{"title":"Day","selected":true},{"title":"Week"}]}"#))
         let control = try #require(screen.navigationItem.titleView as? UISegmentedControl)
 
         control.selectedSegmentIndex = 1
@@ -26,13 +26,13 @@ struct SegmentsTests {
     }
 
     @Test func connectPutsASegmentedControlInTheTitle() throws {
-        component.didReceive(message: message("segments", "connect", #"{"title":"Vista","items":[{"title":"Día","selected":true},{"title":"Semana"}]}"#))
+        component.didReceive(message: message("segments", "connect", #"{"title":"View","items":[{"title":"Day","selected":true},{"title":"Week"}]}"#))
 
         let control = try #require(screen.navigationItem.titleView as? UISegmentedControl)
         #expect(control.numberOfSegments == 2)
-        #expect(control.titleForSegment(at: 1) == "Semana")
+        #expect(control.titleForSegment(at: 1) == "Week")
         #expect(control.selectedSegmentIndex == 0)
-        #expect(control.accessibilityLabel == "Vista")
+        #expect(control.accessibilityLabel == "View")
     }
 
     @Test func showsAtMostThree() {
@@ -42,20 +42,20 @@ struct SegmentsTests {
     }
 
     @Test func noSelectedItemSelectsNoSegment() {
-        let control = Segments.control(for: [Picker.Item(title: "Día")], label: nil) { _ in }
+        let control = Segments.control(for: [Picker.Item(title: "Day")], label: nil) { _ in }
 
         #expect(control.selectedSegmentIndex == UISegmentedControl.noSegment)
     }
 
     @Test func anIconReplacesTheTitle() {
-        let control = Segments.control(for: [Picker.Item(title: "Día", iosIcon: "calendar")], label: nil) { _ in }
+        let control = Segments.control(for: [Picker.Item(title: "Day", iosIcon: "calendar")], label: nil) { _ in }
 
         #expect(control.imageForSegment(at: 0) != nil)
-        #expect(control.imageForSegment(at: 0)?.accessibilityLabel == "Día")
+        #expect(control.imageForSegment(at: 0)?.accessibilityLabel == "Day")
     }
 
     @Test func theSameSegmentsTwiceKeepTheControl() throws {
-        let json = #"{"items":[{"title":"Día","selected":true},{"title":"Semana"}]}"#
+        let json = #"{"items":[{"title":"Day","selected":true},{"title":"Week"}]}"#
         component.didReceive(message: message("segments", "connect", json))
         let first = try #require(screen.navigationItem.titleView)
 
@@ -65,7 +65,7 @@ struct SegmentsTests {
     }
 
     @Test func disconnectPutsThePlainTitleBack() {
-        component.didReceive(message: message("segments", "connect", #"{"items":[{"title":"Día"}]}"#))
+        component.didReceive(message: message("segments", "connect", #"{"items":[{"title":"Day"}]}"#))
         component.didReceive(message: message("segments", "disconnect"))
 
         #expect(screen.navigationItem.titleView == nil)

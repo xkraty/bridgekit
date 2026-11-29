@@ -28,7 +28,7 @@ bridgekit/
 | Component | What it draws | iOS | Android | Docs |
 |---|---|---|---|---|
 | `title-menu` | The navigation bar title as a dropdown: switch person, place, filter | Title-view button opening a `UIMenu` | Toolbar title opening a `PopupMenu` | [title-menu](docs/components/title-menu.md) |
-| `segments` | Up to 3 segmented buttons at the top: Día / Semana | `UISegmentedControl` as the title view | `MaterialButtonToggleGroup` in the toolbar | [segments](docs/components/segments.md) |
+| `segments` | Up to 3 segmented buttons at the top: Day / Week | `UISegmentedControl` as the title view | `MaterialButtonToggleGroup` in the toolbar | [segments](docs/components/segments.md) |
 | `confirm` | Every `data-turbo-confirm` as a native dialog, no markup | `UIAlertController` (an action sheet when destructive) | `MaterialAlertDialogBuilder` | [confirm](docs/components/confirm.md) |
 | `contact-picker` | A button that fills form fields from the address book | `CNContactPickerViewController` | `ACTION_PICK` on the contacts provider | [contact-picker](docs/components/contact-picker.md) |
 | `contacts` | The address book as `[{ name, phones }]` for the page to list, with permission | `CNContactStore`, limited access honoured | `READ_CONTACTS` asked at runtime, `ContactsContract` | [contacts](docs/components/contacts.md) |
@@ -44,11 +44,11 @@ Replies are camelCase JSON (`givenName`, `index`). On iOS they go through
 
 ```erb
 <%= render Bridgekit::TitleMenu.new(action: :replace) do |menu| %>
-  <% menu.with_item title: "Todos", href: agenda_path, selected: @person.nil? %>
+  <% menu.with_item title: "Everyone", href: agenda_path, selected: @person.nil? %>
   <% @people.each do |person| %>
     <% menu.with_item title: person.name, href: agenda_path(person:), icon: "person", selected: person == @person %>
   <% end %>
-  <% menu.with_item title: "Cerrar sesión", click: "#sign-out", destructive: true %>
+  <% menu.with_item title: "Sign out", click: "#sign-out", destructive: true %>
 <% end %>
 ```
 
@@ -63,9 +63,9 @@ Replies are camelCase JSON (`givenName`, `index`). On iOS they go through
 ### segments
 
 ```erb
-<%= render Bridgekit::Segments.new(label: "Vista") do |segments| %>
-  <% segments.with_item title: "Día", href: day_path(@date), selected: true %>
-  <% segments.with_item title: "Semana", href: week_path(@date) %>
+<%= render Bridgekit::Segments.new(label: "View") do |segments| %>
+  <% segments.with_item title: "Day", href: day_path(@date), selected: true %>
+  <% segments.with_item title: "Week", href: week_path(@date) %>
 <% end %>
 ```
 
@@ -79,8 +79,8 @@ No markup: `registerBridgekit` takes over Turbo's confirm hook, so every
 in browsers. Options sit beside it:
 
 ```erb
-<%= button_to "Borrar", customer_path(@customer), method: :delete,
-      form: { data: { turbo_confirm: "¿Borrar a Rita?", turbo_confirm_button: "Borrar",
+<%= button_to "Delete", customer_path(@customer), method: :delete,
+      form: { data: { turbo_confirm: "Delete Rita?", turbo_confirm_button: "Delete",
                       turbo_confirm_destructive: true } } %>
 ```
 
@@ -91,7 +91,7 @@ in browsers. Options sit beside it:
 ### contact-picker
 
 ```erb
-<%= render Bridgekit::ContactPicker.new(label: "Elegir de mis contactos",
+<%= render Bridgekit::ContactPicker.new(label: "Pick from my contacts",
       fields: { name: "#customer_name", phone: "#customer_phone", email: "#customer_email" }) %>
 ```
 
@@ -279,7 +279,7 @@ with the bare version.
 Not built yet, in rough order:
 
 - **toast**: `notice:` flashes as a native toast; alerts stay in the page.
-- **submit button**: a "Guardar" nav-bar button in modal forms that submits
+- **submit button**: a "Save" nav-bar button in modal forms that submits
   the form and mirrors the web button's disabled state.
 - **navbar buttons and menus**: buttons and overflow menus on the right of the
   navigation bar.

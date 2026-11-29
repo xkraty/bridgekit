@@ -20,7 +20,7 @@ needs no permission at all.
 <%= render Bridgekit::Contacts.new(class: "group",
       data: { controller: "import",
               action: "bridgekit--contacts:loaded->import#show bridgekit--contacts:denied->import#explain" }) do %>
-  <p class="hidden group-data-[bridgekit--contacts-status-value=loading]:block">Leyendo tus contactos…</p>
+  <p class="hidden group-data-[bridgekit--contacts-status-value=loading]:block">Reading your contacts…</p>
   <div data-import-target="list"></div>
 <% end %>
 ```
@@ -35,7 +35,7 @@ needs no permission at all.
 
 The block is the element's content.
 
-### Añadir más contactos
+### Asking for more contacts
 
 With iOS 18's limited access the person shared only some contacts. A
 `bridgekit--contacts#more` action opens the system's contact access picker
@@ -45,7 +45,7 @@ event with the larger list). Show the control only while the status is
 
 ```erb
 <button type="button" class="hidden group-data-[bridgekit--contacts-status-value=limited]:block"
-        data-action="bridgekit--contacts#more">Añadir más contactos</button>
+        data-action="bridgekit--contacts#more">Add more contacts</button>
 ```
 
 Placed inside the `Bridgekit::Contacts` element (an action reaches the
@@ -87,7 +87,7 @@ Asked by the component on the first read, never at launch. The app must
 declare it, or the read is `denied`:
 
 - **iOS:** `NSContactsUsageDescription` in the app's `Info.plist`, saying
-  why (for example "Para elegir qué contactos añadir como clientes"). Without
+  why (for example "To choose which contacts to add as customers"). Without
   it iOS would end the app on the request; bridgekit answers `denied` and
   logs a fault instead. iOS asks once per install: after a refusal, or under
   Screen Time restrictions, every read is `denied` until the person changes

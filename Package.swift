@@ -7,7 +7,7 @@ import PackageDescription
 
 let package = Package(
     name: "Bridgekit",
-    // The package's own strings (confirm's default labels) in en and es.
+    // The package's own strings (confirm's default labels), English only.
     defaultLocalization: "en",
     platforms: [
         .iOS(.v15)

@@ -44,7 +44,7 @@ struct TitleMenuTests {
 
     @Test func withoutATitleTheScreenKeepsItsOwn() throws {
         screen.title = "Agenda"
-        component.didReceive(message: message("title-menu", "connect", #"{"title":null,"items":[{"title":"Todos"}]}"#))
+        component.didReceive(message: message("title-menu", "connect", #"{"title":null,"items":[{"title":"Everyone"}]}"#))
 
         #expect((screen.navigationItem.titleView as? UIButton)?.configuration?.title == "Agenda")
     }
@@ -70,7 +70,7 @@ struct TitleMenuTests {
         let picker = try JSONDecoder().decode(Picker.self, from: Data(people.utf8))
         let actions = TitleMenu.menu(for: picker.items) { _ in }.children.compactMap { $0 as? UIAction }
 
-        #expect(actions.map(\.title) == ["Todos", "Rita", "Cerrar sesión"])
+        #expect(actions.map(\.title) == ["Everyone", "Rita", "Sign out"])
         #expect(actions.map(\.state) == [.off, .on, .off])
         #expect(actions[2].attributes.contains(.destructive))
         #expect(actions[1].image != nil)

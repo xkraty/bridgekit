@@ -1,7 +1,7 @@
 # segments
 
 Up to three segmented buttons at the top of the screen, for switching between
-views of the same thing (Día / Semana).
+views of the same thing (Day / Week).
 
 | Half | File |
 |---|---|
@@ -13,9 +13,9 @@ views of the same thing (Día / Semana).
 ## Markup
 
 ```erb
-<%= render Bridgekit::Segments.new(label: "Vista") do |segments| %>
-  <% segments.with_item title: "Día", href: day_path(@date), selected: true %>
-  <% segments.with_item title: "Semana", href: week_path(@date) %>
+<%= render Bridgekit::Segments.new(label: "View") do |segments| %>
+  <% segments.with_item title: "Day", href: day_path(@date), selected: true %>
+  <% segments.with_item title: "Week", href: week_path(@date) %>
 <% end %>
 ```
 

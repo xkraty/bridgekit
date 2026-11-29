@@ -3,11 +3,11 @@ module Bridgekit
   # shows (a person, a place, a filter). Contract: docs/components/title-menu.md.
   #
   #   <%= render Bridgekit::TitleMenu.new(action: :replace) do |menu| %>
-  #     <% menu.with_item title: "Todos", href: agenda_path, selected: @person.nil? %>
+  #     <% menu.with_item title: "Everyone", href: agenda_path, selected: @person.nil? %>
   #     <% @people.each do |person| %>
   #       <% menu.with_item title: person.name, href: agenda_path(person:), icon: "person", selected: person == @person %>
   #     <% end %>
-  #     <% menu.with_item title: "Ajustes", click: "#settings-link" %>
+  #     <% menu.with_item title: "Settings", click: "#settings-link" %>
   #   <% end %>
   #
   # title: is the native control's label (default: the selected item's

@@ -3,28 +3,28 @@ require "test_helper"
 module Bridgekit
   class ContactPickerTest < ViewComponent::TestCase
     test "renders a button the contact-picker controller owns" do
-      render_inline ContactPicker.new(label: "Elegir de mis contactos", fields: { phone: "#customer_phone" })
+      render_inline ContactPicker.new(label: "Pick from my contacts", fields: { phone: "#customer_phone" })
 
-      assert_selector "button[type='button'][data-controller='bridgekit--contact-picker']", text: "Elegir de mis contactos"
+      assert_selector "button[type='button'][data-controller='bridgekit--contact-picker']", text: "Pick from my contacts"
       assert_selector "button[data-action='bridgekit--contact-picker#pick']"
     end
 
     test "sends the field map in the names the messages use" do
-      render_inline ContactPicker.new(label: "Contactos", fields: { given_name: "#first", family_name: "#last", email: "#email" })
+      render_inline ContactPicker.new(label: "Contacts", fields: { given_name: "#first", family_name: "#last", email: "#email" })
 
       fields = JSON.parse(page.find("button")["data-bridgekit--contact-picker-fields-value"])
       assert_equal({ "givenName" => "#first", "familyName" => "#last", "email" => "#email" }, fields)
     end
 
     test "a block is the button's content" do
-      render_inline(ContactPicker.new(fields: { name: "#name" })) { "<svg></svg> Contactos".html_safe }
+      render_inline(ContactPicker.new(fields: { name: "#name" })) { "<svg></svg> Contacts".html_safe }
 
       assert_selector "button svg"
-      assert_selector "button", text: "Contactos"
+      assert_selector "button", text: "Contacts"
     end
 
     test "adds the caller's controllers, actions and attributes to its own" do
-      render_inline ContactPicker.new(label: "Contactos", fields: { name: "#name" }, class: "btn",
+      render_inline ContactPicker.new(label: "Contacts", fields: { name: "#name" }, class: "btn",
                                       data: { controller: "tooltip", action: "mouseenter->tooltip#show" })
 
       assert_selector "button.btn[data-controller='bridgekit--contact-picker tooltip']"

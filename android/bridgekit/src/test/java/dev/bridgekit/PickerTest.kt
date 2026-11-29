@@ -8,17 +8,17 @@ class PickerTest {
     @Test
     fun decodesTheConnectMessage() {
         val picker = Picker.decode(
-            """{"title":"Rita","items":[{"title":"Todos","selected":false},""" +
+            """{"title":"Rita","items":[{"title":"Everyone","selected":false},""" +
                 """{"title":"Rita","iosIcon":"person","androidIcon":"person","selected":true},""" +
-                """{"title":"Salir","destructive":true}]}"""
+                """{"title":"Sign out","destructive":true}]}"""
         )
 
         assertEquals("Rita", picker?.title)
         assertEquals(
             listOf(
-                Picker.Item("Todos"),
+                Picker.Item("Everyone"),
                 Picker.Item("Rita", androidIcon = "person", selected = true),
-                Picker.Item("Salir", destructive = true)
+                Picker.Item("Sign out", destructive = true)
             ),
             picker?.items
         )
@@ -26,7 +26,7 @@ class PickerTest {
 
     @Test
     fun aNullTitleKeepsTheScreensOwn() {
-        assertNull(Picker.decode("""{"title":null,"items":[{"title":"Todos"}]}""")?.title)
+        assertNull(Picker.decode("""{"title":null,"items":[{"title":"Everyone"}]}""")?.title)
     }
 
     @Test

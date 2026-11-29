@@ -14,12 +14,12 @@ shows: a person on the agenda, a place, a filter.
 
 ```erb
 <%= render Bridgekit::TitleMenu.new(action: :replace, class: "flex gap-2") do |menu| %>
-  <% menu.with_item title: "Todos", href: agenda_path, selected: @person.nil?, class: "chip" %>
+  <% menu.with_item title: "Everyone", href: agenda_path, selected: @person.nil?, class: "chip" %>
   <% @people.each do |person| %>
     <% menu.with_item title: person.name, href: agenda_path(person:), icon: "person",
                       selected: person == @person, class: "chip" %>
   <% end %>
-  <% menu.with_item title: "Cerrar sesión", click: "#sign-out", destructive: true %>
+  <% menu.with_item title: "Sign out", click: "#sign-out", destructive: true %>
 <% end %>
 ```
 

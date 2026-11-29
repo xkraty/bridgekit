@@ -22,16 +22,16 @@ const fakeBridge = (supported, answer) => ({
 })
 
 test("the title is the confirm text; labels nobody set are left out", () => {
-  assert.deepEqual(confirmPayload("¿Borrar a Rita?", [element()], page()), { title: "¿Borrar a Rita?", destructive: false })
+  assert.deepEqual(confirmPayload("Delete Rita?", [element()], page()), { title: "Delete Rita?", destructive: false })
 })
 
 test("reads the options from the first element that has each, then the page's defaults", () => {
-  const submitter = element({ "data-turbo-confirm-button": "Borrar", "data-turbo-confirm-destructive": "true" })
-  const form = element({ "data-turbo-confirm-description": "No se puede deshacer.", "data-turbo-confirm-button": "Vale" })
+  const submitter = element({ "data-turbo-confirm-button": "Delete", "data-turbo-confirm-destructive": "true" })
+  const form = element({ "data-turbo-confirm-description": "This can't be undone.", "data-turbo-confirm-button": "Okay" })
 
   assert.deepEqual(
-    confirmPayload("¿Borrar?", [submitter, form], page({ "bridgekit:confirm-button": "Aceptar", "bridgekit:confirm-cancel": "Cancelar" })),
-    { title: "¿Borrar?", destructive: true, description: "No se puede deshacer.", confirm: "Borrar", cancel: "Cancelar" }
+    confirmPayload("Delete?", [submitter, form], page({ "bridgekit:confirm-button": "OK", "bridgekit:confirm-cancel": "Cancel" })),
+    { title: "Delete?", destructive: true, description: "This can't be undone.", confirm: "Delete", cancel: "Cancel" }
   )
 })
 
@@ -44,16 +44,16 @@ test("in a shell with the component the native answer resolves the promise", asy
   const bridge = fakeBridge(["confirm"], { confirmed: true })
   const method = confirmMethod({ fallback: () => assert.fail("used the fallback"), root: page(), bridge: () => bridge })
 
-  assert.equal(await method("¿Seguro?", element(), null), true)
+  assert.equal(await method("Are you sure?", element(), null), true)
   assert.equal(bridge.sent[0].component, "confirm")
   assert.equal(bridge.sent[0].event, "show")
-  assert.equal(bridge.sent[0].data.title, "¿Seguro?")
+  assert.equal(bridge.sent[0].data.title, "Are you sure?")
 })
 
 test("a cancel, or a reply without an answer, is a no", async () => {
   for (const answer of [{ confirmed: false }, {}]) {
     const method = confirmMethod({ fallback: () => true, root: page(), bridge: () => fakeBridge(["confirm"], answer) })
-    assert.equal(await method("¿Seguro?", element(), null), false)
+    assert.equal(await method("Are you sure?", element(), null), false)
   }
 })
 
@@ -62,9 +62,9 @@ test("browsers and shells without the component keep the hook Turbo had", async 
   const fallback = (...args) => { calls.push(args); return Promise.resolve(true) }
 
   for (const bridge of [() => undefined, () => fakeBridge(["title-menu"], {})]) {
-    assert.equal(await confirmMethod({ fallback, root: page(), bridge })("¿Seguro?", "form", "submitter"), true)
+    assert.equal(await confirmMethod({ fallback, root: page(), bridge })("Are you sure?", "form", "submitter"), true)
   }
-  assert.deepEqual(calls, [["¿Seguro?", "form", "submitter"], ["¿Seguro?", "form", "submitter"]])
+  assert.deepEqual(calls, [["Are you sure?", "form", "submitter"], ["Are you sure?", "form", "submitter"]])
 })
 
 test("takes over Turbo.config.forms.confirm once, keeping the app's own as the fallback", () => {
@@ -93,13 +93,13 @@ test("a data-turbo-method link's options reach the dialog through the hidden for
   const turbo = { config: { forms: {} } }
   const root = page()
   installConfirm({ turbo, root })
-  const link = element({ "data-turbo-confirm": "¿Cancelar la cita?", "data-turbo-confirm-destructive": "true" })
+  const link = element({ "data-turbo-confirm": "Cancel the appointment?", "data-turbo-confirm-destructive": "true" })
   root.listeners[0].listener({ target: { closest: () => link } })
 
   const bridge = fakeBridge(["confirm"], { confirmed: true })
   globalThis.HotwireNative = { web: bridge }
-  const form = element({ hidden: "", "data-turbo": "true", "data-turbo-confirm": "¿Cancelar la cita?" })
-  await turbo.config.forms.confirm("¿Cancelar la cita?", form, null)
+  const form = element({ hidden: "", "data-turbo": "true", "data-turbo-confirm": "Cancel the appointment?" })
+  await turbo.config.forms.confirm("Cancel the appointment?", form, null)
   delete globalThis.HotwireNative
 
   assert.equal(bridge.sent[0].data.destructive, true)

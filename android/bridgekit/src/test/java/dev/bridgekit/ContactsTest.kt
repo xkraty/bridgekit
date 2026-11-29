@@ -59,11 +59,11 @@ class ContactsTest {
             Row(1, "600 000 000", DisplayNameSources.PHONE),
             Row(2, "ana@example.com", DisplayNameSources.EMAIL),
             Row(3, null, DisplayNameSources.UNDEFINED),
-            Row(4, "Peluquería Lola", DisplayNameSources.ORGANIZATION),
+            Row(4, "Lola's Salon", DisplayNameSources.ORGANIZATION),
             Row(5, "Ana", named)
         )
 
-        assertEquals(listOf("Peluquería Lola", "Ana"), AddressBook.entries(rows, emptyList()).map { it.name })
+        assertEquals(listOf("Lola's Salon", "Ana"), AddressBook.entries(rows, emptyList()).map { it.name })
     }
 
     @Test

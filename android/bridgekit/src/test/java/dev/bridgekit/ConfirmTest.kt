@@ -8,19 +8,19 @@ class ConfirmTest {
     @Test
     fun decodesTheShowMessage() {
         val request = ConfirmRequest.decode(
-            """{"title":"¿Borrar a Rita?","description":"No se puede deshacer.","confirm":"Borrar",""" +
+            """{"title":"Delete Rita?","description":"This can't be undone.","confirm":"Delete",""" +
                 """"destructive":true,"metadata":{"url":"https://example.test"}}"""
         )
 
         assertEquals(
-            ConfirmRequest("¿Borrar a Rita?", description = "No se puede deshacer.", confirm = "Borrar", destructive = true),
+            ConfirmRequest("Delete Rita?", description = "This can't be undone.", confirm = "Delete", destructive = true),
             request
         )
     }
 
     @Test
     fun onlyTheTitleIsNeeded() {
-        assertEquals(ConfirmRequest("¿Seguro?"), ConfirmRequest.decode("""{"title":"¿Seguro?"}"""))
+        assertEquals(ConfirmRequest("Are you sure?"), ConfirmRequest.decode("""{"title":"Are you sure?"}"""))
     }
 
     @Test
