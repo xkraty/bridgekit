@@ -6,12 +6,15 @@
 //
 // Web → native:
 //   "read"  {}  asks for permission first if the phone hasn't been asked yet
-// Native → web, as the reply to "read":
+//   "more"  {}  with limited access (iOS 18+), opens the system picker to
+//               share more contacts; otherwise the same as "read"
+// Native → web, as the reply to either:
 //   { status: "authorized" | "limited" | "denied", contacts: [{ name, phones: [...] }] }
 //   contacts with a name only, in the address book's order, mobile phone first
 //
 // Read-only: drawing the list is the page's job. This controller reads when
-// it connects (unless read-value is false, or on a Turbo cache preview) and on its `read` action, sets
+// it connects (unless read-value is false, or on a Turbo cache preview) and
+// on its `read` action, offers more contacts on its `more` action, sets
 // status-value ("loading", then the reply's status) for CSS, and dispatches
 // bridgekit--contacts:loaded { contacts, status } or
 // bridgekit--contacts:denied { status }.
@@ -34,9 +37,18 @@ export default class extends BridgeComponent {
   }
 
   read(event) {
+    this.#ask("read", event)
+  }
+
+  // "Añadir más contactos": show it only while the status is limited.
+  more(event) {
+    this.#ask("more", event)
+  }
+
+  #ask(name, event) {
     event?.preventDefault()
     this.statusValue = "loading"
-    this.send("read", {}, ({ data }) => {
+    this.send(name, {}, ({ data }) => {
       const { status, contacts } = contactsReply(data)
       this.statusValue = status
       if (status === "denied") this.dispatch("denied", { detail: { status } })

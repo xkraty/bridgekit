@@ -35,6 +35,23 @@ needs no permission at all.
 
 The block is the element's content.
 
+### Añadir más contactos
+
+With iOS 18's limited access the person shared only some contacts. A
+`bridgekit--contacts#more` action opens the system's contact access picker
+over the page, to share more, and reads again when it closes (a `loaded`
+event with the larger list). Show the control only while the status is
+`limited`:
+
+```erb
+<button type="button" class="hidden group-data-[bridgekit--contacts-status-value=limited]:block"
+        data-action="bridgekit--contacts#more">Añadir más contactos</button>
+```
+
+Placed inside the `Bridgekit::Contacts` element (an action reaches the
+controller on its own element or a descendant). With full access, no
+access, on iOS before 18 and on Android, `more` is simply a read.
+
 ## Events and status
 
 On the element:
@@ -99,12 +116,13 @@ Web → native:
 | Event | Data | When |
 |---|---|---|
 | `read` | `{ metadata }` | The element connects (with `read: true`; not on a Turbo cache preview), or the `read` action runs. |
+| `more` | `{ metadata }` | The `more` action runs. iOS 18+ with limited access: the contact access picker first, then a read. Otherwise a read. |
 
 Native → web:
 
 | Reply to | Data | The web then |
 |---|---|---|
-| that `read` message | `{ status: "authorized" \| "limited" \| "denied", contacts: [{ name, phones: [string] }] }` | Sets the status and dispatches `loaded` or `denied`. An unknown status is treated as `denied`. |
+| that `read` or `more` message | `{ status: "authorized" \| "limited" \| "denied", contacts: [{ name, phones: [string] }] }` | Sets the status and dispatches `loaded` or `denied`. An unknown status is treated as `denied`. |
 
 Each `read` gets a reply: reads that arrive while the Android prompt is up
 all get its answer, and a provider error is an empty `authorized` list, not

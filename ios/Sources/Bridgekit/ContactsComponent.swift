@@ -8,7 +8,9 @@
 //
 //  Web → native:
 //    "read"  {}
-//  Native → web, as the reply to that "read" message:
+//    "more"  {}  with limited access (iOS 18+): the system's contact access
+//                picker, to share more contacts, then a read; otherwise a read
+//  Native → web, as the reply to that message:
 //    { status: "authorized" | "limited" | "denied", contacts: [{ name, phones }] }
 //
 //  Permission is asked here, on the first "read", never earlier: the system
@@ -25,7 +27,9 @@
 //
 
 import Contacts
+import ContactsUI
 import HotwireNative
+import SwiftUI
 import UIKit
 
 public final class ContactsComponent: BridgeComponent {
@@ -34,12 +38,63 @@ public final class ContactsComponent: BridgeComponent {
     override public func onReceive(message: Message) {
         switch message.event {
         case "read":
-            Task {
-                let reply = await AddressBook.read()
-                _ = try? await self.reply(with: message.replacing(data: reply))
+            answer(message)
+        case "more":
+            if AddressBook.offersMore(CNContactStore.authorizationStatus(for: .contacts)),
+               let presenter = (delegate?.destination as? UIViewController).map(Confirm.topmost),
+               presenter.viewIfLoaded?.window != nil {
+                AccessPicker.present(from: presenter) { [weak self] in self?.answer(message) }
+            } else {
+                answer(message)
             }
         default:
             logger.warning("Unknown contacts event: \(message.event)")
+        }
+    }
+
+    /// Reads (asking first if never asked) and replies to this message.
+    private func answer(_ message: Message) {
+        Task {
+            let reply = await AddressBook.read()
+            _ = try? await self.reply(with: message.replacing(data: reply))
+        }
+    }
+}
+
+/// iOS 18's contact access picker, the in-app way to share more contacts
+/// with limited access. It's SwiftUI only, so it's hosted in a clear
+/// controller presented over the page and dismissed when the picker closes.
+@MainActor
+enum AccessPicker {
+    static func present(from presenter: UIViewController, onFinish: @escaping () -> Void) {
+        guard #available(iOS 18.0, *) else { return onFinish() }
+        var host: UIViewController?
+        var finished = false
+        let view = Host {
+            guard !finished else { return }
+            finished = true
+            host?.dismiss(animated: false) { onFinish() }
+        }
+        let controller = UIHostingController(rootView: view)
+        controller.view.backgroundColor = .clear
+        controller.modalPresentationStyle = .overFullScreen
+        host = controller
+        presenter.present(controller, animated: false)
+    }
+
+    @available(iOS 18.0, *)
+    struct Host: View {
+        let onFinish: () -> Void
+        @State private var isPresented = false
+
+        var body: some View {
+            Color.clear
+                .contactAccessPicker(isPresented: $isPresented) { _ in onFinish() }
+                .onAppear { isPresented = true }
+                // A dismissal without a pick may not call the handler.
+                .onChange(of: isPresented) { _, presented in
+                    if !presented { onFinish() }
+                }
         }
     }
 }
@@ -79,6 +134,14 @@ enum AddressBook {
                 return Reply(status: status, contacts: [])
             }
         }.value
+    }
+
+    /// Whether "more" has a picker to offer: only with iOS 18's limited
+    /// access. Full access has nothing more to share; no access asks the
+    /// normal way through a read.
+    static func offersMore(_ authorization: CNAuthorizationStatus) -> Bool {
+        if #available(iOS 18.0, *) { return authorization == .limited }
+        return false
     }
 
     /// What the page is told for each authorization status; nil for no

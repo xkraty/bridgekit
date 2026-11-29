@@ -49,6 +49,15 @@ struct ContactsTests {
         }
     }
 
+    @Test func onlyLimitedAccessOffersMore() {
+        #expect(AddressBook.offersMore(.authorized) == false)
+        #expect(AddressBook.offersMore(.denied) == false)
+        #expect(AddressBook.offersMore(.notDetermined) == false)
+        if #available(iOS 18.0, *) {
+            #expect(AddressBook.offersMore(.limited) == true)
+        }
+    }
+
     @Test func withoutAUsageDescriptionItAnswersDeniedInsteadOfAsking() async {
         #expect(await AddressBook.read(info: [:]) == AddressBook.denied)
     }
@@ -63,3 +72,4 @@ struct ContactsTests {
         #expect(json == #"{"contacts":[{"name":"Ana","phones":["600"]}],"status":"limited"}"#)
     }
 }
+

@@ -110,21 +110,22 @@ web version. No contacts permission on either platform.
 
 Asks for the address book when the element connects and dispatches
 `bridgekit--contacts:loaded` with `{ status, contacts: [{ name, phones }] }`
-(named contacts only, mobile first) or `:denied`. Draws nothing itself. The
+(named contacts only, mobile first) or `:denied`. Draws nothing itself; a
+`bridgekit--contacts#more` action lets iOS 18's limited access share more. The
 app declares the permission: `NSContactsUsageDescription` on iOS,
 `READ_CONTACTS` in the Android manifest. `data-bridgekit-requires="contacts"`
 hides any element (a link to the import page) where the shell lacks it.
 
 ## Install
 
-The examples use the tag `0.3.1`. Tags carry no `v`, so the JitPack version,
+The examples use the tag `0.3.2`. Tags carry no `v`, so the JitPack version,
 the SPM version and the gem's `VERSION` are the same string.
 
 ### Rails
 
 ```ruby
 # Gemfile
-gem "bridgekit", github: "xkraty/bridgekit", tag: "0.3.1"
+gem "bridgekit", github: "xkraty/bridgekit", tag: "0.3.2"
 ```
 
 The engine adds its pins to the app's importmap and its files to the asset
@@ -161,7 +162,7 @@ controller and helper), and adds the new ones on upgrade.
 ### iOS
 
 In Xcode: File › Add Package Dependencies…, `https://github.com/xkraty/bridgekit`,
-from `0.3.1`, product **Bridgekit**. It depends on `hotwire-native-ios` from
+from `0.3.2`, product **Bridgekit**. It depends on `hotwire-native-ios` from
 1.3.1. Then register bridgekit's components with the app's own:
 
 ```swift
@@ -194,7 +195,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.xkraty:bridgekit:0.3.1")
+    implementation("com.github.xkraty:bridgekit:0.3.2")
 }
 ```
 

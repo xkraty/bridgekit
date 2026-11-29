@@ -28,7 +28,8 @@ import kotlin.concurrent.thread
  *
  * Web → native:
  *   "read"  {}
- * Native → web, as the reply to that "read" message:
+ *   "more"  {}  the same as "read": Android has no limited access to widen
+ * Native → web, as the reply to that message:
  *   { status: "authorized" | "denied", contacts: [{ name, phones }] }
  *
  * READ_CONTACTS is requested here, on the first "read", never earlier; reads
@@ -55,7 +56,7 @@ class ContactsComponent(
 
     override fun onReceive(message: Message) {
         when (message.event) {
-            "read" -> read(message)
+            "read", "more" -> read(message)
             else -> Log.w(TAG, "Unknown contacts event: ${message.event}")
         }
     }
