@@ -1,14 +1,10 @@
 package dev.bridgekit
 
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import androidx.appcompat.widget.PopupMenu
-import com.google.android.material.color.MaterialColors
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
 import dev.hotwire.core.bridge.Message
@@ -76,7 +72,7 @@ class MenuComponent(
             popup = PopupMenu(host.context, anchor, Gravity.END).apply {
                 setForceShowIcon(true)
                 request.items.forEachIndexed { index, item ->
-                    menu.add(GROUP, index, index, label(anchor, item)).apply {
+                    menu.add(GROUP, index, index, menuTitle(anchor, item.title, item.destructive)).apply {
                         icon = Bridgekit.icon(host.context, item.androidIcon)
                         isCheckable = item.selected
                         isChecked = item.selected
@@ -89,14 +85,6 @@ class MenuComponent(
                 setOnDismissListener { removeAnchor(anchor) }
                 show()
             }
-        }
-    }
-
-    private fun label(view: View, item: Picker.Item): CharSequence {
-        if (!item.destructive) return item.title
-        val color = MaterialColors.getColor(view, androidx.appcompat.R.attr.colorError)
-        return SpannableString(item.title).apply {
-            setSpan(ForegroundColorSpan(color), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
 

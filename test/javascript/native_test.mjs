@@ -1,8 +1,8 @@
 // node --test test/javascript/ — the payload helpers of toast, haptic, menu,
-// nav-button and fab, and the once-per-element rule.
+// nav-button, fab and toolbar, and the once-per-element rule.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { HAPTICS, TITLE_CONTROLS, anchorPayload, hapticType, isEnabled, logoPayload, longPress, titleTaken, toastPayload } from "../../app/javascript/bridgekit/helpers/native.js"
+import { HAPTICS, TITLE_CONTROLS, anchorPayload, hapticType, isEnabled, logoPayload, longPress, titleTaken, toastPayload, toolbarPayload } from "../../app/javascript/bridgekit/helpers/native.js"
 import { once } from "../../app/javascript/bridgekit/helpers/once.js"
 
 class FakeElement {
@@ -143,4 +143,37 @@ test("a title-menu or segments on the page takes the title from the logo", () =>
   assert.equal(titleTaken(page(false)), false)
   assert.match(TITLE_CONTROLS, /bridgekit--title-menu/)
   assert.match(TITLE_CONTROLS, /bridgekit--segments/)
+})
+
+const tool = (title, placement, extra = {}) => ({ item: { title, selected: false, ...extra }, placement, enabled: true })
+
+test("toolbarPayload keeps three bar items, one primary and every more item", () => {
+  const { shown, data } = toolbarPayload([
+    tool("A", "bar"), tool("B", "bar"), tool("C", "bar"), tool("D", "bar"),
+    tool("P", "primary"), tool("Q", "primary"),
+    tool("X", "more"), tool("Y", "more"), tool("Z", "more")
+  ], "Más")
+
+  assert.deepEqual(shown, [0, 1, 2, 4, 6, 7, 8])
+  assert.equal(data.more, "Más")
+  assert.deepEqual(data.items.map(item => item.title), ["A", "B", "C", "P", "X", "Y", "Z"])
+})
+
+test("toolbarPayload sends destructive on more items only, and drops selected", () => {
+  const { data } = toolbarPayload([
+    tool("Call", "bar", { iosIcon: "phone", destructive: true }),
+    tool("Cancel", "more", { destructive: true })
+  ])
+
+  assert.deepEqual(data.items, [
+    { title: "Call", iosIcon: "phone", placement: "bar", enabled: true },
+    { title: "Cancel", placement: "more", enabled: true, destructive: true }
+  ])
+  assert.equal(data.more, "More")
+})
+
+test("toolbarPayload reads an unknown placement as bar", () => {
+  const { data } = toolbarPayload([tool("A", undefined), tool("B", "side")])
+
+  assert.deepEqual(data.items.map(item => item.placement), ["bar", "bar"])
 })

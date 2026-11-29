@@ -13,6 +13,7 @@
   [data-bridge-components~="nav-button"] [data-controller~="bridgekit--nav-button"],
   [data-bridge-components~="fab"] [data-controller~="bridgekit--fab"],
   [data-bridge-components~="toast"] [data-controller~="bridgekit--toast"],
+  [data-bridge-components~="toolbar"] [data-controller~="bridgekit--toolbar"],
   [data-bridge-components~="menu"] [data-controller~="bridgekit--menu"] > [data-bridgekit--menu-target~="list"] {
     display: none !important;
   }
@@ -26,6 +27,7 @@
   [data-bridge-components~="nav-button"] [data-bridgekit-replaced-by~="nav-button"],
   [data-bridge-components~="fab"] [data-bridgekit-replaced-by~="fab"],
   [data-bridge-components~="toast"] [data-bridgekit-replaced-by~="toast"],
+  [data-bridge-components~="toolbar"] [data-bridgekit-replaced-by~="toolbar"],
   [data-bridge-components~="menu"] [data-bridgekit-replaced-by~="menu"],
   [data-bridge-components~="logo"] [data-bridgekit-replaced-by~="logo"] {
     display: none !important;
@@ -51,6 +53,7 @@
   :root:not([data-bridge-components~="menu"]) [data-bridgekit-requires~="menu"],
   :root:not([data-bridge-components~="nav-button"]) [data-bridgekit-requires~="nav-button"],
   :root:not([data-bridge-components~="fab"]) [data-bridgekit-requires~="fab"],
+  :root:not([data-bridge-components~="toolbar"]) [data-bridgekit-requires~="toolbar"],
   :root:not([data-bridge-components~="review"]) [data-bridgekit-requires~="review"],
   :root:not([data-bridge-components~="keyboard"]) [data-bridgekit-requires~="keyboard"],
   :root:not([data-bridge-components~="logo"]) [data-bridgekit-requires~="logo"] {

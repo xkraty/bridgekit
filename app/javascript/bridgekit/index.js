@@ -16,6 +16,7 @@ import ReviewController from "bridgekit/controllers/review_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
 import TitleMenuController from "bridgekit/controllers/title_menu_controller"
 import ToastController from "bridgekit/controllers/toast_controller"
+import ToolbarController from "bridgekit/controllers/toolbar_controller"
 import { installConfirm } from "bridgekit/confirm"
 
 export const controllers = {
@@ -31,7 +32,8 @@ export const controllers = {
   "bridgekit--review": ReviewController,
   "bridgekit--segments": SegmentsController,
   "bridgekit--title-menu": TitleMenuController,
-  "bridgekit--toast": ToastController
+  "bridgekit--toast": ToastController,
+  "bridgekit--toolbar": ToolbarController
 }
 
 // `confirm: false` leaves Turbo's confirm hook alone. `turbo:` is for an app
