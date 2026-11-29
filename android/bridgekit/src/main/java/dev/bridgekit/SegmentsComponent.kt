@@ -29,7 +29,8 @@ import dev.hotwire.navigation.destinations.HotwireDestination
  * A Material button toggle group (single selection, one always selected),
  * centred in the toolbar; the toolbar's own title is hidden meanwhile. Needs
  * a Material Components (or Material 3) app theme, like any MaterialButton.
- * Showing the same segments twice is a no-op.
+ * Showing the same segments twice is a no-op, and segments don't outlive
+ * the page that sent them, even without a "disconnect" (see [ShownPage]).
  */
 class SegmentsComponent(
     name: String,
@@ -39,18 +40,26 @@ class SegmentsComponent(
     private var shown: Picker? = null
     private var group: MaterialButtonToggleGroup? = null
     private var hiddenTitle: TextView? = null
+    private val page = ShownPage("bridgekit--segments")
+
+    init {
+        bridgeDelegate.destination.checkAfterEachVisit(page, ::remove)
+    }
 
     override fun onReceive(message: Message) {
         when (message.event) {
-            "connect" -> Picker.decode(message.jsonData)?.let(::show)
+            "connect" -> Picker.decode(message.jsonData)?.let { show(it, message.metadata?.url) }
             "disconnect" -> remove()
             else -> Log.w(TAG, "Unknown segments event: ${message.event}")
         }
     }
 
-    private fun show(picker: Picker) {
+    private fun show(picker: Picker, url: String?) {
         val toolbar = bridgeDelegate.destination.toolbarForNavigation() ?: return
-        if (picker == shown && group?.parent === toolbar) return
+        if (picker == shown && group?.parent === toolbar) {
+            page.shown(url)
+            return
+        }
         remove()
 
         // The title stays the screen's name for accessibility and the back
@@ -65,6 +74,7 @@ class SegmentsComponent(
         toolbar.addView(group, Toolbar.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         this.group = group
         shown = picker
+        page.shown(url)
     }
 
     private fun remove() {
@@ -73,6 +83,7 @@ class SegmentsComponent(
         group = null
         hiddenTitle = null
         shown = null
+        page.removed()
     }
 }
 

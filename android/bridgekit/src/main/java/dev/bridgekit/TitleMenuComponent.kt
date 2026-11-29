@@ -30,6 +30,8 @@ import dev.hotwire.navigation.destinations.HotwireDestination
  * selected item checked (single choice), destructive ones in the theme's
  * error colour, icons through [Bridgekit.icon]. The page resends "connect"
  * on every load and every change, so showing the same menu twice is a no-op.
+ * A menu doesn't outlive the page that sent it, even without a "disconnect"
+ * (see [ShownPage]).
  */
 class TitleMenuComponent(
     name: String,
@@ -38,18 +40,26 @@ class TitleMenuComponent(
 
     private var shown: Picker? = null
     private var titleView: TextView? = null
+    private val page = ShownPage("bridgekit--title-menu")
+
+    init {
+        bridgeDelegate.destination.checkAfterEachVisit(page, ::remove)
+    }
 
     override fun onReceive(message: Message) {
         when (message.event) {
-            "connect" -> Picker.decode(message.jsonData)?.let(::show)
+            "connect" -> Picker.decode(message.jsonData)?.let { show(it, message.metadata?.url) }
             "disconnect" -> remove()
             else -> Log.w(TAG, "Unknown title-menu event: ${message.event}")
         }
     }
 
-    private fun show(picker: Picker) {
+    private fun show(picker: Picker, url: String?) {
         val toolbar = bridgeDelegate.destination.toolbarForNavigation() ?: return
-        if (picker == shown && titleView?.parent === toolbar) return
+        if (picker == shown && titleView?.parent === toolbar) {
+            page.shown(url)
+            return
+        }
 
         picker.title?.let { toolbar.title = it }
         val title = ToolbarTitle.find(toolbar) ?: return
@@ -63,6 +73,7 @@ class TitleMenuComponent(
 
         titleView = title
         shown = picker
+        page.shown(url)
     }
 
     private fun open(anchor: View, picker: Picker) {
@@ -102,6 +113,7 @@ class TitleMenuComponent(
         }
         titleView = null
         shown = null
+        page.removed()
     }
 
     private companion object {
