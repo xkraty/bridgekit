@@ -213,14 +213,14 @@ and segments.
 
 ## Install
 
-The examples use the tag `0.4.2`. Tags carry no `v`, so the JitPack version,
+The examples use the tag `0.5.0`. Tags carry no `v`, so the JitPack version,
 the SPM version and the gem's `VERSION` are the same string.
 
 ### Rails
 
 ```ruby
 # Gemfile
-gem "bridgekit", github: "xkraty/bridgekit", tag: "0.4.2"
+gem "bridgekit", github: "xkraty/bridgekit", tag: "0.5.0"
 ```
 
 The engine adds its pins to the app's importmap and its files to the asset
@@ -257,7 +257,7 @@ controller and helper), and adds the new ones on upgrade.
 ### iOS
 
 In Xcode: File › Add Package Dependencies…, `https://github.com/xkraty/bridgekit`,
-from `0.4.2`, product **Bridgekit**. It depends on `hotwire-native-ios` from
+from `0.5.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
 1.3.1. Then register bridgekit's components with the app's own:
 
 ```swift
@@ -290,7 +290,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.xkraty:bridgekit:0.4.2")
+    implementation("com.github.xkraty:bridgekit:0.5.0")
 }
 ```
 
