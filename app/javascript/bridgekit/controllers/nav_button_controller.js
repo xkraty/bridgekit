@@ -62,11 +62,15 @@ export default class extends BridgeComponent {
     return selector ? document.querySelector(selector) : null
   }
 
+  // Watched through the document, by selector, so a target a Turbo Stream
+  // replaced is still watched.
   #watchTargets(elements) {
     this.targetObserver?.disconnect()
-    const targets = elements.map(element => this.#target(element)).filter(Boolean)
-    if (!targets.length) return
-    this.targetObserver = new MutationObserver(() => this.#show())
-    for (const target of targets) this.targetObserver.observe(target, { attributes: true, attributeFilter: STATE })
+    const selectors = elements.map(element => element.getAttribute("data-bridgekit--click-selector-value")).filter(Boolean)
+    if (!selectors.length) return
+    this.targetObserver = new MutationObserver(mutations => {
+      if (mutations.some(({ target }) => selectors.some(selector => target.matches?.(selector)))) this.#show()
+    })
+    this.targetObserver.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: STATE })
   }
 }

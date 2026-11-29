@@ -54,7 +54,7 @@ module Bridgekit
     private
       def root_attributes
         @html_attributes.merge(
-          data: Data.merge(@html_attributes[:data], controller: CONTROLLER, anchor: @anchor, on: (@on.to_s.dasherize if @on != :tap))
+          data: DataAttributes.merge(@html_attributes[:data], controller: CONTROLLER, anchor: @anchor, on: (@on.to_s.dasherize if @on != :tap))
             .merge(bridge_title: @title, bridge_cancel: @cancel).compact
         )
       end

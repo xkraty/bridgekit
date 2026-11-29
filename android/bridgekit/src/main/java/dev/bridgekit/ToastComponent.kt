@@ -6,7 +6,7 @@ import android.view.ViewGroup
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
-import com.google.android.material.navigation.NavigationBarView
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.snackbar.Snackbar
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
@@ -62,7 +62,7 @@ class ToastComponent(
     private fun anchor(view: View): View? {
         view.findViewWithTag<View>(FAB_TAG)?.takeIf { it.isVisible }?.let { return it }
         val root = view.rootView as? ViewGroup ?: return null
-        return find(root) { it is NavigationBarView && it.isShown }
+        return find(root) { it is BottomNavigationView && it.isShown }
     }
 
     private fun find(group: ViewGroup, predicate: (View) -> Boolean): View? {

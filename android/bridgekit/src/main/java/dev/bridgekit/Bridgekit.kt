@@ -38,7 +38,8 @@ object Bridgekit {
         BridgeComponentFactory("nav-button", ::NavButtonComponent),
         BridgeComponentFactory("fab", ::FabComponent),
         BridgeComponentFactory("review", ::ReviewComponent),
-        BridgeComponentFactory("keyboard", ::KeyboardComponent)
+        BridgeComponentFactory("keyboard", ::KeyboardComponent),
+        BridgeComponentFactory("logo", ::LogoComponent)
     )
 
     /**

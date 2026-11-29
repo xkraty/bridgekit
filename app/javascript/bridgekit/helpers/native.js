@@ -1,4 +1,4 @@
-// Pure helpers for the payloads of toast, haptic, menu, nav-button and fab
+// Pure helpers for the payloads of toast, haptic, menu, nav-button, fab and logo
 // (see docs/components/). No imports, so test/javascript runs them under
 // plain Node.
 
@@ -36,19 +36,22 @@ export function isEnabled(element, target = null) {
 // Tells a long press from a tap: start() on pointerdown, move() on
 // pointermove, cancel() on pointerup or pointercancel. `onPress` runs after
 // `delay` ms without lifting or moving more than `slop` px; consumed() is then
-// true once, to swallow the click that may follow.
-export function longPress(onPress, { delay = 500, slop = 10, timers = globalThis } = {}) {
+// true once, within `swallow` ms, to swallow the click that may follow. No
+// click follows on most phones (the native menu takes the touch), so the
+// next press, or the time running out, forgets it.
+export function longPress(onPress, { delay = 500, slop = 10, swallow = 800, timers = globalThis, now = () => Date.now() } = {}) {
   let timer = null
   let origin = null
-  let pressed = false
+  let pressedAt = null
 
   return {
     start(x, y) {
       this.cancel()
+      pressedAt = null
       origin = { x, y }
       timer = timers.setTimeout(() => {
         timer = null
-        pressed = true
+        pressedAt = now()
         onPress()
       }, delay)
     },
@@ -61,9 +64,25 @@ export function longPress(onPress, { delay = 500, slop = 10, timers = globalThis
       origin = null
     },
     consumed() {
-      const was = pressed
-      pressed = false
+      const was = pressedAt !== null && now() - pressedAt <= swallow
+      pressedAt = null
       return was
     }
   }
+}
+
+// The title controls a logo gives way to.
+export const TITLE_CONTROLS = '[data-controller~="bridgekit--title-menu"], [data-controller~="bridgekit--segments"]'
+
+// Whether a title-menu or segments has the title on this page.
+export function titleTaken(root) {
+  return Boolean(root?.querySelector?.(TITLE_CONTROLS))
+}
+
+// What logo's "connect" sends: absolute URLs, dark falling back to light.
+export function logoPayload({ light, dark, label }, base) {
+  const absolute = url => new URL(url, base).href
+  const payload = { light: absolute(light), dark: absolute(dark || light) }
+  if (label) payload.label = label
+  return payload
 }

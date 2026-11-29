@@ -94,6 +94,17 @@ struct MenuTests {
         #expect(anchor.superview == nil)
     }
 
+    @Test func anAnchorWhoseMenuNeverOpenedFallsBack() async throws {
+        let anchor = MenuAnchor(frame: .zero)
+        webView.scrollView.addSubview(anchor)
+        var fellBack = false
+
+        anchor.removeUnlessShown(after: 0.05) { fellBack = true }
+        try await Task.sleep(for: .milliseconds(200))
+
+        #expect(fellBack)
+    }
+
     @Test func choosingAnItemRepliesToThatShowWithItsIndex() async throws {
         guard #available(iOS 17.4, *) else { return }
         let show = message("menu", "show", Self.show)

@@ -35,7 +35,7 @@ export default class extends BridgeComponent {
       this.press = longPress(() => this.#open(this.pressed))
       document.addEventListener("pointerdown", event => this.#pointerDown(event), options)
       document.addEventListener("pointermove", event => this.press.move(event.clientX, event.clientY), options)
-      for (const name of [ "pointerup", "pointercancel" ]) document.addEventListener(name, () => this.press.cancel(), options)
+      for (const name of [ "pointerup", "pointercancel" ]) document.addEventListener(name, () => this.#released(), options)
       document.addEventListener("contextmenu", event => { if (this.#anchorOf(event.target)) event.preventDefault() }, options)
     }
   }
@@ -43,6 +43,7 @@ export default class extends BridgeComponent {
   disconnect() {
     this.listeners?.abort()
     this.press?.cancel()
+    this.#restoreStyle()
     super.disconnect()
   }
 
@@ -54,6 +55,9 @@ export default class extends BridgeComponent {
   }
 
   #clicked(event) {
+    // The clicks this controller sends its own items, and any inside the
+    // list, are the items' to handle, even when the list sits in an anchor.
+    if (!event.isTrusted || (this.hasListTarget && this.listTarget.contains(event.target))) return
     const anchor = this.#anchorOf(event.target)
     if (!anchor) return
     if (this.onValue === "long-press") {
@@ -68,12 +72,28 @@ export default class extends BridgeComponent {
   #pointerDown(event) {
     const anchor = this.#anchorOf(event.target)
     if (!anchor || event.button > 0) return
-    // No callout or text selection on the press itself.
+    // No callout or text selection during the press; put back on release.
+    this.#restoreStyle()
+    this.savedStyle = { anchor, touchCallout: anchor.style.webkitTouchCallout, userSelect: anchor.style.userSelect, webkitUserSelect: anchor.style.webkitUserSelect }
     anchor.style.webkitTouchCallout = "none"
     anchor.style.webkitUserSelect = "none"
     anchor.style.userSelect = "none"
     this.pressed = anchor
     this.press.start(event.clientX, event.clientY)
+  }
+
+  #released() {
+    this.press.cancel()
+    this.#restoreStyle()
+  }
+
+  #restoreStyle() {
+    if (!this.savedStyle) return
+    const { anchor, touchCallout, userSelect, webkitUserSelect } = this.savedStyle
+    anchor.style.webkitTouchCallout = touchCallout
+    anchor.style.userSelect = userSelect
+    anchor.style.webkitUserSelect = webkitUserSelect
+    this.savedStyle = null
   }
 
   #anchorOf(node) {

@@ -45,8 +45,10 @@ No reply.
   on `disconnect`. A field with focus gets `reloadInputViews()`, so the bar
   goes at once. No private method is called, and Capacitor's Keyboard
   plugin (`hideFormAccessoryBar`) ships the same technique on the App
-  Store. If a future iOS renames the view, nothing breaks: the bar just
-  shows. The web view is the one a navigator's screens share, so the
+  Store. It leans on WebKit's internals: if a future iOS renames the view,
+  the bar simply shows; if something else swaps the view's class after
+  bridgekit (key-value observing does), the bar can stay off on that web
+  view until the page reloads it. The web view is the one a navigator's screens share, so the
   `disconnect` turns the bar back on whichever screen receives it.
 - **Android:** draws no such bar. The component is registered so the web
   half loads in both apps alike, and ignores its messages.

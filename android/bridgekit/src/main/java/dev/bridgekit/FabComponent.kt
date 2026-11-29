@@ -80,7 +80,10 @@ class FabComponent(
         button.setOnClickListener { replyTo("connect") }
 
         val margin = (MARGIN_DP * context.resources.displayMetrics.density).roundToInt()
-        host.addView(button, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+        // Right above the web view, under Hotwire's progress, screenshot and
+        // error views: a failed visit's error covers it, and a transition's
+        // screenshot doesn't show it twice.
+        host.addView(button, Screen.aboveWebView(host), FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM or Gravity.END
             marginEnd = margin
             bottomMargin = margin

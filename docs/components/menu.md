@@ -80,8 +80,9 @@ A second `show` while a menu is up replaces it.
   transparent button goes over the anchor, inside the web view's scrolled
   content (`(rect + scroll) × zoomScale`). It carries the menu as its
   primary action, and `performPrimaryAction()` opens it. The button leaves
-  as soon as the menu closes, or after a second if it never opened, so it
-  never takes a tap meant for the page.
+  as soon as the menu closes, so it never takes a tap meant for the page.
+  Should a future UIKit not open the menu, the button leaves after half a
+  second and the action sheet below shows instead.
 - **iOS 15–17.3:** UIKit can't open a `UIMenu` without a touch on a control,
   so the menu is an action sheet (a popover from the anchor on iPad). It
   has the title as its header, red destructive items, and a Cancel button

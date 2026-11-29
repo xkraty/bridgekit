@@ -26,7 +26,8 @@
   [data-bridge-components~="nav-button"] [data-bridgekit-replaced-by~="nav-button"],
   [data-bridge-components~="fab"] [data-bridgekit-replaced-by~="fab"],
   [data-bridge-components~="toast"] [data-bridgekit-replaced-by~="toast"],
-  [data-bridge-components~="menu"] [data-bridgekit-replaced-by~="menu"] {
+  [data-bridge-components~="menu"] [data-bridgekit-replaced-by~="menu"],
+  [data-bridge-components~="logo"] [data-bridgekit-replaced-by~="logo"] {
     display: none !important;
   }
 
@@ -51,7 +52,8 @@
   :root:not([data-bridge-components~="nav-button"]) [data-bridgekit-requires~="nav-button"],
   :root:not([data-bridge-components~="fab"]) [data-bridgekit-requires~="fab"],
   :root:not([data-bridge-components~="review"]) [data-bridgekit-requires~="review"],
-  :root:not([data-bridge-components~="keyboard"]) [data-bridgekit-requires~="keyboard"] {
+  :root:not([data-bridge-components~="keyboard"]) [data-bridgekit-requires~="keyboard"],
+  :root:not([data-bridge-components~="logo"]) [data-bridgekit-requires~="logo"] {
     display: none !important;
   }
 }

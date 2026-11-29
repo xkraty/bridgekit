@@ -36,7 +36,7 @@ module Bridgekit
 
     def call
       tag.nav(**@html_attributes, aria: { label: @label }.merge(@html_attributes.fetch(:aria, {})),
-              data: Data.merge(@html_attributes[:data], controller: CONTROLLER)) do
+              data: DataAttributes.merge(@html_attributes[:data], controller: CONTROLLER)) do
         safe_join(buttons)
       end
     end

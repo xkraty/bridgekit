@@ -95,3 +95,18 @@ internal data class FabRequest(
         fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "fab")
     }
 }
+
+/** logo's "connect". */
+@Serializable
+internal data class LogoRequest(
+    val light: String,
+    val dark: String? = null,
+    val label: String? = null
+) {
+    /** The image for the theme: dark falls back to light. */
+    fun url(dark: Boolean): String = if (dark) this.dark?.takeIf { it.isNotBlank() } ?: light else light
+
+    companion object {
+        fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "logo")
+    }
+}

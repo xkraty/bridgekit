@@ -58,6 +58,13 @@ class LayoutTest {
     }
 
     @Test
+    fun theLogoIs30dpTallAndAsWideAsItsAspectUpTo200() {
+        assertEquals(LogoSize(270, 90), LogoSize.of(120, 40, heightPx = 90, maxWidthPx = 600))
+        assertEquals(LogoSize(600, 90), LogoSize.of(4000, 40, heightPx = 90, maxWidthPx = 600))
+        assertEquals(LogoSize(90, 90), LogoSize.of(0, 0, heightPx = 90, maxWidthPx = 600))
+    }
+
+    @Test
     fun theReviewIsAskedOncePerLaunch() {
         ReviewGate.reset()
 

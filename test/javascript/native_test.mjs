@@ -2,7 +2,7 @@
 // nav-button and fab, and the once-per-element rule.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { HAPTICS, anchorPayload, hapticType, isEnabled, longPress, toastPayload } from "../../app/javascript/bridgekit/helpers/native.js"
+import { HAPTICS, TITLE_CONTROLS, anchorPayload, hapticType, isEnabled, logoPayload, longPress, titleTaken, toastPayload } from "../../app/javascript/bridgekit/helpers/native.js"
 import { once } from "../../app/javascript/bridgekit/helpers/once.js"
 
 class FakeElement {
@@ -101,4 +101,46 @@ test("lifting early or moving is a tap or a scroll, not a press", () => {
 
   assert.equal(pressed, 0)
   assert.equal(press.consumed(), false)
+})
+
+test("a long press that no click follows doesn't swallow the next tap", () => {
+  const timers = fakeTimers()
+  const press = longPress(() => {}, { timers })
+
+  press.start(10, 10)
+  timers.fire()
+  press.cancel()
+  // The next press is a tap: lifted before the delay.
+  press.start(10, 10)
+  press.cancel()
+
+  assert.equal(press.consumed(), false)
+})
+
+test("a long press stops swallowing a click after a moment", () => {
+  const timers = fakeTimers()
+  let clock = 0
+  const press = longPress(() => {}, { timers, swallow: 800, now: () => clock })
+
+  press.start(10, 10)
+  timers.fire()
+  clock = 2000
+
+  assert.equal(press.consumed(), false)
+})
+
+test("a logo sends absolute URLs, dark falling back to light", () => {
+  assert.deepEqual(logoPayload({ light: "/assets/logo-1a2b.png", dark: "", label: "" }, "https://example.test/agenda"),
+                   { light: "https://example.test/assets/logo-1a2b.png", dark: "https://example.test/assets/logo-1a2b.png" })
+  assert.deepEqual(logoPayload({ light: "https://cdn.test/l.png", dark: "https://cdn.test/d.png", label: "Example" }, "https://example.test/"),
+                   { light: "https://cdn.test/l.png", dark: "https://cdn.test/d.png", label: "Example" })
+})
+
+test("a title-menu or segments on the page takes the title from the logo", () => {
+  const page = selector => ({ querySelector: query => (query === TITLE_CONTROLS && selector) ? {} : null })
+
+  assert.equal(titleTaken(page(true)), true)
+  assert.equal(titleTaken(page(false)), false)
+  assert.match(TITLE_CONTROLS, /bridgekit--title-menu/)
+  assert.match(TITLE_CONTROLS, /bridgekit--segments/)
 })

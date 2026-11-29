@@ -20,7 +20,7 @@ module Bridgekit
 
     def call
       tag.div(hidden: true, **@html_attributes.except(:data),
-              data: Data.merge(@html_attributes[:data], controller: CONTROLLER, toolbar: @toolbar))
+              data: DataAttributes.merge(@html_attributes[:data], controller: CONTROLLER, toolbar: @toolbar))
     end
   end
 end

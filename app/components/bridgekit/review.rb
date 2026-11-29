@@ -12,7 +12,7 @@ module Bridgekit
 
     # The data: hash that makes a tap on an element of the app's ask.
     def self.data(data: nil)
-      Data.merge(data, controller: CONTROLLER, action: "#{CONTROLLER}#request")
+      DataAttributes.merge(data, controller: CONTROLLER, action: "click->#{CONTROLLER}#request")
     end
 
     def initialize(**html_attributes)
@@ -20,8 +20,8 @@ module Bridgekit
     end
 
     def call
-      tag.div(hidden: true, **@html_attributes.except(:data),
-              data: Data.merge(@html_attributes[:data], controller: CONTROLLER, on_connect: true))
+      tag.div(id: DataAttributes.fresh_id("review"), hidden: true, **@html_attributes.except(:data),
+              data: DataAttributes.merge(@html_attributes[:data], controller: CONTROLLER, on_connect: true))
     end
   end
 end

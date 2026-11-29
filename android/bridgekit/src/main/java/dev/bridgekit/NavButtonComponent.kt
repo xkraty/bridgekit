@@ -68,6 +68,8 @@ class NavButtonComponent(
         placement.navigation?.let { index ->
             val button = buttons.buttons[index]
             val icon = tinted(Bridgekit.icon(toolbar.context, button.androidIcon), tint)
+            // A menu item greys itself out; the navigation icon has to be told.
+            if (!button.enabled) icon?.alpha = DISABLED_ALPHA
             toolbar.navigationIcon = icon
             toolbar.navigationContentDescription = button.title
             toolbar.setNavigationOnClickListener { if (button.enabled) reply(index) }
@@ -124,6 +126,9 @@ class NavButtonComponent(
     private companion object {
         /** Apart from any group the app's own menu uses. */
         const val GROUP = 0x0b1d
+
+        /** Material's disabled emphasis, 38 %. */
+        const val DISABLED_ALPHA = 97
     }
 }
 

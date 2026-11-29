@@ -37,6 +37,20 @@ module Bridgekit
       assert_selector "div[data-bridgekit--haptic-type-value='error'][data-bridgekit--haptic-on-connect-value='true']"
     end
 
+    test "each render gets an id of its own, so a morph replaces it and it toasts again" do
+      first = render_inline(Toast.new(message: "Saved")).at_css("div")["id"]
+      second = render_inline(Toast.new(message: "Saved")).at_css("div")["id"]
+
+      assert_match(/\Abridgekit-toast-\h+\z/, first)
+      refute_equal first, second
+    end
+
+    test "keeps the caller's id" do
+      render_inline Toast.new(message: "Saved", id: "flash")
+
+      assert_selector "div#flash"
+    end
+
     test "rejects an unknown style or a duration out of range" do
       assert_raises(ArgumentError) { Toast.new(message: "Hi", style: :warning) }
       assert_raises(ArgumentError) { Toast.new(message: "Hi", duration: 30) }

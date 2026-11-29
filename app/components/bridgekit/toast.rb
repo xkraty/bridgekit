@@ -33,8 +33,8 @@ module Bridgekit
       def attributes
         data = @html_attributes[:data]
         data = Haptic.data(@haptic, on: :connect, data:) if @haptic
-        data = Data.merge(data, controller: CONTROLLER, message: @message.presence, style: @style, duration: @duration)
-        @html_attributes.merge(data:)
+        data = DataAttributes.merge(data, controller: CONTROLLER, message: @message.presence, style: @style, duration: @duration)
+        { id: DataAttributes.fresh_id("toast") }.merge(@html_attributes, data:)
       end
   end
 end

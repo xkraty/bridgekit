@@ -57,6 +57,17 @@ class MessagesTest {
     }
 
     @Test
+    fun decodesALogoAndPicksTheImageForTheTheme() {
+        val logo = LogoRequest.decode("""{"light":"https://example.test/logo.png","dark":"https://example.test/logo-dark.png","label":"Example"}""")!!
+
+        assertEquals("https://example.test/logo.png", logo.url(dark = false))
+        assertEquals("https://example.test/logo-dark.png", logo.url(dark = true))
+        assertEquals("Example", logo.label)
+        assertEquals("https://example.test/logo.png", LogoRequest.decode("""{"light":"https://example.test/logo.png"}""")!!.url(dark = true))
+        assertNull(LogoRequest.decode("""{"dark":"https://example.test/logo-dark.png"}"""))
+    }
+
+    @Test
     fun decodesAFab() {
         assertEquals(FabRequest("New booking", androidIcon = "add", extended = true),
                      FabRequest.decode("""{"title":"New booking","androidIcon":"add","extended":true}"""))

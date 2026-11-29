@@ -28,7 +28,7 @@ public final class FabComponent: BridgeComponent {
 
     private var shown: Fab.Request?
     private weak var button: UIButton?
-    private var observers: [NSObjectProtocol] = []
+    private var keyboard: Fab.KeyboardWatcher?
 
     private var viewController: UIViewController? {
         delegate?.destination as? UIViewController
@@ -56,22 +56,12 @@ public final class FabComponent: BridgeComponent {
         }
         Fab.place(button, in: view)
         self.button = button
+        keyboard = Fab.KeyboardWatcher(button: button)
         shown = request
-
-        let center = NotificationCenter.default
-        observers = [
-            center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak button] _ in
-                MainActor.assumeIsolated { Fab.setHidden(true, button) }
-            },
-            center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak button] _ in
-                MainActor.assumeIsolated { Fab.setHidden(false, button) }
-            }
-        ]
     }
 
     private func remove() {
-        observers.forEach(NotificationCenter.default.removeObserver)
-        observers = []
+        keyboard = nil
         button?.removeFromSuperview()
         button = nil
         shown = nil
@@ -153,6 +143,30 @@ enum Fab {
             button.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -margin),
             button.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -margin)
         ])
+    }
+
+    /// Hides the button while the keyboard is up. Selector observers, so
+    /// NotificationCenter lets go of it when it goes, with or without a
+    /// disconnect.
+    @MainActor
+    final class KeyboardWatcher: NSObject {
+        private weak var button: UIButton?
+
+        init(button: UIButton) {
+            self.button = button
+            super.init()
+            let center = NotificationCenter.default
+            center.addObserver(self, selector: #selector(keyboardWillShow), name: UIResponder.keyboardWillShowNotification, object: nil)
+            center.addObserver(self, selector: #selector(keyboardWillHide), name: UIResponder.keyboardWillHideNotification, object: nil)
+        }
+
+        @objc private func keyboardWillShow() {
+            Fab.setHidden(true, button)
+        }
+
+        @objc private func keyboardWillHide() {
+            Fab.setHidden(false, button)
+        }
     }
 
     static func setHidden(_ hidden: Bool, _ button: UIButton?) {

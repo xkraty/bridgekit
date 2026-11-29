@@ -39,6 +39,7 @@ bridgekit/
 | `fab` | The page's primary action as a floating button above the tab bar | A Liquid Glass (iOS 26) or filled button | Material FAB (extended with a title) | [fab](docs/components/fab.md) |
 | `review` | Asks for the store's rating prompt, which the OS may show | `AppStore.requestReview` | Play In-App Review | [review](docs/components/review.md) |
 | `keyboard` | Turns off iOS's ↑ ↓ Done bar above the keyboard on a page | The web view's accessory view removed | Nothing to do | [keyboard](docs/components/keyboard.md) |
+| `logo` | An image (light and dark) in place of the screen's title | `UIImageView` title view | `ImageView` in the toolbar | [logo](docs/components/logo.md) |
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
@@ -199,6 +200,16 @@ Android depends on `com.google.android.play:review` for it.
 
 It turns off iOS's input accessory bar while the page shows. It does
 nothing on Android.
+
+### logo
+
+```erb
+<%= render Bridgekit::Logo.new(light: image_url("logo.png"), dark: image_url("logo-dark.png"), label: "Example") %>
+```
+
+Raster images, 30 pt/dp tall. The plain title stays until they load and
+remains the accessibility label (or `label:`). It gives way to title-menu
+and segments.
 
 ## Install
 

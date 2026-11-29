@@ -19,7 +19,7 @@ module Bridgekit
       raise ArgumentError, "Unknown haptic: #{type.inspect} (known: #{TYPES.join(", ")})" unless TYPES.include?(type.to_sym)
 
       connect = on.to_s == "connect"
-      Data.merge(data, controller: CONTROLLER, action: ("#{on}->#{CONTROLLER}#play" unless connect),
+      DataAttributes.merge(data, controller: CONTROLLER, action: ("#{on}->#{CONTROLLER}#play" unless connect),
                        type: type.to_s, on_connect: (true if connect))
     end
 
@@ -30,7 +30,8 @@ module Bridgekit
     end
 
     def call
-      content_tag(@tag, content, hidden: (true if @on == "connect" && !content?), **@html_attributes, data: @data)
+      id = DataAttributes.fresh_id("haptic") if @on == "connect"
+      content_tag(@tag, content, id:, hidden: (true if @on == "connect" && !content?), **@html_attributes, data: @data)
     end
   end
 end

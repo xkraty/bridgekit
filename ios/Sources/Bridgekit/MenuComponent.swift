@@ -18,7 +18,8 @@
 //  scrolled content (rect + scroll, × zoom), with the menu as its primary
 //  action, and performPrimaryAction() opens it: a real UIMenu that grows
 //  out of the element, the items as title-menu's (icons, checkmark, red).
-//  The button leaves when the menu closes.
+//  The button leaves when the menu closes. Should the menu not open within
+//  half a second, the button leaves and the action sheet below shows.
 //
 //  Before 17.4 UIKit can't open a UIMenu without a touch on a control, so
 //  the menu is an action sheet (a popover from the anchor on iPad), with a
@@ -66,14 +67,22 @@ public final class MenuComponent: BridgeComponent {
             scrollView.addSubview(anchor)
             self.anchor = anchor
             anchor.performPrimaryAction()
-            anchor.removeUnlessShown(after: 1)
+            // Should a future UIKit not open it, the tap still gets a menu.
+            anchor.removeUnlessShown(after: 0.5) { [weak self, weak scrollView] in
+                guard let scrollView else { return }
+                self?.presentSheet(for: request, from: scrollView, at: frame, onSelect: onSelect)
+            }
         } else {
-            guard let presenter = viewController.map(Confirm.topmost), Confirm.canPresent(from: presenter) else { return }
-            let sheet = Menu.sheet(for: request, onSelect: onSelect)
-            sheet.popoverPresentationController?.sourceView = scrollView
-            sheet.popoverPresentationController?.sourceRect = frame
-            presenter.present(sheet, animated: true)
+            presentSheet(for: request, from: scrollView, at: frame, onSelect: onSelect)
         }
+    }
+
+    private func presentSheet(for request: Menu.Request, from view: UIView, at frame: CGRect, onSelect: @escaping (Int) -> Void) {
+        guard let presenter = viewController.map(Confirm.topmost), Confirm.canPresent(from: presenter) else { return }
+        let sheet = Menu.sheet(for: request, onSelect: onSelect)
+        sheet.popoverPresentationController?.sourceView = view
+        sheet.popoverPresentationController?.sourceRect = frame
+        presenter.present(sheet, animated: true)
     }
 }
 
@@ -162,11 +171,12 @@ final class MenuAnchor: UIButton {
 
     /// A safety net: a menu that didn't open mustn't leave an invisible
     /// button over the page.
-    func removeUnlessShown(after seconds: TimeInterval) {
+    func removeUnlessShown(after seconds: TimeInterval, otherwise: @escaping () -> Void = {}) {
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-            guard let self, !self.shown else { return }
+            guard let self, !self.shown, self.superview != nil else { return }
             self.removeFromSuperview()
+            otherwise()
         }
     }
 
