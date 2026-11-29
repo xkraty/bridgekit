@@ -1,0 +1,58 @@
+package dev.bridgekit
+
+import android.content.Context
+import android.graphics.drawable.Drawable
+import androidx.appcompat.content.res.AppCompatResources
+import dev.hotwire.core.bridge.BridgeComponent
+import dev.hotwire.core.bridge.BridgeComponentFactory
+import dev.hotwire.navigation.destinations.HotwireDestination
+
+/**
+ * bridgekit's native components for Android, registered in one line next to
+ * the app's own:
+ *
+ * ```
+ * Hotwire.registerBridgeComponents(
+ *     *Bridgekit.components.toTypedArray(),
+ *     BridgeComponentFactory("authentication", ::AuthenticationComponent)
+ * )
+ * ```
+ *
+ * Each component's web half is a Stimulus controller in the bridgekit gem;
+ * the messages they exchange are in docs/components/ in this repository.
+ */
+object Bridgekit {
+    /** The same string as the gem's and the Swift package's: one tag is one message protocol. */
+    const val VERSION = "0.1.0"
+
+    /** Every component in the library, under the names the web halves use. */
+    val components: List<BridgeComponentFactory<HotwireDestination, BridgeComponent<HotwireDestination>>> = listOf(
+        BridgeComponentFactory("title-menu", ::TitleMenuComponent),
+        BridgeComponentFactory("segments", ::SegmentsComponent)
+    )
+
+    /**
+     * The icon rule every component shares: a drawable the app ships (its
+     * own, or one a library merged into it) wins over the platform's
+     * android.R.drawable of the same name. Null for no name or an unknown one.
+     *
+     * Android has no system set of Material Symbols at runtime, so Material
+     * icons come into the app as vector drawables (Android Studio's Vector
+     * Asset tool) under the name the page uses.
+     */
+    fun icon(context: Context, name: String?): Drawable? {
+        val resource = resourceName(name) ?: return null
+        val resources = context.resources
+        val id = sequenceOf(context.packageName, "android")
+            .map { resources.getIdentifier(resource, "drawable", it) }
+            .firstOrNull { it != 0 } ?: return null
+        return AppCompatResources.getDrawable(context, id)
+    }
+
+    /**
+     * What a page's icon name is called as an Android resource: lower case,
+     * with dots and dashes as underscores ("chacho-mark" → "chacho_mark").
+     */
+    internal fun resourceName(name: String?): String? =
+        name?.trim()?.takeIf { it.isNotEmpty() }?.lowercase()?.replace('.', '_')?.replace('-', '_')
+}

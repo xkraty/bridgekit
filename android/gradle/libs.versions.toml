@@ -1,0 +1,24 @@
+# Exact pins, matching the Agendyo and fico shells that consume this library.
+[versions]
+agp = "9.4.0"
+# 2.3.x is a floor: hotwire-native-android 1.3.1 ships metadata at binary
+# version 2.3.0, and an older compiler refuses to read it.
+kotlin = "2.3.21"
+appcompat = "1.7.0"
+material = "1.12.0"
+serialization = "1.9.0"
+# The same 1.3.1 the Swift package depends on.
+hotwire = "1.3.1"
+junit = "4.13.2"
+
+[libraries]
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
+hotwire-core = { group = "dev.hotwire", name = "core", version.ref = "hotwire" }
+hotwire-navigation-fragments = { group = "dev.hotwire", name = "navigation-fragments", version.ref = "hotwire" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+
+[plugins]
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

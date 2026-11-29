@@ -1,0 +1,58 @@
+# segments
+
+Up to three segmented buttons at the top of the screen, for switching between
+views of the same thing (Día / Semana).
+
+| Half | File |
+|---|---|
+| Rails | `Bridgekit::Segments` (`app/components/bridgekit/segments.rb`) |
+| Web | `bridgekit--segments` (`app/javascript/bridgekit/controllers/segments_controller.js`) |
+| iOS | `SegmentsComponent` (`ios/Sources/Bridgekit/SegmentsComponent.swift`) |
+| Android | `SegmentsComponent` (`android/bridgekit/src/main/java/dev/bridgekit/SegmentsComponent.kt`) |
+
+## Markup
+
+```erb
+<%= render Bridgekit::Segments.new(label: "Vista") do |segments| %>
+  <% segments.with_item title: "Día", href: day_path(@date), selected: true %>
+  <% segments.with_item title: "Semana", href: week_path(@date) %>
+<% end %>
+```
+
+Same options as [title-menu](title-menu.md), except:
+
+- **No `action:`.** Every `href:` item is rendered with
+  `data-turbo-action="replace"`: switching replaces the history entry, so the
+  back button leaves the screen instead of walking back through the segments.
+- **No `destructive:`** (it is not sent).
+- **At most 3 items.** A fourth raises `ArgumentError` when rendering; the web
+  half sends only the first three, and the native halves show only three.
+- `title:` (default: the selected item's) is the control's accessibility
+  label, and on Android the toolbar title kept for TalkBack while hidden.
+
+## Messages
+
+Web → native:
+
+| Event | Data |
+|---|---|
+| `connect` | `{ title: string \| null, items: [{ title, iosIcon?, androidIcon?, selected }] }` (≤ 3 items), sent like title-menu's |
+| `disconnect` | `{}` |
+
+Native → web:
+
+| Reply to | Data | The web then |
+|---|---|---|
+| `connect` | `{ index: number }` | Clicks the item at `index`. |
+
+## Native rendering
+
+- **iOS:** a `UISegmentedControl` as `navigationItem.titleView`. A segment
+  with an icon shows the icon, with its title as the VoiceOver label. No
+  selected item means no selected segment.
+- **Android:** a `MaterialButtonToggleGroup` (outlined buttons, single
+  selection) centred in the toolbar, the toolbar's own title view hidden
+  meanwhile. Needs a Material Components or Material 3 app theme.
+
+The tapped segment shows as selected at once; the visit that follows renders
+the new screen with its own segments.

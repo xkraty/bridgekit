@@ -1,0 +1,8 @@
+# Omakase Ruby styling for Rails, as in the apps that use bridgekit.
+inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+
+AllCops:
+  Exclude:
+    - "android/**/*"
+    - "ios/**/*"
+    - "test/dummy/tmp/**/*"

@@ -1,0 +1,7 @@
+# JitPack builds the Android library from a git tag of this repository:
+#   implementation("com.github.xkraty:bridgekit:<tag>")
+# Gradle itself picks the daemon JDK (android/gradle/gradle-daemon-jvm.properties).
+jdk:
+  - openjdk21
+install:
+  - cd android && ./gradlew :bridgekit:publishToMavenLocal --no-configuration-cache

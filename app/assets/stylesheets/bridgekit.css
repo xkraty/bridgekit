@@ -1,0 +1,15 @@
+/*
+ * bridgekit: hide a web fallback only where the app draws the native
+ * control. The bridge advertises the components the app registered on <html>
+ * (data-bridge-components="title-menu segments …"), so browsers and app
+ * builds without a component keep the web version.
+ *
+ * In its own cascade layer; !important so a utility on the <nav> (flex,
+ * grid) cannot bring it back.
+ */
+@layer bridgekit {
+  [data-bridge-components~="title-menu"] [data-controller~="bridgekit--title-menu"],
+  [data-bridge-components~="segments"] [data-controller~="bridgekit--segments"] {
+    display: none !important;
+  }
+}

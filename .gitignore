@@ -1,0 +1,21 @@
+# Ruby
+/Gemfile.lock
+/.bundle/
+/pkg/
+/test/dummy/log/
+/test/dummy/tmp/
+
+# Swift Package
+/.build/
+/.swiftpm/
+/Package.resolved
+*.xcodeproj/xcuserdata/
+
+# Android
+/android/.gradle/
+/android/.kotlin/
+/android/build/
+/android/bridgekit/build/
+/android/local.properties
+
+.DS_Store

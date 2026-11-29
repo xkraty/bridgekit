@@ -1,0 +1,89 @@
+# title-menu
+
+The navigation bar title becomes a dropdown. For switching what one screen
+shows: a person on the agenda, a place, a filter.
+
+| Half | File |
+|---|---|
+| Rails | `Bridgekit::TitleMenu` (`app/components/bridgekit/title_menu.rb`) |
+| Web | `bridgekit--title-menu` (`app/javascript/bridgekit/controllers/title_menu_controller.js`) |
+| iOS | `TitleMenuComponent` (`ios/Sources/Bridgekit/TitleMenuComponent.swift`) |
+| Android | `TitleMenuComponent` (`android/bridgekit/src/main/java/dev/bridgekit/TitleMenuComponent.kt`) |
+
+## Markup
+
+```erb
+<%= render Bridgekit::TitleMenu.new(action: :replace, class: "flex gap-2") do |menu| %>
+  <% menu.with_item title: "Todos", href: agenda_path, selected: @person.nil?, class: "chip" %>
+  <% @people.each do |person| %>
+    <% menu.with_item title: person.name, href: agenda_path(person:), icon: "person",
+                      selected: person == @person, class: "chip" %>
+  <% end %>
+  <% menu.with_item title: "Cerrar sesión", click: "#sign-out", destructive: true %>
+<% end %>
+```
+
+`TitleMenu.new` options:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `title:` | the selected item's title | The native control's label. With neither, the screen keeps its own title (the page's `<title>`). |
+| `label:` | `title` | The `<nav>`'s `aria-label` on the web. |
+| `action:` | none (Turbo's default, advance) | The Turbo action of every `href:` item. `:replace` switches without stacking a back step. |
+| `class:`, `data:`, `aria:`, … | | Passed to the `<nav>`. A `data: { controller: }` is added to bridgekit's, not replaced. |
+
+`with_item` options:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `title:` | required | The row's label in the native menu, and the web label unless a block is given. |
+| `href:` | | Where the item goes: rendered as a link. |
+| `click:` | | A CSS selector; the item clicks the first element matching it (a button that opens a dialog, submits a form, signs out). Exactly one of `href:` and `click:`. |
+| `icon:` | none | An icon for both platforms. See [icons](icons.md). |
+| `ios_icon:`, `android_icon:` | `icon:` | Per-platform icon names, when they differ (SF Symbol `person.crop.circle`, drawable `person`). |
+| `selected:` | `false` | Checkmark in the native menu, `aria-current` on the web. |
+| `destructive:` | `false` | Red in the native menu. |
+| `action:` | the menu's | `:advance` or `:replace` for this item. |
+| `class:`, `data:`, … | | Passed to the item's `<a>` or `<button>`. |
+
+A block given to `with_item` is the web label (an avatar, a count); the native
+menu always shows `title:`.
+
+## Web fallback
+
+The `<nav>` of links is the control in a browser and in an app build without
+the component. `bridgekit.css` hides it (`display: none`, so it stays in the
+DOM to be clicked) only under `[data-bridge-components~="title-menu"]`, which
+the bridge puts on `<html>` when the app registered the component. Style the
+selected item with `aria-[current=page]:` in Tailwind.
+
+## Messages
+
+Web → native:
+
+| Event | Data | When |
+|---|---|---|
+| `connect` | `{ title: string \| null, items: [{ title, iosIcon?, androidIcon?, selected, destructive? }] }` | On connect, again when Turbo restores the page from cache (`super.connect()`), and again after any change to the items (added, removed, or a `data-bridge-*` attribute changed by a morph). |
+| `disconnect` | `{}` | The `<nav>` left the page. |
+
+Native → web:
+
+| Reply to | Data | The web then |
+|---|---|---|
+| `connect` | `{ index: number }` | Clicks the item at `index`. A link follows its own `data-turbo-action`; a `click:` item clicks its target. |
+
+The native side shows a message it already shows as a no-op, so the resends
+cost nothing and never loop. `disconnect` restores the plain title, and only
+if the title view is still the component's own.
+
+## Native rendering
+
+- **iOS:** a button in `navigationItem.titleView` (headline font, a small
+  chevron) that opens a `UIMenu`. Selected items get `.on` state (checkmark),
+  destructive ones `.destructive`.
+- **Android:** the toolbar's own title gets a drop-down arrow and opens a
+  `PopupMenu`: single-choice checked group, destructive titles in the theme's
+  `colorError`, icons forced visible.
+
+One title control per screen: title-menu and segments both take the title,
+and the last one connected wins.
