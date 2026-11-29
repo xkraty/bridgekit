@@ -108,6 +108,7 @@ internal data class ToolbarRequest(
         val androidIcon: String? = null,
         val placement: String = "bar",
         val enabled: Boolean = true,
+        val label: Boolean = false,
         val destructive: Boolean = false
     )
 

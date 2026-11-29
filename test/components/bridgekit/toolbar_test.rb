@@ -18,6 +18,16 @@ module Bridgekit
       assert_selector "nav[data-bridgekit--toolbar-more-value='Más']"
     end
 
+    test "label: true asks for that button's title, and only that one's" do
+      render_inline(Toolbar.new) do |bar|
+        bar.with_button title: "Call", icon: "phone", href: "tel:1"
+        bar.with_button title: "Book", icon: "plus", href: "/new", primary: true, label: true
+      end
+
+      assert_selector "a[data-bridge-title='Book'][data-bridge-label='true']"
+      assert_selector "a[data-bridge-title='Call']:not([data-bridge-label])"
+    end
+
     test "keeps the caller's data on a button" do
       render_inline(Toolbar.new) { |bar| bar.with_button title: "Call", icon: "phone", href: "tel:1", data: { testid: "call" } }
 

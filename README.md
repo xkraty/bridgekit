@@ -41,7 +41,7 @@ bridgekit/
 | `keyboard` | Turns off iOS's ↑ ↓ Done bar above the keyboard on a page | The web view's accessory view removed | Nothing to do | [keyboard](docs/components/keyboard.md) |
 | `logo` | An image (light and dark) in place of the screen's title | `UIImageView` title view | `ImageView` in the toolbar | [logo](docs/components/logo.md) |
 | `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A web strip, with a selection haptic per letter | A web strip, with a selection haptic per letter | [section-index](docs/components/section-index.md) |
-| `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon buttons and a FAB | [toolbar](docs/components/toolbar.md) |
+| `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon (or text) buttons and a FAB | [toolbar](docs/components/toolbar.md) |
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
@@ -240,6 +240,8 @@ over one lands on the nearest live entry. The app styles and places it.
 Buttons need an icon. Up to three share a group, one `primary: true` stands
 apart at the end, and more items go in a "⋯" menu. On iOS it belongs on a
 screen without a tab bar (`Hotwire.config.hideTabBarWhenPushed`).
+`label: true` on a button shows its title, each platform its native way:
+text instead of the icon on iOS, text beside it on Android.
 
 ## Install
 

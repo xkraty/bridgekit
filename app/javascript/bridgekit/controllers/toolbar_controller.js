@@ -5,7 +5,7 @@
 // Rendered by Bridgekit::Toolbar; contract in docs/components/toolbar.md.
 //
 // Web → native:
-//   "connect"    { more, items: [{ title, iosIcon?, androidIcon?, placement: "bar" | "primary" | "more", enabled, destructive? }] }
+//   "connect"    { more, items: [{ title, iosIcon?, androidIcon?, placement: "bar" | "primary" | "more", enabled, label?, destructive? }] }
 //                up to three bar items and one primary; sent on connect and
 //                whenever an item, or the disabled state of its element or
 //                click: target, changes
@@ -26,7 +26,7 @@ export default class extends BridgeComponent {
 
   connect() {
     super.connect()
-    this.observer = watchItems(this.element, () => this.#show(), { attributes: [ ...ITEM_ATTRIBUTES, "data-bridge-placement", ...STATE ] })
+    this.observer = watchItems(this.element, () => this.#show(), { attributes: [ ...ITEM_ATTRIBUTES, "data-bridge-placement", "data-bridge-label", ...STATE ] })
     this.#show()
   }
 
@@ -42,7 +42,8 @@ export default class extends BridgeComponent {
     const { shown, data } = toolbarPayload(elements.map(element => ({
       item: itemPayload(element),
       placement: element.dataset.bridgePlacement,
-      enabled: isEnabled(element, clickTarget(element))
+      enabled: isEnabled(element, clickTarget(element)),
+      label: element.dataset.bridgeLabel === "true"
     })), this.moreValue)
     const kept = shown.map(index => elements[index])
     this.targetObserver?.disconnect()

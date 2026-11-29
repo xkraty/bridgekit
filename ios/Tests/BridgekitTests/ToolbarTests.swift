@@ -55,6 +55,30 @@ struct ToolbarTests {
         #expect(cancel.attributes.contains(.destructive))
     }
 
+    static let labelled = Self.toolbar.replacingOccurrences(of: #""placement":"primary","#, with: #""placement":"primary","label":true,"#)
+
+    @Test func aLabelButtonShowsItsTitleAndTheOthersStayIcons() throws {
+        component.didReceive(message: message("toolbar", "connect", Self.labelled))
+
+        let items = try #require(screen.toolbarItems)
+        #expect(items[4].title == "Move")
+        #expect(items[4].image == nil)
+        #expect(items[0].image != nil)
+        #expect(items[0].title == nil)
+        #expect(items[2].image != nil)
+    }
+
+    @Test func turningALabelOnRebuildsTheItems() throws {
+        component.didReceive(message: message("toolbar", "connect", Self.toolbar))
+        let first = try #require(screen.toolbarItems?.last)
+
+        component.didReceive(message: message("toolbar", "connect", Self.labelled))
+
+        let move = try #require(screen.toolbarItems?.last)
+        #expect(move !== first)
+        #expect(move.title == "Move")
+    }
+
     @Test func withoutAPrimaryThereIsNoSpace() throws {
         component.didReceive(message: message("toolbar", "connect", #"{"items":[{"title":"Call","iosIcon":"phone"}]}"#))
 

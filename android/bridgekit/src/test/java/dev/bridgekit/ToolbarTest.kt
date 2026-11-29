@@ -1,6 +1,7 @@
 package dev.bridgekit
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -16,6 +17,16 @@ class ToolbarTest {
         assertEquals("Más", toolbar!!.more)
         assertEquals(ToolbarRequest.Item("Call", androidIcon = "phone"), toolbar.items[0])
         assertEquals(ToolbarRequest.Item("Cancel", placement = "more", enabled = false, destructive = true), toolbar.items[1])
+    }
+
+    @Test
+    fun decodesALabelButton() {
+        val toolbar = ToolbarRequest.decode("""{"items":[{"title":"Move","placement":"primary","label":true},{"title":"Call"}]}""")!!
+
+        assertEquals(true, toolbar.items[0].label)
+        assertEquals(false, toolbar.items[1].label)
+        // A label alone makes another toolbar, so showing it rebuilds the bar.
+        assertNotEquals(ToolbarRequest.Item("Move", label = true), ToolbarRequest.Item("Move"))
     }
 
     @Test

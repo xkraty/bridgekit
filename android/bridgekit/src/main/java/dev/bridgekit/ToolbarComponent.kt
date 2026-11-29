@@ -1,5 +1,6 @@
 package dev.bridgekit
 
+import android.content.res.ColorStateList
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -20,8 +21,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
@@ -36,7 +39,7 @@ import kotlin.math.roundToInt
  * Bridgekit::Toolbar); contract in docs/components/toolbar.md.
  *
  * Web → native:
- *   "connect"    { more, items: [{ title, androidIcon?, placement: "bar" | "primary" | "more", enabled, destructive? }] }
+ *   "connect"    { more, items: [{ title, androidIcon?, placement: "bar" | "primary" | "more", enabled, label?, destructive? }] }
  *   "disconnect" remove the toolbar
  * Native → web, as the reply to "connect":
  *   { index }    the tapped item; the web clicks its element
@@ -47,7 +50,9 @@ import kotlin.math.roundToInt
  * the primary item as a FloatingActionButton at the end. The web view's
  * container is padded by the bar's height, so the page's end isn't hidden
  * under it. Icons are tinted like the surface's text, and the title is each
- * button's label and long-press tooltip. It hides while the keyboard is up.
+ * button's label and long-press tooltip. A label button is a Material text
+ * button (icon and title) in the pill, or an ExtendedFloatingActionButton
+ * with its title for the primary. It hides while the keyboard is up.
  * Needs a Material Components (or Material 3) app theme. Showing the same
  * items twice is a no-op, and the bar doesn't outlive the page that sent it
  * (see [ShownPage]).
@@ -103,8 +108,14 @@ class ToolbarComponent(
             }
             layout.bar.forEach { index ->
                 val item = request.items[index]
-                buttons.addView(iconButton(host, item.title, Bridgekit.icon(context, item.androidIcon), tint, item.enabled) { reply(index) },
-                    LinearLayout.LayoutParams(px(BUTTON_DP), px(BUTTON_DP)))
+                val icon = Bridgekit.icon(context, item.androidIcon)
+                if (item.label) {
+                    buttons.addView(labelButton(host, item.title, icon, tint, item.enabled) { reply(index) },
+                        LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(BUTTON_DP)))
+                } else {
+                    buttons.addView(iconButton(host, item.title, icon, tint, item.enabled) { reply(index) },
+                        LinearLayout.LayoutParams(px(BUTTON_DP), px(BUTTON_DP)))
+                }
             }
             if (layout.more.isNotEmpty()) {
                 val more = iconButton(host, request.more, AppCompatResources.getDrawable(context, R.drawable.bridgekit_more_vert), tint, enabled = true) {}
@@ -125,10 +136,19 @@ class ToolbarComponent(
 
         layout.primary?.let { index ->
             val item = request.items[index]
-            val fab = FloatingActionButton(context).apply {
-                setImageDrawable(Bridgekit.icon(context, item.androidIcon))
-                contentDescription = item.title
-                TooltipCompat.setTooltipText(this, item.title)
+            val fab: View = if (item.label) {
+                ExtendedFloatingActionButton(context).apply {
+                    text = item.title
+                    icon = Bridgekit.icon(context, item.androidIcon)
+                }
+            } else {
+                FloatingActionButton(context).apply {
+                    setImageDrawable(Bridgekit.icon(context, item.androidIcon))
+                    contentDescription = item.title
+                    TooltipCompat.setTooltipText(this, item.title)
+                }
+            }
+            fab.apply {
                 isEnabled = item.enabled
                 alpha = if (item.enabled) 1f else DISABLED_ALPHA
                 setOnClickListener { reply(index) }
@@ -184,6 +204,20 @@ class ToolbarComponent(
             TooltipCompat.setTooltipText(this, title)
             isEnabled = enabled
             imageAlpha = if (enabled) 255 else (DISABLED_ALPHA * 255).roundToInt()
+            setOnClickListener { onTap() }
+        }
+
+    /** Material's text button with an icon, for labels: the title shows. */
+    private fun labelButton(host: View, title: String, icon: android.graphics.drawable.Drawable?, tint: Int,
+                            enabled: Boolean, onTap: () -> Unit): MaterialButton =
+        MaterialButton(host.context, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
+            text = title
+            this.icon = icon
+            iconTint = ColorStateList.valueOf(tint)
+            setTextColor(tint)
+            isAllCaps = false
+            isEnabled = enabled
+            alpha = if (enabled) 1f else DISABLED_ALPHA
             setOnClickListener { onTap() }
         }
 

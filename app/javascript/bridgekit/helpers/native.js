@@ -87,18 +87,21 @@ export const TOOLBAR_LIMIT = 3
 // What toolbar's "connect" sends, from each item's payload (itemPayload),
 // placement and enabled state: up to three bar buttons and one primary, and
 // every more item; the rest are dropped. `shown` holds the indexes of the
-// items kept, so a reply's index finds its element.
+// items kept, so a reply's index finds its element. A button with `label`
+// shows its title (beside its icon on Android, instead of it on iOS).
 export function toolbarPayload(items, more) {
   const counts = { bar: 0, primary: 0 }
   const limits = { bar: TOOLBAR_LIMIT, primary: 1 }
   const shown = []
   const payload = []
-  items.forEach(({ item, placement, enabled }, index) => {
+  items.forEach(({ item, placement, enabled, label }, index) => {
     const place = TOOLBAR_PLACEMENTS.includes(placement) ? placement : "bar"
     if (place !== "more" && ++counts[place] > limits[place]) return
     const { selected, destructive, ...rest } = item
     shown.push(index)
-    payload.push({ ...rest, placement: place, enabled, ...(place === "more" && destructive ? { destructive: true } : {}) })
+    payload.push({ ...rest, placement: place, enabled,
+      ...(place === "more" && destructive ? { destructive: true } : {}),
+      ...(place !== "more" && label ? { label: true } : {}) })
   })
   return { shown, data: { more: more || "More", items: payload } }
 }

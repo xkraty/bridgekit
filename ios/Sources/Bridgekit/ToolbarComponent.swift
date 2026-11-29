@@ -7,7 +7,7 @@
 //  Bridgekit::Toolbar); contract in docs/components/toolbar.md.
 //
 //  Web → native:
-//    "connect"    { more, items: [{ title, iosIcon?, placement: "bar" | "primary" | "more", enabled, destructive? }] }
+//    "connect"    { more, items: [{ title, iosIcon?, placement: "bar" | "primary" | "more", enabled, label?, destructive? }] }
 //    "disconnect" remove the toolbar
 //  Native → web, as the reply to "connect":
 //    { index }    the tapped item; the web clicks its element
@@ -16,8 +16,10 @@
 //  the bar items, then a "⋯" holding the more items as a UIMenu, then a
 //  flexible space and the primary item. On iOS 26 the items before the
 //  space share one Liquid Glass group and the primary one gets its own, as
-//  in Mail. The toolbar shows while this screen is on top and hides when it
-//  goes, so a screen without one never inherits it. It belongs to a screen
+//  in Mail. A label button shows its title as text instead of its icon: a
+//  bar button is one or the other, never both. The "⋯" is always an icon.
+//  The toolbar shows while this screen is on top and hides when it goes,
+//  so a screen without one never inherits it. It belongs to a screen
 //  whose tab bar is hidden (Hotwire.config.hideTabBarWhenPushed, or a modal):
 //  with a tab bar showing, it sits above it. Showing the same items twice
 //  is a no-op.
@@ -111,13 +113,16 @@ struct Toolbar: Decodable, Equatable {
         var iosIcon: String?
         var placement: Placement = .bar
         var enabled = true
+        var label = false
         var destructive = false
 
-        init(title: String, iosIcon: String? = nil, placement: Placement = .bar, enabled: Bool = true, destructive: Bool = false) {
+        init(title: String, iosIcon: String? = nil, placement: Placement = .bar, enabled: Bool = true,
+             label: Bool = false, destructive: Bool = false) {
             self.title = title
             self.iosIcon = iosIcon
             self.placement = placement
             self.enabled = enabled
+            self.label = label
             self.destructive = destructive
         }
 
@@ -127,11 +132,12 @@ struct Toolbar: Decodable, Equatable {
             iosIcon = try container.decodeIfPresent(String.self, forKey: .iosIcon)
             placement = (try? container.decodeIfPresent(Placement.self, forKey: .placement)) ?? .bar
             enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+            label = try container.decodeIfPresent(Bool.self, forKey: .label) ?? false
             destructive = try container.decodeIfPresent(Bool.self, forKey: .destructive) ?? false
         }
 
         private enum CodingKeys: String, CodingKey {
-            case title, iosIcon, placement, enabled, destructive
+            case title, iosIcon, placement, enabled, label, destructive
         }
     }
 
@@ -188,7 +194,8 @@ struct Toolbar: Decodable, Equatable {
     @MainActor
     private static func button(_ item: Item, onTap: @escaping () -> Void) -> UIBarButtonItem {
         let image = Bridgekit.icon(named: item.iosIcon)
-        let button = UIBarButtonItem(title: image == nil ? item.title : nil, image: image,
+        let showsTitle = item.label || image == nil
+        let button = UIBarButtonItem(title: showsTitle ? item.title : nil, image: showsTitle ? nil : image,
                                      primaryAction: UIAction(title: item.title, image: image) { _ in onTap() })
         button.isEnabled = item.enabled
         button.accessibilityLabel = item.title

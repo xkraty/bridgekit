@@ -172,6 +172,16 @@ test("toolbarPayload sends destructive on more items only, and drops selected", 
   assert.equal(data.more, "More")
 })
 
+test("toolbarPayload sends label on the buttons that ask for it, never on more items", () => {
+  const { data } = toolbarPayload([
+    { ...tool("Call", "bar"), label: false },
+    { ...tool("Move", "primary"), label: true },
+    { ...tool("Cancel", "more"), label: true }
+  ])
+
+  assert.deepEqual(data.items.map(item => item.label), [undefined, true, undefined])
+})
+
 test("toolbarPayload reads an unknown placement as bar", () => {
   const { data } = toolbarPayload([tool("A", undefined), tool("B", "side")])
 
