@@ -68,32 +68,50 @@ public final class ContactsComponent: BridgeComponent {
 enum AccessPicker {
     static func present(from presenter: UIViewController, onFinish: @escaping () -> Void) {
         guard #available(iOS 18.0, *) else { return onFinish() }
-        var host: UIViewController?
-        var finished = false
-        let view = Host {
-            guard !finished else { return }
-            finished = true
-            host?.dismiss(animated: false) { onFinish() }
-        }
-        let controller = UIHostingController(rootView: view)
+        let session = Session(onFinish: onFinish)
+        let controller = UIHostingController(rootView: Host(session: session))
         controller.view.backgroundColor = .clear
         controller.modalPresentationStyle = .overFullScreen
-        host = controller
+        session.host = controller
         presenter.present(controller, animated: false)
+    }
+
+    /// Finishes once: the picker's handler and its dismissal can both fire.
+    @MainActor
+    final class Session {
+        weak var host: UIViewController?
+        private var finished = false
+        private let onFinish: () -> Void
+
+        init(onFinish: @escaping () -> Void) {
+            self.onFinish = onFinish
+        }
+
+        func finish() {
+            guard !finished else { return }
+            finished = true
+            let onFinish = onFinish
+            host?.dismiss(animated: false) { onFinish() }
+        }
     }
 
     @available(iOS 18.0, *)
     struct Host: View {
-        let onFinish: () -> Void
+        let session: Session
         @State private var isPresented = false
 
         var body: some View {
             Color.clear
-                .contactAccessPicker(isPresented: $isPresented) { _ in onFinish() }
+                // ContactsUI calls this handler off the main thread, from an
+                // XPC reply: it must not be main-actor isolated (Swift traps on
+                // the isolation check), so it hops back to the main actor.
+                .contactAccessPicker(isPresented: $isPresented) { @Sendable _ in
+                    Task { @MainActor in session.finish() }
+                }
                 .onAppear { isPresented = true }
                 // A dismissal without a pick may not call the handler.
                 .onChange(of: isPresented) { _, presented in
-                    if !presented { onFinish() }
+                    if !presented { session.finish() }
                 }
         }
     }
