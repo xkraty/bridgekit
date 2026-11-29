@@ -58,6 +58,13 @@ struct ContactsTests {
         }
     }
 
+    @Test func moreUsesThePickerBeforeIOS26AndSettingsFromIt() {
+        #expect(AddressBook.moreRoute(OperatingSystemVersion(majorVersion: 18, minorVersion: 0, patchVersion: 0)) == .picker)
+        #expect(AddressBook.moreRoute(OperatingSystemVersion(majorVersion: 25, minorVersion: 9, patchVersion: 0)) == .picker)
+        #expect(AddressBook.moreRoute(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)) == .settings)
+        #expect(AddressBook.moreRoute(OperatingSystemVersion(majorVersion: 26, minorVersion: 6, patchVersion: 2)) == .settings)
+    }
+
     @Test func withoutAUsageDescriptionItAnswersDeniedInsteadOfAsking() async {
         #expect(await AddressBook.read(info: [:]) == AddressBook.denied)
     }

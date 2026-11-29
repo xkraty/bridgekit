@@ -8,8 +8,10 @@
 //
 //  Web → native:
 //    "read"  {}
-//    "more"  {}  with limited access (iOS 18+): the system's contact access
-//                picker, to share more contacts, then a read; otherwise a read
+//    "more"  {}  with limited access: on iOS 18–25 the system's contact
+//                access picker, on iOS 26+ the app's page in Settings (the
+//                picker shows a blank sheet on iOS 26 devices), to share more
+//                contacts, then a read; otherwise a read
 //  Native → web, as the reply to that message:
 //    { status: "authorized" | "limited" | "denied", contacts: [{ name, phones }] }
 //
@@ -40,15 +42,37 @@ public final class ContactsComponent: BridgeComponent {
         case "read":
             answer(message)
         case "more":
-            if AddressBook.offersMore(CNContactStore.authorizationStatus(for: .contacts)),
-               let presenter = (delegate?.destination as? UIViewController).map(Confirm.topmost),
-               presenter.viewIfLoaded?.window != nil {
-                AccessPicker.present(from: presenter) { [weak self] in self?.answer(message) }
-            } else {
-                answer(message)
-            }
+            more(message)
         default:
             logger.warning("Unknown contacts event: \(message.event)")
+        }
+    }
+
+    /// Shares more contacts, where iOS lets the person do it, then reads.
+    private func more(_ message: Message) {
+        guard AddressBook.offersMore(CNContactStore.authorizationStatus(for: .contacts)) else {
+            return answer(message)
+        }
+        switch AddressBook.moreRoute(ProcessInfo.processInfo.operatingSystemVersion) {
+        case .picker:
+            guard let presenter = (delegate?.destination as? UIViewController).map(Confirm.topmost),
+                  presenter.viewIfLoaded?.window != nil else { return answer(message) }
+            AccessPicker.present(from: presenter) { [weak self] in self?.answer(message) }
+        case .settings:
+            openSettings(then: message)
+        }
+    }
+
+    /// The app's page in Settings, where Contacts access can be changed;
+    /// reads again once the person is back in the app.
+    private func openSettings(then message: Message) {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return answer(message) }
+        Task { @MainActor in
+            guard await UIApplication.shared.open(url) else { return self.answer(message) }
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.didBecomeActiveNotification) {
+                break
+            }
+            self.answer(message)
         }
     }
 
@@ -160,6 +184,16 @@ enum AddressBook {
     static func offersMore(_ authorization: CNAuthorizationStatus) -> Bool {
         if #available(iOS 18.0, *) { return authorization == .limited }
         return false
+    }
+
+    /// Where "more" sends the person. The contact access picker shows a
+    /// blank sheet on iOS 26 devices (its service quits as it opens; fine in
+    /// the simulator), so from iOS 26 it's the app's page in Settings, which
+    /// always works. Move the bound once Apple fixes the picker.
+    enum MoreRoute: Equatable { case picker, settings }
+
+    static func moreRoute(_ version: OperatingSystemVersion) -> MoreRoute {
+        version.majorVersion >= 26 ? .settings : .picker
     }
 
     /// What the page is told for each authorization status; nil for no

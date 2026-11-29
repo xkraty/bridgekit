@@ -22,7 +22,7 @@ Taken in a real app (in Spanish), on the iOS simulator and the Android emulator.
 |---|---|
 | <img src="../images/contacts-ios.png" width="260" alt="A checklist of the shared contacts, with the Add more contacts row"> | <img src="../images/contacts-android.png" width="260" alt="A checklist of the phone's contacts on Android"> |
 
-`more` on iOS 18, with limited access: the system picker, then the bigger list.
+`more` on iOS 18–25, with limited access: the system picker, then the bigger list (iOS 26 opens Settings instead).
 
 | The system picker | After sharing one more |
 |---|---|
@@ -52,10 +52,17 @@ The block is the element's content.
 ### Asking for more contacts
 
 With iOS 18's limited access the person shared only some contacts. A
-`bridgekit--contacts#more` action opens the system's contact access picker
-over the page, to share more, and reads again when it closes (a `loaded`
-event with the larger list). Show the control only while the status is
-`limited`:
+`bridgekit--contacts#more` action lets them share more, then reads again (a
+`loaded` event with the larger list):
+
+- **iOS 18–25:** the system's contact access picker over the page; the read
+  follows when it closes.
+- **iOS 26 and later:** the app's page in Settings, where Contacts access can
+  be changed; the read follows when the person comes back to the app. On
+  iOS 26 devices the picker shows a blank sheet (its service quits as it
+  opens), so bridgekit doesn't use it there until Apple fixes it.
+
+Show the control only while the status is `limited`:
 
 ```erb
 <button type="button" class="hidden group-data-[bridgekit--contacts-status-value=limited]:block"
@@ -130,7 +137,7 @@ Web → native:
 | Event | Data | When |
 |---|---|---|
 | `read` | `{ metadata }` | The element connects (with `read: true`; not on a Turbo cache preview), or the `read` action runs. |
-| `more` | `{ metadata }` | The `more` action runs. iOS 18+ with limited access: the contact access picker first, then a read. Otherwise a read. |
+| `more` | `{ metadata }` | The `more` action runs. With limited access: the contact access picker (iOS 18–25) or the app's page in Settings (iOS 26+) first, then a read. Otherwise a read. |
 
 Native → web:
 
