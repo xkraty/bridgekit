@@ -7,6 +7,8 @@ import PackageDescription
 
 let package = Package(
     name: "Bridgekit",
+    // The package's own strings (confirm's default labels) in en and es.
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v15)
     ],
@@ -20,7 +22,8 @@ let package = Package(
         .target(
             name: "Bridgekit",
             dependencies: [.product(name: "HotwireNative", package: "hotwire-native-ios")],
-            path: "ios/Sources/Bridgekit"
+            path: "ios/Sources/Bridgekit",
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "BridgekitTests",

@@ -4,12 +4,18 @@
  * (data-bridge-components="title-menu segments …"), so browsers and app
  * builds without a component keep the web version.
  *
- * In its own cascade layer; !important so a utility on the <nav> (flex,
- * grid) cannot bring it back.
+ * In its own cascade layer; !important so a utility on the element (flex,
+ * grid, inline-flex) cannot bring it back.
  */
 @layer bridgekit {
   [data-bridge-components~="title-menu"] [data-controller~="bridgekit--title-menu"],
   [data-bridge-components~="segments"] [data-controller~="bridgekit--segments"] {
+    display: none !important;
+  }
+
+  /* The other way round: the contact picker has no web version, so its
+     button shows only where the app registered the native half. */
+  :root:not([data-bridge-components~="contact-picker"]) [data-controller~="bridgekit--contact-picker"] {
     display: none !important;
   }
 }

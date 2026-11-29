@@ -9,6 +9,9 @@ class EngineTest < ActiveSupport::TestCase
     assert_match %r{/assets/bridgekit/controllers/segments_controller-\w+\.js}, imports["bridgekit/controllers/segments_controller"]
     assert_match %r{/assets/bridgekit/controllers/click_controller-\w+\.js}, imports["bridgekit/controllers/click_controller"]
     assert_match %r{/assets/bridgekit/helpers/items-\w+\.js}, imports["bridgekit/helpers/items"]
+    assert_match %r{/assets/bridgekit/confirm-\w+\.js}, imports["bridgekit/confirm"]
+    assert_match %r{/assets/bridgekit/controllers/contact_picker_controller-\w+\.js}, imports["bridgekit/controllers/contact_picker_controller"]
+    assert_match %r{/assets/bridgekit/helpers/contacts-\w+\.js}, imports["bridgekit/helpers/contacts"]
   end
 
   test "serves the stylesheet" do

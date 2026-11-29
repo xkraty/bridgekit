@@ -29,6 +29,8 @@ bridgekit/
 |---|---|---|---|---|
 | `title-menu` | The navigation bar title as a dropdown: switch person, place, filter | Title-view button opening a `UIMenu` | Toolbar title opening a `PopupMenu` | [title-menu](docs/components/title-menu.md) |
 | `segments` | Up to 3 segmented buttons at the top: Día / Semana | `UISegmentedControl` as the title view | `MaterialButtonToggleGroup` in the toolbar | [segments](docs/components/segments.md) |
+| `confirm` | Every `data-turbo-confirm` as a native dialog, no markup | `UIAlertController` (an action sheet when destructive) | `MaterialAlertDialogBuilder` | [confirm](docs/components/confirm.md) |
+| `contact-picker` | A button that fills form fields from the address book | `CNContactPickerViewController` | `ACTION_PICK` on the contacts provider | [contact-picker](docs/components/contact-picker.md) |
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
@@ -65,16 +67,43 @@ system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
 Same item options except `destructive:`; at most 3 items; switching always
 replaces the history entry.
 
+### confirm
+
+No markup: `registerBridgekit` takes over Turbo's confirm hook, so every
+`data-turbo-confirm` asks natively in the shells and with `window.confirm`
+in browsers. Options sit beside it:
+
+```erb
+<%= button_to "Borrar", customer_path(@customer), method: :delete,
+      form: { data: { turbo_confirm: "¿Borrar a Rita?", turbo_confirm_button: "Borrar",
+                      turbo_confirm_destructive: true } } %>
+```
+
+`turbo_confirm_description:`, `turbo_confirm_button:`, `turbo_confirm_cancel:`,
+`turbo_confirm_destructive:`; the page's default labels come from
+`<meta name="bridgekit:confirm-button">` and `bridgekit:confirm-cancel`.
+
+### contact-picker
+
+```erb
+<%= render Bridgekit::ContactPicker.new(label: "Elegir de mis contactos",
+      fields: { name: "#customer_name", phone: "#customer_phone", email: "#customer_email" }) %>
+```
+
+`fields:` maps `name`, `given_name`, `family_name`, `phone` and `email` to CSS
+selectors. The button only shows in a shell with the component; there is no
+web version. No contacts permission on either platform.
+
 ## Install
 
-The examples use the tag `0.1.0`. Tags carry no `v`, so the JitPack version,
+The examples use the tag `0.2.0`. Tags carry no `v`, so the JitPack version,
 the SPM version and the gem's `VERSION` are the same string.
 
 ### Rails
 
 ```ruby
 # Gemfile
-gem "bridgekit", github: "xkraty/bridgekit", tag: "0.1.0"
+gem "bridgekit", github: "xkraty/bridgekit", tag: "0.2.0"
 ```
 
 The engine adds its pins to the app's importmap and its files to the asset
@@ -87,7 +116,7 @@ pin "@hotwired/stimulus", to: "stimulus.min.js"
 pin "@hotwired/hotwire-native-bridge", to: "hotwire-native-bridge.js"
 ```
 
-Register the controllers next to the app's own:
+Register the controllers (and the confirm hook) next to the app's own:
 
 ```js
 // app/javascript/controllers/index.js
@@ -104,12 +133,14 @@ replaces it:
 
 bridgekit's pins are preloaded by default (`preload: true`). An app that
 preloads per entry point can re-pin them in its own importmap, e.g.
-`pin "bridgekit", to: "bridgekit/index.js", preload: "application"`.
+`pin "bridgekit", to: "bridgekit/index.js", preload: "application"`; such an
+app re-pins every module `bridgekit` imports (`bridgekit/confirm`, each
+controller and helper), and adds the new ones on upgrade.
 
 ### iOS
 
 In Xcode: File › Add Package Dependencies…, `https://github.com/xkraty/bridgekit`,
-from `0.1.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
+from `0.2.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
 1.3.1. Then register bridgekit's components with the app's own:
 
 ```swift
@@ -122,7 +153,8 @@ Hotwire.registerBridgeComponents(Bridgekit.components + [
 ```
 
 iOS 15 or later. Icons are looked up in the main bundle's asset catalog
-first; set `Bridgekit.iconBundle` if the app keeps them elsewhere.
+first; set `Bridgekit.iconBundle` if the app keeps them elsewhere. No
+`Info.plist` keys: the contact picker needs no Contacts permission.
 
 ### Android
 
@@ -140,7 +172,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.xkraty:bridgekit:0.1.0")
+    implementation("com.github.xkraty:bridgekit:0.2.0")
 }
 ```
 
@@ -152,8 +184,9 @@ Hotwire.registerBridgeComponents(
 )
 ```
 
-minSdk 28. `segments` draws Material buttons, so the app theme must be a
-Material Components or Material 3 theme. bridgekit parses its own messages,
+minSdk 28. `segments` draws Material buttons and `confirm` a Material
+dialog, so the app theme must be a Material Components or Material 3 theme.
+The contact picker needs no `READ_CONTACTS`. bridgekit parses its own messages,
 so it doesn't mind which `Hotwire.config.jsonConverter` the app uses.
 
 ## Local development

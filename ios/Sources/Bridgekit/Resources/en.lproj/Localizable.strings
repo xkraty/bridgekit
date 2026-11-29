@@ -1,0 +1,5 @@
+/* The confirm button of a native confirm dialog the page gave no label. */
+"confirm.ok" = "OK";
+
+/* The cancel button of a native confirm dialog the page gave no label. */
+"confirm.cancel" = "Cancel";
