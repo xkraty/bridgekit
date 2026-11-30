@@ -40,6 +40,7 @@ bridgekit/
 | `review` | Asks for the store's rating prompt, which the OS may show | `AppStore.requestReview` | Play In-App Review | [review](docs/components/review.md) |
 | `keyboard` | Turns off iOS's ↑ ↓ Done bar above the keyboard on a page | The web view's accessory view removed | Nothing to do | [keyboard](docs/components/keyboard.md) |
 | `logo` | An image (light and dark) in place of the screen's title | `UIImageView` title view | `ImageView` in the toolbar | [logo](docs/components/logo.md) |
+| `lock` | Locks the app behind Face ID, a fingerprint or the passcode, on launch and after a while away; the page renders the switch | `LocalAuthentication`, a lock window over the app | `BiometricPrompt`, a lock view over the activity | [lock](docs/components/lock.md) |
 | `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A web strip, with a selection haptic per letter | A web strip, with a selection haptic per letter | [section-index](docs/components/section-index.md) |
 | `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon (or text) buttons and a FAB | [toolbar](docs/components/toolbar.md) |
 
@@ -213,6 +214,21 @@ Raster images, 30 pt/dp tall. The plain title stays until they load and
 remains the accessibility label (or `label:`). It gives way to title-menu
 and segments.
 
+### lock
+
+```erb
+<%= render Bridgekit::Lock.new(title: "Unlock Example", button: "Unlock", after: 1.minute) do %>
+  <%= check_box_tag :lock, "1", false, data: Bridgekit::Lock.toggle_data %> Lock with Face ID
+<% end %>
+<%= button_to "Sign out", session_path, method: :delete, form: { data: Bridgekit::Lock.disable_data } %>
+```
+
+The setting is the phone's, stored on it, and turning it on asks for Face ID
+first. The element shows only in the apps, with
+`data-bridgekit--lock-kind-value` (`faceID`, `touchID`, `fingerprint`,
+`face`, `biometrics`, `passcode`, `none`) for the label. The app installs
+the lock at launch (see Install).
+
 ### section-index
 
 ```erb
@@ -305,6 +321,9 @@ iOS 15 or later. Icons are looked up in the main bundle's asset catalog
 first; set `Bridgekit.iconBundle` if the app keeps them elsewhere. The
 contact picker needs no `Info.plist` key; `contacts` needs
 `NSContactsUsageDescription`, saying why the app reads the address book.
+`lock` needs `NSFaceIDUsageDescription`, and `AppLock.shared.install()` in
+`application(_:didFinishLaunchingWithOptions:)` so a cold start locks before
+the first page.
 
 ### Android
 
@@ -338,7 +357,9 @@ minSdk 28. `segments` draws Material buttons and `confirm` a Material
 dialog, so the app theme must be a Material Components or Material 3 theme.
 The contact picker needs no `READ_CONTACTS`; `contacts` needs
 `<uses-permission android:name="android.permission.READ_CONTACTS" />` in the
-app's manifest, and asks for it at runtime. bridgekit parses its own messages,
+app's manifest, and asks for it at runtime. `lock` needs
+`AppLock.install(this)` in `Application.onCreate`, and no permission; the
+library brings `androidx.biometric` and `androidx.lifecycle:lifecycle-process`. bridgekit parses its own messages,
 so it doesn't mind which `Hotwire.config.jsonConverter` the app uses.
 
 ## Local development

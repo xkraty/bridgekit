@@ -40,6 +40,7 @@ object Bridgekit {
         BridgeComponentFactory("review", ::ReviewComponent),
         BridgeComponentFactory("keyboard", ::KeyboardComponent),
         BridgeComponentFactory("logo", ::LogoComponent),
+        BridgeComponentFactory("lock", ::LockComponent),
         BridgeComponentFactory("toolbar", ::ToolbarComponent)
     )
 

@@ -38,6 +38,7 @@ public enum Bridgekit {
         ReviewComponent.self,
         KeyboardComponent.self,
         LogoComponent.self,
+        LockComponent.self,
         ToolbarComponent.self
     ]
 

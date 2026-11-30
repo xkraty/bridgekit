@@ -48,6 +48,8 @@ dependencies {
     implementation(libs.material)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.play.review)
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.lifecycle.process)
 
     testImplementation(libs.junit)
 }
