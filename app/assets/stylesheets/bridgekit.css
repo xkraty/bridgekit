@@ -12,6 +12,7 @@
   [data-bridge-components~="segments"] [data-controller~="bridgekit--segments"],
   [data-bridge-components~="nav-button"] [data-controller~="bridgekit--nav-button"],
   [data-bridge-components~="fab"] [data-controller~="bridgekit--fab"],
+  [data-bridge-components~="tab-action"] [data-controller~="bridgekit--tab-action"],
   [data-bridge-components~="toast"] [data-controller~="bridgekit--toast"],
   [data-bridge-components~="toolbar"] [data-controller~="bridgekit--toolbar"],
   [data-bridge-components~="menu"] [data-controller~="bridgekit--menu"] > [data-bridgekit--menu-target~="list"] {
@@ -26,6 +27,7 @@
   [data-bridge-components~="segments"] [data-bridgekit-replaced-by~="segments"],
   [data-bridge-components~="nav-button"] [data-bridgekit-replaced-by~="nav-button"],
   [data-bridge-components~="fab"] [data-bridgekit-replaced-by~="fab"],
+  [data-bridge-components~="tab-action"] [data-bridgekit-replaced-by~="tab-action"],
   [data-bridge-components~="toast"] [data-bridgekit-replaced-by~="toast"],
   [data-bridge-components~="toolbar"] [data-bridgekit-replaced-by~="toolbar"],
   [data-bridge-components~="menu"] [data-bridgekit-replaced-by~="menu"],
@@ -33,9 +35,10 @@
     display: none !important;
   }
 
-  /* The fab's wrapper holds the link the app styles; it lays out as if the
-     link stood alone. */
-  [data-controller~="bridgekit--fab"] {
+  /* The fab's and tab-action's wrappers hold the link the app styles; it
+     lays out as if the link stood alone. */
+  [data-controller~="bridgekit--fab"],
+  [data-controller~="bridgekit--tab-action"] {
     display: contents;
   }
 
@@ -63,6 +66,7 @@
   :root:not([data-bridge-components~="menu"]) [data-bridgekit-requires~="menu"],
   :root:not([data-bridge-components~="nav-button"]) [data-bridgekit-requires~="nav-button"],
   :root:not([data-bridge-components~="fab"]) [data-bridgekit-requires~="fab"],
+  :root:not([data-bridge-components~="tab-action"]) [data-bridgekit-requires~="tab-action"],
   :root:not([data-bridge-components~="toolbar"]) [data-bridgekit-requires~="toolbar"],
   :root:not([data-bridge-components~="review"]) [data-bridgekit-requires~="review"],
   :root:not([data-bridge-components~="keyboard"]) [data-bridgekit-requires~="keyboard"],

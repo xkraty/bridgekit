@@ -1,4 +1,4 @@
-// Pure helpers for the payloads of toast, haptic, menu, nav-button, fab and logo
+// Pure helpers for the payloads of toast, haptic, menu, nav-button, fab, tab-action and logo
 // (see docs/components/). No imports, so test/javascript runs them under
 // plain Node.
 
@@ -111,5 +111,19 @@ export function logoPayload({ light, dark, label }, base) {
   const absolute = url => new URL(url, base).href
   const payload = { light: absolute(light), dark: absolute(dark || light) }
   if (label) payload.label = label
+  return payload
+}
+
+// tab-action's "connect": the item's title and icons, the wrapper's iOS look
+// (ios_tint:, ios_icon_size:) and the link's url, absolute. `item` is the
+// result of itemPayload, `href` the link's (undefined for a button).
+export function tabActionPayload(wrapperDataset, { title, iosIcon, androidIcon }, href) {
+  const payload = { title }
+  if (iosIcon) payload.iosIcon = iosIcon
+  if (androidIcon) payload.androidIcon = androidIcon
+  if (wrapperDataset.bridgeIosTint) payload.iosTint = wrapperDataset.bridgeIosTint
+  const size = Number(wrapperDataset.bridgeIosIconSize)
+  if (size > 0) payload.iosIconSize = size
+  if (href) payload.url = href
   return payload
 }

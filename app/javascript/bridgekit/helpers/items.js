@@ -1,5 +1,5 @@
 // Pure helpers shared by the controllers built on items (title-menu,
-// segments, menu, nav-button, fab). No imports, so test/javascript runs them
+// segments, menu, nav-button, fab, tab-action). No imports, so test/javascript runs them
 // under plain Node.
 
 // The attributes an item's native rendering depends on. A change to any of

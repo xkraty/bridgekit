@@ -23,7 +23,7 @@ import dev.hotwire.navigation.destinations.HotwireDestination
  */
 object Bridgekit {
     /** The same string as the gem's and the Swift package's: one tag is one message protocol. */
-    const val VERSION = "0.7.0"
+    const val VERSION = "0.8.0"
 
     /** Every component in the library, under the names the web halves use. */
     val components: List<BridgeComponentFactory<HotwireDestination, BridgeComponent<HotwireDestination>>> = listOf(
@@ -37,6 +37,8 @@ object Bridgekit {
         BridgeComponentFactory("menu", ::MenuComponent),
         BridgeComponentFactory("nav-button", ::NavButtonComponent),
         BridgeComponentFactory("fab", ::FabComponent),
+        // The round button beside iOS 26's tab bar; a FAB on Android.
+        BridgeComponentFactory("tab-action", ::FabComponent),
         BridgeComponentFactory("review", ::ReviewComponent),
         BridgeComponentFactory("keyboard", ::KeyboardComponent),
         BridgeComponentFactory("logo", ::LogoComponent),

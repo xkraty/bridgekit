@@ -1,8 +1,8 @@
 // node --test test/javascript/ — the payload helpers of toast, haptic, menu,
-// nav-button, fab and toolbar, and the once-per-element rule.
+// nav-button, fab, tab-action and toolbar, and the once-per-element rule.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { HAPTICS, TITLE_CONTROLS, anchorPayload, hapticType, isEnabled, logoPayload, longPress, titleTaken, toastPayload, toolbarPayload } from "../../app/javascript/bridgekit/helpers/native.js"
+import { HAPTICS, TITLE_CONTROLS, anchorPayload, hapticType, isEnabled, logoPayload, longPress, tabActionPayload, titleTaken, toastPayload, toolbarPayload } from "../../app/javascript/bridgekit/helpers/native.js"
 import { once } from "../../app/javascript/bridgekit/helpers/once.js"
 
 class FakeElement {
@@ -186,4 +186,15 @@ test("toolbarPayload reads an unknown placement as bar", () => {
   const { data } = toolbarPayload([tool("A", undefined), tool("B", "side")])
 
   assert.deepEqual(data.items.map(item => item.placement), ["bar", "bar"])
+})
+
+test("tabActionPayload sends the look, the icons and the link's url", () => {
+  const payload = tabActionPayload({ bridgeIosTint: "brand", bridgeIosIconSize: "30" },
+    { title: "Assistant", iosIcon: "mark", androidIcon: "mark", selected: false }, "https://example.test/assistant")
+
+  assert.deepEqual(payload, { title: "Assistant", iosIcon: "mark", androidIcon: "mark", iosTint: "brand", iosIconSize: 30, url: "https://example.test/assistant" })
+})
+
+test("tabActionPayload leaves out what isn't set, a size that isn't a number, and a button's missing url", () => {
+  assert.deepEqual(tabActionPayload({ bridgeIosIconSize: "big" }, { title: "Compose" }, undefined), { title: "Compose" })
 })

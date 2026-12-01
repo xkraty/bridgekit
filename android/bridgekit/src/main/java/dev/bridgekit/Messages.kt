@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * The messages of toast, haptic, menu, nav-button and fab, parsed with
+ * The messages of toast, haptic, menu, nav-button, fab and tab-action, parsed with
  * kotlinx.serialization like [Picker], so the library works whatever
  * Hotwire.config.jsonConverter the app configured. See docs/components/.
  */
@@ -84,7 +84,7 @@ internal data class NavButtons(val buttons: List<Button> = emptyList()) {
     }
 }
 
-/** fab's "connect". */
+/** fab's and tab-action's "connect" (tab-action's iOS-only keys are ignored). */
 @Serializable
 internal data class FabRequest(
     val title: String,

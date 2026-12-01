@@ -16,6 +16,7 @@ import NavButtonController from "bridgekit/controllers/nav_button_controller"
 import ReviewController from "bridgekit/controllers/review_controller"
 import SectionIndexController from "bridgekit/controllers/section_index_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
+import TabActionController from "bridgekit/controllers/tab_action_controller"
 import TitleMenuController from "bridgekit/controllers/title_menu_controller"
 import ToastController from "bridgekit/controllers/toast_controller"
 import ToolbarController from "bridgekit/controllers/toolbar_controller"
@@ -35,6 +36,7 @@ export const controllers = {
   "bridgekit--review": ReviewController,
   "bridgekit--section-index": SectionIndexController,
   "bridgekit--segments": SegmentsController,
+  "bridgekit--tab-action": TabActionController,
   "bridgekit--title-menu": TitleMenuController,
   "bridgekit--toast": ToastController,
   "bridgekit--toolbar": ToolbarController

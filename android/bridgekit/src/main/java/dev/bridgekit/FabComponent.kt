@@ -33,6 +33,11 @@ import kotlin.math.roundToInt
  * Needs a Material Components (or Material 3) app theme. Showing the same
  * button twice is a no-op, and it doesn't outlive the page that sent it
  * (see [ShownPage]).
+ *
+ * It is also "tab-action" (bridgekit--tab-action, docs/components/tab-action.md):
+ * Android has no round button beside its bottom navigation, so the app's
+ * special action is a FAB here. Its "connect" carries more keys (iosTint,
+ * url…), which the decoder ignores.
  */
 class FabComponent(
     name: String,
@@ -41,7 +46,7 @@ class FabComponent(
 
     private var shown: FabRequest? = null
     private var button: View? = null
-    private val page = ShownPage("bridgekit--fab")
+    private val page = ShownPage("bridgekit--$name")
 
     init {
         bridgeDelegate.destination.checkAfterEachVisit(page, ::remove)
@@ -51,7 +56,7 @@ class FabComponent(
         when (message.event) {
             "connect" -> FabRequest.decode(message.jsonData)?.let { show(it, message.metadata?.url) }
             "disconnect" -> remove()
-            else -> Log.w(TAG, "Unknown fab event: ${message.event}")
+            else -> Log.w(TAG, "Unknown $name event: ${message.event}")
         }
     }
 
