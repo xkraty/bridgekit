@@ -14,6 +14,7 @@ import LogoController from "bridgekit/controllers/logo_controller"
 import MenuController from "bridgekit/controllers/menu_controller"
 import NavButtonController from "bridgekit/controllers/nav_button_controller"
 import ReviewController from "bridgekit/controllers/review_controller"
+import SearchController from "bridgekit/controllers/search_controller"
 import SectionIndexController from "bridgekit/controllers/section_index_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
 import TabActionController from "bridgekit/controllers/tab_action_controller"
@@ -34,6 +35,7 @@ export const controllers = {
   "bridgekit--menu": MenuController,
   "bridgekit--nav-button": NavButtonController,
   "bridgekit--review": ReviewController,
+  "bridgekit--search": SearchController,
   "bridgekit--section-index": SectionIndexController,
   "bridgekit--segments": SegmentsController,
   "bridgekit--tab-action": TabActionController,

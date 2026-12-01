@@ -1,4 +1,4 @@
-// Pure helpers for the payloads of toast, haptic, menu, nav-button, fab, tab-action and logo
+// Pure helpers for the payloads of toast, haptic, menu, nav-button, fab, tab-action, logo and search
 // (see docs/components/). No imports, so test/javascript runs them under
 // plain Node.
 
@@ -126,4 +126,12 @@ export function tabActionPayload(wrapperDataset, { title, iosIcon, androidIcon }
   if (size > 0) payload.iosIconSize = size
   if (href) payload.url = href
   return payload
+}
+
+// Where search's GET form goes with its current fields: the form's action
+// with the fields as its query, in place of any it had. Files are left out.
+export function searchURL(action, entries) {
+  const url = new URL(action)
+  url.search = new URLSearchParams([ ...entries ].filter(([, value]) => typeof value === "string")).toString()
+  return url.href
 }

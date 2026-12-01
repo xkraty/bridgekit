@@ -15,6 +15,7 @@
   [data-bridge-components~="tab-action"] [data-controller~="bridgekit--tab-action"],
   [data-bridge-components~="toast"] [data-controller~="bridgekit--toast"],
   [data-bridge-components~="toolbar"] [data-controller~="bridgekit--toolbar"],
+  [data-bridge-components~="search"] [data-controller~="bridgekit--search"],
   [data-bridge-components~="menu"] [data-controller~="bridgekit--menu"] > [data-bridgekit--menu-target~="list"] {
     display: none !important;
   }
@@ -31,14 +32,16 @@
   [data-bridge-components~="toast"] [data-bridgekit-replaced-by~="toast"],
   [data-bridge-components~="toolbar"] [data-bridgekit-replaced-by~="toolbar"],
   [data-bridge-components~="menu"] [data-bridgekit-replaced-by~="menu"],
+  [data-bridge-components~="search"] [data-bridgekit-replaced-by~="search"],
   [data-bridge-components~="logo"] [data-bridgekit-replaced-by~="logo"] {
     display: none !important;
   }
 
-  /* The fab's and tab-action's wrappers hold the link the app styles; it
-     lays out as if the link stood alone. */
+  /* The fab's and tab-action's wrappers hold the link the app styles, and
+     search's the form; each lays out as if it stood alone. */
   [data-controller~="bridgekit--fab"],
-  [data-controller~="bridgekit--tab-action"] {
+  [data-controller~="bridgekit--tab-action"],
+  [data-controller~="bridgekit--search"] {
     display: contents;
   }
 
@@ -69,6 +72,7 @@
   :root:not([data-bridge-components~="tab-action"]) [data-bridgekit-requires~="tab-action"],
   :root:not([data-bridge-components~="toolbar"]) [data-bridgekit-requires~="toolbar"],
   :root:not([data-bridge-components~="review"]) [data-bridgekit-requires~="review"],
+  :root:not([data-bridge-components~="search"]) [data-bridgekit-requires~="search"],
   :root:not([data-bridge-components~="keyboard"]) [data-bridgekit-requires~="keyboard"],
   :root:not([data-bridge-components~="logo"]) [data-bridgekit-requires~="logo"],
   :root:not([data-bridge-components~="lock"]) [data-bridgekit-requires~="lock"] {

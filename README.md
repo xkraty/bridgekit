@@ -44,6 +44,7 @@ bridgekit/
 | `lock` | Locks the app behind Face ID, a fingerprint or the passcode, on launch and after a while away; the page renders the switch | `LocalAuthentication`, a lock window over the app | `BiometricPrompt`, a lock view over the activity | [lock](docs/components/lock.md) |
 | `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A web strip, with a selection haptic per letter | A web strip, with a selection haptic per letter | [section-index](docs/components/section-index.md) |
 | `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon (or text) buttons and a FAB | [toolbar](docs/components/toolbar.md) |
+| `search` | A search bar in the navigation bar that drives the page's search form as you type | `UISearchController` in the navigation item | Not yet: the web form shows | [search](docs/components/search.md) |
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
@@ -257,6 +258,21 @@ A web control everywhere, with a selection haptic per letter in the apps
 (`haptic:`). Entries without `href:` are dimmed placeholders; scrubbing
 over one lands on the nearest live entry. The app styles and places it.
 
+### search
+
+```erb
+<%= render Bridgekit::Search.new(frame: "people") do %>
+  <%= form_with url: people_path, method: :get do |f| %>
+    <%= f.search_field :q, value: @query, placeholder: "Name or phone" %>
+  <% end %>
+<% end %>
+<%= turbo_frame_tag "people", target: "_top" do %> …results… <% end %>
+```
+
+The form is the search; in the apps a native bar types into its field and
+loads each search into `frame:`, so the screen stays. The placeholder is
+the field's. iOS only for now; Android shows the form.
+
 ### toolbar
 
 ```erb
@@ -275,14 +291,14 @@ text instead of the icon on iOS, text beside it on Android.
 
 ## Install
 
-The examples use the tag `0.8.0`. Tags carry no `v`, so the JitPack version,
+The examples use the tag `0.9.0`. Tags carry no `v`, so the JitPack version,
 the SPM version and the gem's `VERSION` are the same string.
 
 ### Rails
 
 ```ruby
 # Gemfile
-gem "bridgekit", github: "xkraty/bridgekit", tag: "0.8.0"
+gem "bridgekit", github: "xkraty/bridgekit", tag: "0.9.0"
 ```
 
 The engine adds its pins to the app's importmap and its files to the asset
@@ -319,7 +335,7 @@ controller and helper), and adds the new ones on upgrade.
 ### iOS
 
 In Xcode: File › Add Package Dependencies…, `https://github.com/xkraty/bridgekit`,
-from `0.8.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
+from `0.9.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
 1.3.1. Then register bridgekit's components with the app's own:
 
 ```swift
@@ -355,7 +371,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.xkraty:bridgekit:0.8.0")
+    implementation("com.github.xkraty:bridgekit:0.9.0")
 }
 ```
 

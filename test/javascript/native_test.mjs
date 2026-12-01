@@ -1,8 +1,8 @@
 // node --test test/javascript/ — the payload helpers of toast, haptic, menu,
-// nav-button, fab, tab-action and toolbar, and the once-per-element rule.
+// nav-button, fab, tab-action, toolbar and search, and the once-per-element rule.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { HAPTICS, TITLE_CONTROLS, anchorPayload, hapticType, isEnabled, logoPayload, longPress, tabActionPayload, titleTaken, toastPayload, toolbarPayload } from "../../app/javascript/bridgekit/helpers/native.js"
+import { HAPTICS, TITLE_CONTROLS, anchorPayload, hapticType, isEnabled, logoPayload, longPress, searchURL, tabActionPayload, titleTaken, toastPayload, toolbarPayload } from "../../app/javascript/bridgekit/helpers/native.js"
 import { once } from "../../app/javascript/bridgekit/helpers/once.js"
 
 class FakeElement {
@@ -197,4 +197,15 @@ test("tabActionPayload sends the look, the icons and the link's url", () => {
 
 test("tabActionPayload leaves out what isn't set, a size that isn't a number, and a button's missing url", () => {
   assert.deepEqual(tabActionPayload({ bridgeIosIconSize: "big" }, { title: "Compose" }, undefined), { title: "Compose" })
+})
+
+test("search's url is the form's action with the fields as its query", () => {
+  assert.equal(searchURL("https://example.test/people", [["q", "ana maría"], ["sort", "name"]]),
+               "https://example.test/people?q=ana+mar%C3%ADa&sort=name")
+  assert.equal(searchURL("https://example.test/people?q=old", [["q", ""]]), "https://example.test/people?q=")
+})
+
+test("search's url leaves files out", () => {
+  assert.equal(searchURL("https://example.test/people", [["q", "ana"], ["photo", { name: "a.png" }]]),
+               "https://example.test/people?q=ana")
 })
