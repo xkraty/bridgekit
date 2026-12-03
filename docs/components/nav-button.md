@@ -15,12 +15,12 @@ form, a "+" on a list.
 ```erb
 <%= render Bridgekit::NavButtons.new(label: "Customer actions") do |bar| %>
   <% bar.with_button title: "Cancel", href: customers_path, side: :left %>
-  <% bar.with_button title: "Save", click: "#save-customer" %>
+  <% bar.with_button title: "Save", form: "edit_customer_1" %>
 <% end %>
 
-<%= form_with model: @customer do |f| %>
+<%= form_with model: @customer do |f| %>   <%# id="edit_customer_1" %>
   …
-  <%= f.submit "Save", id: "save-customer", data: { bridgekit_replaced_by: "nav-button" } %>
+  <%= f.submit "Save", data: { bridgekit_replaced_by: "nav-button" } %>
 <% end %>
 ```
 
@@ -30,6 +30,7 @@ form, a "+" on a list.
 | Option | Default | Meaning |
 |---|---|---|
 | `side:` | `:right` | `:left` or `:right`. At most two a side; a third raises. |
+| `form:` | none | A form's id, in place of `href:` or `click:`: a submit button. It clicks that form's submit (inside the form, or outside it with `form=`), so Turbo submits it as usual. Same as `click: "form#<id> [type=submit], [type=submit][form=<id>]"`. |
 | `icon:` | none | Shows the icon, with `title:` as its accessibility label. Without one the title is the button's text. |
 
 `NavButtons.new` takes `label:` (the `<nav>`'s `aria-label`) and HTML

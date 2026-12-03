@@ -22,6 +22,21 @@ module Bridgekit
       assert_selector "a[data-testid='new'][data-bridge-side='right']"
     end
 
+    test "form: clicks that form's submit" do
+      render_inline(NavButtons.new) { |bar| bar.with_button title: "Save", form: "new_customer" }
+
+      assert_selector "button[data-bridgekit--click-selector-value='form#new_customer [type=submit], [type=submit][form=new_customer]']", text: "Save"
+    end
+
+    test "form: takes a form's id, alone" do
+      assert_raises(ArgumentError) do
+        render_inline(NavButtons.new) { |bar| bar.with_button title: "Save", form: "#new_customer" }
+      end
+      assert_raises(ArgumentError) do
+        render_inline(NavButtons.new) { |bar| bar.with_button title: "Save", form: "new_customer", href: "/" }
+      end
+    end
+
     test "renders nothing without buttons" do
       render_inline NavButtons.new
 

@@ -9,7 +9,6 @@ import ClickController from "bridgekit/controllers/click_controller"
 import ContactPickerController from "bridgekit/controllers/contact_picker_controller"
 import ContactsController from "bridgekit/controllers/contacts_controller"
 import FabController from "bridgekit/controllers/fab_controller"
-import FormController from "bridgekit/controllers/form_controller"
 import HapticController from "bridgekit/controllers/haptic_controller"
 import KeyboardController from "bridgekit/controllers/keyboard_controller"
 import LockController from "bridgekit/controllers/lock_controller"
@@ -36,7 +35,6 @@ export const controllers = {
   "bridgekit--contact-picker": ContactPickerController,
   "bridgekit--contacts": ContactsController,
   "bridgekit--fab": FabController,
-  "bridgekit--form": FormController,
   "bridgekit--haptic": HapticController,
   "bridgekit--keyboard": KeyboardController,
   "bridgekit--lock": LockController,

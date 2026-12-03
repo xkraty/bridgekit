@@ -9,7 +9,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.bridgekit.bridgework.alert.AlertComponent
 import dev.bridgekit.bridgework.button.ButtonComponent
-import dev.bridgekit.bridgework.form.FormComponent
 import dev.bridgekit.bridgework.reviewprompt.ReviewPromptComponent
 import dev.bridgekit.bridgework.share.ShareComponent
 import dev.bridgekit.bridgework.theme.ThemeComponent
@@ -24,7 +23,6 @@ object Bridgework {
     val coreComponents = listOf(
         BridgeComponentFactory("alert", ::AlertComponent),
         BridgeComponentFactory("button", ::ButtonComponent),
-        BridgeComponentFactory("form", ::FormComponent),
         BridgeComponentFactory("review-prompt", ::ReviewPromptComponent),
         BridgeComponentFactory("share", ::ShareComponent),
         BridgeComponentFactory("theme", ::ThemeComponent),

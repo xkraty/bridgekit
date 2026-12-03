@@ -48,7 +48,6 @@ public enum Bridgekit {
         // From joemasilotti/bridge-components, in ios/Sources/Bridgework.
         AlertComponent.self,
         ButtonComponent.self,
-        FormComponent.self,
         ReviewPromptComponent.self,
         ShareComponent.self,
         ThemeComponent.self

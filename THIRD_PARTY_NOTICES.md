@@ -10,20 +10,20 @@ copied at commit `444ca73` so they can be changed here:
 |---|---|---|---|
 | `alert` | `app/javascript/bridgekit/controllers/alert_controller.js` | `ios/Sources/Bridgework/AlertComponent.swift` | `dev.bridgekit.bridgework.alert` |
 | `button` | `…/button_controller.js` | `ButtonComponent.swift` | `dev.bridgekit.bridgework.button` |
-| `form` | `…/form_controller.js` | `FormComponent.swift` | `dev.bridgekit.bridgework.form` |
 | `review-prompt` | `…/review_prompt_controller.js` | `ReviewPromptComponent.swift` | `dev.bridgekit.bridgework.reviewprompt` |
 | `share` | `…/share_controller.js` | `ShareComponent.swift` | `dev.bridgekit.bridgework.share` |
 | `theme` | `…/theme_controller.js` | `ThemeComponent.swift` | `dev.bridgekit.bridgework.theme` |
 
 Plus their shared helpers (`Bridgework`, colors, events) and docs in
 `docs/components/`. Its toast, haptic, menu and search are not included:
-bridgekit has its own components under those names. Its Pro components are
+bridgekit has its own components under those names. Nor is its form:
+bridgekit's nav-button does it with `form:`. Its Pro components are
 paid, under a separate licence, and not included.
 
 Changes from upstream: the Android package is `dev.bridgekit.bridgework.*`
 instead of `com.masilotti.bridgecomponents.*`; the Stimulus identifiers are
 `bridgekit--<name>` instead of `bridge--<name>`; `Bridgework.coreComponents`
-lists only the six above.
+lists only the five above.
 
 ```
 MIT License

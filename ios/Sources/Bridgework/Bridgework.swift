@@ -10,7 +10,6 @@ public extension Bridgework {
     static let coreComponents = [
         AlertComponent.self,
         ButtonComponent.self,
-        FormComponent.self,
         ReviewPromptComponent.self,
         ShareComponent.self,
         ThemeComponent.self,
