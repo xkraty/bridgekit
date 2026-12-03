@@ -3,6 +3,11 @@ package dev.bridgekit
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.appcompat.content.res.AppCompatResources
+import dev.bridgekit.bridgework.alert.AlertComponent
+import dev.bridgekit.bridgework.button.ButtonComponent
+import dev.bridgekit.bridgework.reviewprompt.ReviewPromptComponent
+import dev.bridgekit.bridgework.share.ShareComponent
+import dev.bridgekit.bridgework.theme.ThemeComponent
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeComponentFactory
 import dev.hotwire.navigation.destinations.HotwireDestination
@@ -43,7 +48,13 @@ object Bridgekit {
         BridgeComponentFactory("keyboard", ::KeyboardComponent),
         BridgeComponentFactory("logo", ::LogoComponent),
         BridgeComponentFactory("lock", ::LockComponent),
-        BridgeComponentFactory("toolbar", ::ToolbarComponent)
+        BridgeComponentFactory("toolbar", ::ToolbarComponent),
+        // From joemasilotti/bridge-components, in dev.bridgekit.bridgework.
+        BridgeComponentFactory("alert", ::AlertComponent),
+        BridgeComponentFactory("button", ::ButtonComponent),
+        BridgeComponentFactory("review-prompt", ::ReviewPromptComponent),
+        BridgeComponentFactory("share", ::ShareComponent),
+        BridgeComponentFactory("theme", ::ThemeComponent)
     )
 
     /**

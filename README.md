@@ -45,6 +45,21 @@ bridgekit/
 | `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A web strip, with a selection haptic per letter | A web strip, with a selection haptic per letter | [section-index](docs/components/section-index.md) |
 | `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon (or text) buttons and a FAB | [toolbar](docs/components/toolbar.md) |
 | `search` | A search bar in the navigation bar that drives the page's search form as you type | `UISearchController` in the navigation item | Not yet: the web form shows | [search](docs/components/search.md) |
+| `alert` | A native confirm on a link or button before it goes ahead | `UIAlertController` | `AlertDialog` | [alert](docs/components/alert.md) |
+| `button` | One button in the navigation bar that clicks the element | `UIBarButtonItem` (left or right) | A Compose button in the toolbar (right only) | [button](docs/components/button.md) |
+| `review-prompt` | Asks for the store's rating prompt on a tap | `AppStore.requestReview` | Play In-App Review | [review-prompt](docs/components/review-prompt.md) |
+| `share` | A share button for the page (or a URL) in the navigation bar | `UIActivityViewController` | `ACTION_SEND` chooser | [share](docs/components/share.md) |
+| `theme` | Forces light or dark mode from the page | The window's `overrideUserInterfaceStyle` | `AppCompatDelegate.setDefaultNightMode` | [theme](docs/components/theme.md) |
+
+The last five come from Joe Masilotti's
+[bridge-components](https://github.com/joemasilotti/bridge-components)
+(MIT), copied in so an app needs bridgekit alone and they can be changed
+here; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). They keep their
+upstream markup (`data-bridge-*` attributes) under `bridgekit--` identifiers,
+their code lives in `ios/Sources/Bridgework` and `dev.bridgekit.bridgework`,
+and on Android they read their messages through `Hotwire.config.jsonConverter`,
+so the app sets it to `KotlinXJsonConverter()`. They don't follow the icon
+rule below or the web-fallback CSS: each one's doc says what it does.
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
@@ -169,13 +184,18 @@ attaches the menu to an element of the page's instead, and
 ```erb
 <%= render Bridgekit::NavButtons.new do |bar| %>
   <% bar.with_button title: "Cancel", href: customers_path, side: :left %>
-  <% bar.with_button title: "Save", click: "#save-customer" %>
+  <% bar.with_button title: "Save", form: "new_customer" %>
 <% end %>
-<%= f.submit "Save", id: "save-customer", data: { bridgekit_replaced_by: "nav-button" } %>
+<%= form_with model: @customer do |f| %>   <%# id="new_customer" %>
+  …
+  <%= f.submit "Save", data: { bridgekit_replaced_by: "nav-button" } %>
+<% end %>
 ```
 
-Up to two buttons a side, each with item options plus `side:`. A button is
-disabled with its element or its `click:` target.
+Up to two buttons a side, each with item options plus `side:`. `form:` (a
+form's id) makes a submit button: it clicks that form's submit, and greys
+out while Turbo submits. A button is disabled with its element or its
+`click:` target.
 `data-bridgekit-replaced-by="<component>"` hides an element of the app's
 where the shell draws that component.
 
@@ -456,9 +476,5 @@ with the bare version.
 
 Not built yet, in rough order:
 
-- **submit button**: a "Save" nav-bar button in modal forms that submits
-  the form. nav-button with `click:` on the form's submit, and
-  `data-bridgekit-replaced-by`, covers most of it.
-- **share**: the system share sheet for a URL or text.
 - **authentication**: move Agendyo's signIn/signOut component in, so every
   app's shell switches tab sets the same way.
