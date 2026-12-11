@@ -5,6 +5,7 @@
 //   registerBridgekit(application)
 import AddContactController from "bridgekit/controllers/add_contact_controller"
 import AppUpdateController from "bridgekit/controllers/app_update_controller"
+import CalendarEventController from "bridgekit/controllers/calendar_event_controller"
 import ClickController from "bridgekit/controllers/click_controller"
 import ContactPickerController from "bridgekit/controllers/contact_picker_controller"
 import ContactsController from "bridgekit/controllers/contacts_controller"
@@ -31,7 +32,9 @@ import SegmentsController from "bridgekit/controllers/segments_controller"
 import ShareController from "bridgekit/controllers/share_controller"
 import ShortcutsController from "bridgekit/controllers/shortcuts_controller"
 import SignInController from "bridgekit/controllers/sign_in_controller"
+import SubtitleController from "bridgekit/controllers/subtitle_controller"
 import TabActionController from "bridgekit/controllers/tab_action_controller"
+import TabBadgeController from "bridgekit/controllers/tab_badge_controller"
 import ThemeController from "bridgekit/controllers/theme_controller"
 import TitleMenuController from "bridgekit/controllers/title_menu_controller"
 import ToastController from "bridgekit/controllers/toast_controller"
@@ -42,6 +45,7 @@ import { installConfirm } from "bridgekit/confirm"
 export const controllers = {
   "bridgekit--add-contact": AddContactController,
   "bridgekit--app-update": AppUpdateController,
+  "bridgekit--calendar-event": CalendarEventController,
   "bridgekit--click": ClickController,
   "bridgekit--contact-picker": ContactPickerController,
   "bridgekit--contacts": ContactsController,
@@ -68,7 +72,9 @@ export const controllers = {
   "bridgekit--share": ShareController,
   "bridgekit--shortcuts": ShortcutsController,
   "bridgekit--sign-in": SignInController,
+  "bridgekit--subtitle": SubtitleController,
   "bridgekit--tab-action": TabActionController,
+  "bridgekit--tab-badge": TabBadgeController,
   "bridgekit--theme": ThemeController,
   "bridgekit--title-menu": TitleMenuController,
   "bridgekit--toast": ToastController,

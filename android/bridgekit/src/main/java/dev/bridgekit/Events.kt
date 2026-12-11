@@ -27,6 +27,12 @@ class BridgekitEvent<T>(val name: String) {
         /** Push → app: the token as the page gets it, each time there is one. */
         @JvmField val PushToken = BridgekitEvent<String>("push.token")
 
+        /**
+         * Push → app: a tapped notification's URL (Bridgekit.notificationOpened),
+         * for the activity to route: `delegate.navigatorHost.navigator.route(url)`.
+         */
+        @JvmField val NotificationUrl = BridgekitEvent<String>("push.notificationURL")
+
         /** Theme → app: the night mode "theme" set (AppCompatDelegate.MODE_NIGHT_*). */
         @JvmField val ThemeChanged = BridgekitEvent<Int>("theme.changed")
 
@@ -55,11 +61,25 @@ class BridgekitEvents internal constructor(
 ) {
     private val observers = mutableMapOf<String, MutableMap<Any, (Any?) -> Unit>>()
     private val last = mutableMapOf<String, Any?>()
+    private val pending = mutableSetOf<String>()
 
-    fun <T> post(event: BridgekitEvent<T>, value: T) {
+    /**
+     * [once]: the value is for one delivery, not kept as the last: with an
+     * observer it goes to it and is forgotten; without one it waits for the
+     * first observe(replay = true), which takes it. A tapped notification's
+     * URL is posted this way, so a recreated activity doesn't open it again.
+     */
+    fun <T> post(event: BridgekitEvent<T>, value: T, once: Boolean = false) {
         onMain {
-            last[event.name] = value
-            observers[event.name]?.values?.toList()?.forEach { it(value) }
+            val handlers = observers[event.name]?.values?.toList().orEmpty()
+            if (once && handlers.isNotEmpty()) {
+                last.remove(event.name)
+                pending.remove(event.name)
+            } else {
+                last[event.name] = value
+                if (once) pending.add(event.name) else pending.remove(event.name)
+            }
+            handlers.forEach { it(value) }
         }
     }
 
@@ -67,7 +87,11 @@ class BridgekitEvents internal constructor(
     fun <T> observe(event: BridgekitEvent<T>, replay: Boolean = false, handler: (T) -> Unit): BridgekitObservation {
         val key = Any()
         observers.getOrPut(event.name) { mutableMapOf() }[key] = { handler(it as T) }
-        if (replay && last.containsKey(event.name)) handler(last[event.name] as T)
+        if (replay && last.containsKey(event.name)) {
+            val value = last[event.name] as T
+            if (pending.remove(event.name)) last.remove(event.name)
+            handler(value)
+        }
         return BridgekitObservation { observers[event.name]?.remove(key) }
     }
 

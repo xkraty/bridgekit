@@ -34,7 +34,8 @@
   [data-bridge-components~="menu"] [data-bridgekit-replaced-by~="menu"],
   [data-bridge-components~="search"] [data-bridgekit-replaced-by~="search"],
   [data-bridge-components~="logo"] [data-bridgekit-replaced-by~="logo"],
-  [data-bridge-components~="share"] [data-bridgekit-replaced-by~="share"] {
+  [data-bridge-components~="share"] [data-bridgekit-replaced-by~="share"],
+  [data-bridge-components~="subtitle"] [data-bridgekit-replaced-by~="subtitle"] {
     display: none !important;
   }
 
@@ -67,6 +68,9 @@
   :root:not([data-bridge-components~="contact-picker"]) [data-controller~="bridgekit--contact-picker"],
   :root:not([data-bridge-components~="contact-picker"]) [data-bridgekit-requires~="contact-picker"],
   :root:not([data-bridge-components~="contacts"]) [data-controller~="bridgekit--contacts"],
+  :root:not([data-bridge-components~="calendar-event"]) [data-bridgekit-requires~="calendar-event"],
+  :root:not([data-bridge-components~="subtitle"]) [data-bridgekit-requires~="subtitle"],
+  :root:not([data-bridge-components~="tab-badge"]) [data-bridgekit-requires~="tab-badge"],
   :root:not([data-bridge-components~="contacts"]) [data-bridgekit-requires~="contacts"],
   :root:not([data-bridge-components~="toast"]) [data-bridgekit-requires~="toast"],
   :root:not([data-bridge-components~="haptic"]) [data-bridgekit-requires~="haptic"],

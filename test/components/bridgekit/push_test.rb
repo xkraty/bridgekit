@@ -25,5 +25,15 @@ module Bridgekit
     test "ask_data asks on a click, keeping the button's own actions" do
       assert_equal({ action: "click->bridgekit--push#ask click->card#close" }, Push.ask_data(data: { action: "click->card#close" }))
     end
+
+    test "badge: goes to the native side as a count" do
+      render_inline Push.new(url: "/tokens", badge: 3)
+      assert_selector "div[data-bridgekit--push-badge-value='3']", visible: :hidden
+
+      render_inline Push.new(url: "/tokens")
+      assert_no_selector "div[data-bridgekit--push-badge-value]", visible: :hidden
+
+      assert_raises(ArgumentError) { Push.new(badge: -1) }
+    end
   end
 end

@@ -51,6 +51,12 @@ class PushComponent(
                     replyWith(message.replacing(jsonData = reply.toJson()))
                 }
             }
+            "badge" -> PushBadge.decode(message.jsonData)?.let { badge ->
+                // Android launchers count the app's notifications; there is
+                // no number to set. 0 clears them, so the dot goes too.
+                val context = bridgeDelegate.destination.fragment.context ?: return
+                if (badge.count <= 0) NotificationManagerCompat.from(context).cancelAll()
+            }
             else -> Log.w(TAG, "Unknown push event: ${message.event}")
         }
     }
@@ -177,5 +183,13 @@ internal object FirebaseTokens {
             Log.w(TAG, "push: Firebase isn't set up", error)
             done(null)
         }
+    }
+}
+
+/** push's "badge". */
+@Serializable
+internal data class PushBadge(val count: Int) {
+    companion object {
+        fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "push badge")
     }
 }

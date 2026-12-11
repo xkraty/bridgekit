@@ -39,6 +39,7 @@ X-CSRF-Token: …
 | `authorization_url:` | none | Where the permission is POSTed when there is no token (the person said no): the same body with `"token": ""`. Without it a "no" isn't sent. |
 | `ask:` | `true` | `true` asks for permission when the element appears (once per install; after that the OS answers by itself). `false` never prompts: the token is sent only if the person already said yes, and a button with `Bridgekit::Push.ask_data` asks. |
 | `param:` | `"notification_token"` | The key the body nests under. |
+| `badge:` | none | The app icon's badge, a count of 0 or more: what the server counts as unread. Sent on each page view. iOS sets the number (0 clears it); Android has no number to set, so 0 clears the app's notifications and with them the launcher's dot. |
 | block | none | What the element shows, in the apps only (`data-bridgekit-requires="push"`). Without one the element is empty and hidden. |
 | `class:`, `data:`, … | | Passed to the element. |
 
@@ -111,6 +112,7 @@ Web → native, each answered with a reply:
 |---|---|---|
 | `register` | `{}` | `ask: true`, when the element appears (not from Turbo's cache preview); or the `ask` action. Asks for permission if the person hasn't been asked, then registers. |
 | `status` | `{}` | `ask: false`, when the element appears. Never prompts; registers only if permission was already given. |
+| `badge` | `{ count }` | With `badge:`, when the element appears. No reply. |
 
 Native → web, the reply:
 
@@ -144,8 +146,10 @@ registration failed.
   token. The token is the hex string of the bytes. `platform` is `apple`;
   `device` is `UIDevice.current.name` ("iPhone" on iOS 16+ without the
   device-name entitlement). Enable the Push Notifications capability; a
-  Simulator gets no token. Showing a push in the foreground and opening
-  its link on a tap stay the app's (`UNUserNotificationCenterDelegate`).
+  Simulator gets no token. Showing a push in the foreground stays the
+  app's (`UNUserNotificationCenterDelegate.willPresent`); a tap's link
+  goes through bridgekit, below. `badge` calls
+  `UNUserNotificationCenter.setBadgeCount` (iOS 16+).
 - **Android:** `POST_NOTIFICATIONS` is asked for on Android 13+ (the app
   declares it in its manifest); before 13 notifications are on unless the
   person turned them off. The token comes from
@@ -160,5 +164,56 @@ registration failed.
   ```
 
   `platform` is `google`; `device` is the maker and model ("Google Pixel
-  9"). Showing a push while the app is open, and opening its link on a tap,
-  stay the app's (its `FirebaseMessagingService` and launch intent).
+  9"). Showing a push while the app is open stays the app's (its
+  `FirebaseMessagingService`); a tap's link goes through bridgekit, below.
+  `badge` with 0 calls `NotificationManagerCompat.cancelAll()`.
+
+## Opening a notification
+
+A notification carries the page to open under `url` in its payload, next
+to `aps` on iOS and in the data of an FCM message:
+
+```json
+{ "aps": { "alert": { "title": "New booking", "body": "Rita, Thu 15:30" } }, "url": "/bookings/42" }
+```
+
+The tap reaches the app's delegate or activity, not a page, so the app
+hands it to bridgekit, which posts the URL as an [event](../events.md),
+and routes it where its navigator is:
+
+```swift
+// AppDelegate, as the UNUserNotificationCenter's delegate
+func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    Bridgekit.notificationOpened(response, base: rootURL)
+}
+
+// SceneDelegate, once the navigator exists; replay: a cold launch's tap came first
+Bridgekit.observe(.notificationURL, replay: true) { url in navigator.route(url) }
+```
+
+```kotlin
+// MainActivity: FCM opens the launcher activity with the message's data as extras
+private lateinit var opened: BridgekitObservation
+
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    opened = Bridgekit.observe(BridgekitEvent.NotificationUrl, replay = true) { url ->
+        delegate.currentNavigator?.route(url)
+    }
+    Bridgekit.notificationOpened(intent, base = rootUrl)
+}
+
+override fun onDestroy() {
+    opened.cancel()
+    super.onDestroy()
+}
+
+override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    Bridgekit.notificationOpened(intent, base = rootUrl)
+}
+```
+
+`key:` names another payload key; a relative URL is resolved against
+`base:`. Android removes the extra once read, so a recreated activity
+doesn't open it again.

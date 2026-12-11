@@ -1,12 +1,14 @@
 package dev.bridgekit
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.drawable.Drawable
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeComponentFactory
 import dev.hotwire.navigation.destinations.HotwireDestination
+import java.net.URI
 
 /**
  * bridgekit's native components for Android, registered in one line next to
@@ -61,18 +63,48 @@ object Bridgekit {
         BridgeComponentFactory("maps", ::MapsComponent),
         BridgeComponentFactory("preview", ::PreviewComponent),
         BridgeComponentFactory("shortcuts", ::ShortcutsComponent),
-        BridgeComponentFactory("app-update", ::AppUpdateComponent)
+        BridgeComponentFactory("app-update", ::AppUpdateComponent),
+        BridgeComponentFactory("calendar-event", ::CalendarEventComponent),
+        BridgeComponentFactory("subtitle", ::SubtitleComponent),
+        BridgeComponentFactory("tab-badge", ::TabBadgeComponent)
     )
 
     /** The channel between the app's native code and the components: docs/events.md. */
     @JvmField val events = BridgekitEvents()
 
     /** `Bridgekit.events.post`. */
-    fun <T> post(event: BridgekitEvent<T>, value: T) = events.post(event, value)
+    fun <T> post(event: BridgekitEvent<T>, value: T, once: Boolean = false) = events.post(event, value, once)
 
     /** `Bridgekit.events.observe`. */
     fun <T> observe(event: BridgekitEvent<T>, replay: Boolean = false, handler: (T) -> Unit) =
         events.observe(event, replay, handler)
+
+    /**
+     * Call from the activity's onCreate and onNewIntent with its intent: a
+     * notification tapped while the app was in the background opens it with
+     * the message's data as extras. Posts the URL under [key] ("url") as
+     * [BridgekitEvent.NotificationUrl], resolved against [base] when
+     * relative, and removes the extra so a recreated activity doesn't route
+     * it twice. Returns whether there was one.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun notificationOpened(intent: Intent?, key: String = "url", base: String? = null): Boolean {
+        val url = notificationUrl(intent?.getStringExtra(key), base) ?: return false
+        intent?.removeExtra(key)
+        post(BridgekitEvent.NotificationUrl, url, once = true)
+        return true
+    }
+
+    /** A notification's URL made absolute against [base]; null when blank or unreadable. */
+    internal fun notificationUrl(value: String?, base: String? = null): String? {
+        val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return try {
+            if (base == null) URI(text).toString() else URI(base).resolve(text).toString()
+        } catch (error: Exception) {
+            null
+        }
+    }
 
     /**
      * Tells the permissions component the app showed its own prompt for
