@@ -48,7 +48,8 @@ public enum Bridgekit {
         PermissionsComponent.self,
         ScanComponent.self,
         SignInComponent.self,
-        VerifyComponent.self
+        VerifyComponent.self,
+        DatePickerComponent.self
     ]
 
     /// Where app-shipped icons are looked up before SF Symbols. The app's

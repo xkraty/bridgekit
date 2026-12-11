@@ -38,7 +38,7 @@ public final class VerifyComponent: BridgeComponent {
             Task {
                 let status = await evaluate(Verify.reason(request.reason))
                 verifying = false
-                reply(with: message.replacing(data: Verify.Reply(status: status)))
+                _ = try? await reply(with: message.replacing(data: Verify.Reply(status: status)))
             }
         default:
             logger.warning("Unknown verify event: \(message.event)")

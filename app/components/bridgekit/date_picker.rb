@@ -1,0 +1,25 @@
+module Bridgekit
+  # A date, time or date-and-time field that opens the system's picker in a
+  # sheet, with a minute step and the field's min and max. Contract:
+  # docs/components/date-picker.md.
+  #
+  #   <%= form.datetime_field :starts_at, step: 900, data: Bridgekit::DatePicker.data(title: "Starts") %>
+  #   <%= form.time_field :opens_at, data: Bridgekit::DatePicker.data(minute_interval: 30) %>
+  #   <%= form.date_field :birthday, data: Bridgekit::DatePicker.data %>
+  #
+  # minute_interval: one of 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 (else the
+  # input's step: in seconds, else 1). Browsers keep the plain input.
+  module DatePicker
+    CONTROLLER = "bridgekit--date-picker"
+    MINUTE_INTERVALS = [ 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 ].freeze
+
+    def self.data(minute_interval: nil, title: nil, data: nil)
+      if minute_interval && !MINUTE_INTERVALS.include?(minute_interval)
+        raise ArgumentError, "minute_interval must divide an hour: #{MINUTE_INTERVALS.join(", ")}"
+      end
+
+      DataAttributes.merge(data, controller: CONTROLLER, action: "click->#{CONTROLLER}#pick",
+                                 minute_interval:, title:)
+    end
+  end
+end

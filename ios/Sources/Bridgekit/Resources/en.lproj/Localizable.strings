@@ -6,3 +6,6 @@
 
 /* The Face ID / passcode prompt's reason when the page gave none. */
 "verify.reason" = "Confirm it's you";
+
+/* The button of the date picker that empties the field. */
+"date-picker.clear" = "Clear";

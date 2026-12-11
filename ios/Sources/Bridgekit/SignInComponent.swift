@@ -110,8 +110,8 @@ enum SignIn {
 
     /// Sign in with Apple.
     @MainActor
-    final class Apple: NSObject, @preconcurrency ASAuthorizationControllerDelegate,
-                       @preconcurrency ASAuthorizationControllerPresentationContextProviding {
+    final class Apple: NSObject, ASAuthorizationControllerDelegate,
+                       ASAuthorizationControllerPresentationContextProviding {
         private let window: UIWindow
         private var continuation: CheckedContinuation<Reply, Never>?
         private var nonce: String?

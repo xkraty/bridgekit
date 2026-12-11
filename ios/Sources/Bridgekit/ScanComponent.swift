@@ -182,7 +182,7 @@ enum Scan {
 }
 
 @available(iOS 16.0, *)
-extension Scan.Session: @preconcurrency DataScannerViewControllerDelegate {
+extension Scan.Session: DataScannerViewControllerDelegate {
     func dataScanner(_ scanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
         read(addedItems, in: scanner)
     }
