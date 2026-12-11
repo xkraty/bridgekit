@@ -1,0 +1,9 @@
+# Copy to local.properties (git ignores it). Android Studio adds sdk.dir itself.
+
+# Where the Rails demo runs. The emulator reaches the Mac at 10.0.2.2 (the
+# default); a phone needs the Mac's address on the Wi-Fi.
+# bridgekit.demo.url=http://christians-mac.local:3000
+
+# Google sign-in: the WEB application OAuth client id from Google Cloud (plus an
+# Android client for dev.bridgekit.demo and your debug key's SHA-1).
+# google.server.client.id=1234567890-xyz.apps.googleusercontent.com

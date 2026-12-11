@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>BridgekitDemoURL</key>
+	<string>$(BRIDGEKIT_DEMO_URL)</string>
+	<key>BridgekitDemoGoogleClientID</key>
+	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>The demo loads its pages from the bridgekit demo server on your Mac.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Scans QR codes, barcodes and documents for the demo.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Lists your contacts on the demo's contacts page.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Locks the demo and confirms actions with Face ID.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Fills in your position on the demo's location page.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>comgooglemaps</string>
+		<string>waze</string>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+</dict>
+</plist>

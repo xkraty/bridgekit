@@ -1,0 +1,23 @@
+<%= render "intro" %>
+
+<div class="card row">
+  <span>10:30 Haircut</span>
+  <%= render Bridgekit::Menu.new(title: "10:30 Haircut", class: "menu") do |menu| %>
+    <% menu.with_trigger(aria: { label: "Actions" }) { "⋯" } %>
+    <% menu.with_item title: "Move", href: next_component_path("menu", from: "Move"), icon: "calendar" %>
+    <% menu.with_item title: "Call Rita", href: "tel:+34600123456", icon: "phone" %>
+    <% menu.with_item title: "Cancel booking", click: "#menu-cancel", destructive: true %>
+  <% end %>
+</div>
+
+<%= link_to next_component_path("menu", from: "card tap"), id: "menu-card", class: "card", style: "display:block;text-decoration:none;color:inherit" do %>
+  <strong>Marco, 12:00 colour</strong>
+  <p class="muted">Tap to open; long press for the menu.</p>
+<% end %>
+<%= render Bridgekit::Menu.new(anchor: "#menu-card", on: :long_press, class: "card") do |menu| %>
+  <% menu.with_item title: "Move", href: next_component_path("menu", from: "long press Move") %>
+  <% menu.with_item title: "Cancel booking", click: "#menu-cancel", destructive: true %>
+<% end %>
+
+<%= button_to "Cancel booking", echo_path, params: { pressed: "cancel booking" }, id: "menu-cancel", hidden: true,
+      form: { data: { turbo_confirm: "Cancel the booking?", turbo_confirm_destructive: true } } %>

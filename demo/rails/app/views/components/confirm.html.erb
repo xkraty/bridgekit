@@ -1,0 +1,10 @@
+<%= render "intro" %>
+<div class="card stack">
+  <%= button_to "Archive", echo_path, params: { pressed: "archive" },
+        form: { data: { turbo_confirm: "Archive this booking?", turbo_confirm_button: "Archive" } } %>
+  <%= button_to "Delete Rita", echo_path, params: { pressed: "delete" }, class: "danger",
+        form: { data: { turbo_confirm: "Delete Rita?", turbo_confirm_description: "Her bookings are deleted too.",
+                        turbo_confirm_button: "Delete", turbo_confirm_destructive: true } } %>
+  <%= link_to "Cancel appointment (a link)", echo_path(pressed: "cancel appointment"),
+        data: { turbo_method: :post, turbo_confirm: "Cancel the appointment?", turbo_confirm_button: "Cancel appointment", turbo_confirm_cancel: "Keep it" } %>
+</div>

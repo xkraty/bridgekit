@@ -1,0 +1,53 @@
+require "test_helper"
+
+# Every demo page renders, in a browser and as the apps' user agents.
+class PagesTest < ActionDispatch::IntegrationTest
+  IOS = "Mozilla/5.0 (iPhone) bridgekit demo; Hotwire Native iOS; Turbo Native iOS; bridge-components: [title-menu scan]"
+
+  test "the index lists every component" do
+    get root_path
+    assert_response :success
+    DemoComponent.all.each { |component| assert_select "a[href=?]", component_path(component) }
+  end
+
+  test "every component page renders" do
+    DemoComponent.all.each do |component|
+      [ nil, IOS ].each do |agent|
+        get component_path(component), headers: { "User-Agent" => agent.to_s }
+        assert_response :success, "#{component.slug} as #{agent || 'a browser'}"
+      end
+    end
+  end
+
+  test "the app's status shows on a page" do
+    get component_path("scan"), headers: { "User-Agent" => IOS }
+    assert_select ".badge.ok", text: "iOS: registered"
+    get component_path("verify"), headers: { "User-Agent" => IOS }
+    assert_select ".badge.missing"
+  end
+
+  test "push stores the token it receives" do
+    post notification_tokens_path, params: { notification_token: { token: "abc", platform: "apple", device: "iPhone", authorization: "granted" } }, as: :json
+    assert_response :created
+    assert_equal "abc", DemoController::TOKENS.first["token"]
+  end
+
+  test "sign-in shows the token's claims" do
+    get component_path("sign-in")
+    payload = Base64.urlsafe_encode64({ sub: "123", email: "rita@example.com", nonce: session[:sign_in_nonce] }.to_json, padding: false)
+    post sign_in_path, params: { provider: "apple", id_token: "x.#{payload}.y" }
+    follow_redirect!
+    assert_select "dd", text: "\"rita@example.com\""
+    assert_select "dd", text: "true"
+  end
+
+  test "the sample files and the path configuration" do
+    get sample_pdf_path
+    assert_equal "application/pdf", response.media_type
+    assert response.body.start_with?("%PDF-1.4")
+    get sample_ics_path
+    assert_includes response.body, "BEGIN:VEVENT"
+    get "/configurations/ios_v1.json"
+    assert_equal "default", response.parsed_body["rules"].first["properties"]["context"]
+  end
+end

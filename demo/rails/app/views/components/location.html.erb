@@ -1,0 +1,13 @@
+<%= render "intro" %>
+<%= form_with url: echo_path, scope: :place, class: "card", data: { controller: "log", log_events_value: "bridgekit--location:result" } do |form| %>
+  <p class="row">
+    <%= render Bridgekit::Location.new(label: "Use my location", class: "btn primary",
+          fields: { latitude: "#place_latitude", longitude: "#place_longitude", accuracy: "#place_accuracy" }) %>
+    <%= render Bridgekit::Location.new(label: "Approximate", precise: false, class: "btn",
+          fields: { latitude: "#place_latitude", longitude: "#place_longitude", accuracy: "#place_accuracy" }) %>
+  </p>
+  <%= form.label :latitude, "Latitude" %><%= form.text_field :latitude %>
+  <%= form.label :longitude, "Longitude" %><%= form.text_field :longitude %>
+  <%= form.label :accuracy, "Accuracy (metres)" %><%= form.text_field :accuracy %>
+  <ul class="log" data-log-target="output" hidden></ul>
+<% end %>

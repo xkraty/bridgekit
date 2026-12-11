@@ -1,0 +1,7 @@
+<%= render "intro" %>
+<%= render Bridgekit::Logo.new(light: image_url("logo-light.png"), dark: image_url("logo-dark.png"), label: "bridgekit") %>
+<div class="card row">
+  <%= image_tag "logo-light.png", alt: "Light logo", height: 32 %>
+  <%= image_tag "logo-dark.png", alt: "Dark logo", height: 32, style: "background:#222;border-radius:6px" %>
+  <span class="muted">The two images the app draws in the bar.</span>
+</div>

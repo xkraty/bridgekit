@@ -1,0 +1,8 @@
+<%= render "intro" %>
+<%= render Bridgekit::Contacts.new(class: "card",
+      data: { controller: "contact-list", action: "bridgekit--contacts:loaded->contact-list#show bridgekit--contacts:denied->contact-list#explain" }) do %>
+  <p data-contact-list-target="message">Reading your contacts…</p>
+  <button type="button" data-action="bridgekit--contacts#more">Add more contacts (limited access)</button>
+  <ul class="checks" data-contact-list-target="list"></ul>
+<% end %>
+<p class="muted" data-bridgekit-replaced-by="contacts">In a browser nothing shows: the address book is only in the apps.</p>

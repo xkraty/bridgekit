@@ -1,0 +1,31 @@
+<%= render "intro" %>
+<% badge = params[:badge].presence&.to_i&.clamp(0..) %>
+<%= render Bridgekit::Push.new(url: notification_tokens_path, ask: false, badge:, class: "card stack",
+      data: { controller: "log", log_events_value: "bridgekit--push:status bridgekit--push:sent bridgekit--push:failed" }) do %>
+  <%= button_tag "Turn on notifications", type: :button, class: "primary", data: Bridgekit::Push.ask_data %>
+  <p class="muted">Once allowed, every page view posts the token. Reload to see it below.</p>
+  <ul class="log" data-log-target="output" hidden></ul>
+<% end %>
+
+<div class="card stack">
+  <p>App icon badge (iOS; 0 also clears the notifications on Android): <strong><%= badge.nil? ? "left as is" : badge %></strong></p>
+  <p class="chips">
+    <% [ 3, 0 ].each do |count| %>
+      <%= link_to "Badge #{count}", component_path("push", badge: count), data: { turbo_action: "replace" } %>
+    <% end %>
+  </p>
+  <p class="muted">A notification with <code>"url": "/components/scan"</code> in its payload (beside <code>aps</code>, or in the FCM data) opens that page when tapped.</p>
+</div>
+
+<div class="card">
+  <strong>Tokens the server received</strong>
+  <% if DemoController::TOKENS.empty? %>
+    <p class="muted">None yet (in memory: a server restart forgets them).</p>
+  <% else %>
+    <% DemoController::TOKENS.each do |token| %>
+      <dl class="kv" style="margin-top:.75rem">
+        <% token.each do |key, value| %><dt><%= key %></dt><dd><%= value %></dd><% end %>
+      </dl>
+    <% end %>
+  <% end %>
+</div>

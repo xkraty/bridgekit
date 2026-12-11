@@ -1,0 +1,8 @@
+<%= render "intro" %>
+<div class="card stack">
+  <%= link_to "Show the card number", next_component_path("verify", from: "verified link"), class: "btn primary",
+        data: Bridgekit::Verify.data(reason: "Show your card number") %>
+  <%= button_to "Delete account", echo_path, params: { pressed: "delete account" }, class: "danger",
+        form: { data: Bridgekit::Verify.data(reason: "Delete your account", on: :submit, data: { turbo_confirm: "Delete your account?", turbo_confirm_destructive: true }) } %>
+  <p class="muted">In a browser both go ahead without asking.</p>
+</div>

@@ -1,0 +1,11 @@
+<%= render "intro" %>
+<div class="card chips">
+  <% %i[success warning error selection light medium heavy].each do |type| %>
+    <%= tag.button type, type: "button", data: Bridgekit::Haptic.data(type) %>
+  <% end %>
+</div>
+<div class="card stack">
+  <p>On a form's submit end, the success haptic:</p>
+  <%= button_to "Confirm booking", echo_path, params: { pressed: "confirm" }, class: "primary",
+        form: { data: Bridgekit::Haptic.data(:success, on: "turbo:submit-end") } %>
+</div>

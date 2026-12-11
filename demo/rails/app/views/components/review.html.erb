@@ -1,0 +1,5 @@
+<%= render "intro" %>
+<div class="card stack">
+  <p>Asks when tapped. The app asks at most once per launch, and each OS keeps its own quota.</p>
+  <%= link_to "Rate the app", "#", class: "btn primary", data: Bridgekit::Review.data %>
+</div>

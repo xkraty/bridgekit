@@ -1,0 +1,11 @@
+<%= render "intro" %>
+<% starts = 1.day.from_now.change(hour: 10) %>
+<div class="card stack">
+  <%= render Bridgekit::CalendarEvent.new(title: "bridgekit demo", starts_at: starts, ends_at: starts + 1.hour,
+        location: "Plaza Mayor, Madrid", notes: "Added from the bridgekit demo", ics: sample_ics_path, class: "btn primary") do %>
+    Add to my calendar
+  <% end %>
+  <%= render Bridgekit::CalendarEvent.new(title: "All-day demo", starts_at: Date.tomorrow, all_day: true, class: "btn") do %>
+    Add an all-day event (apps only)
+  <% end %>
+</div>

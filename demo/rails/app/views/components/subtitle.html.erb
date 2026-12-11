@@ -1,0 +1,3 @@
+<%= render "intro" %>
+<%= render Bridgekit::Subtitle.new(l(Date.current, format: :long)) %>
+<p class="card">The subtitle reads “<%= l(Date.current, format: :long) %>”. Browsers show nothing for it.</p>
