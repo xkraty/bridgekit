@@ -27,7 +27,7 @@ struct LogoTests {
     }
 
     private func settle() async throws {
-        try await Task.sleep(for: .milliseconds(100))
+        try await Task.sleep(nanoseconds: 100_000_000)
     }
 
     @Test func decodesTheConnectMessage() throws {

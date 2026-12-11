@@ -66,7 +66,7 @@ struct FabTests {
         component.didReceive(message: message("fab", "connect", #"{"title":"New","iosIcon":"plus"}"#))
 
         try #require(buttons.first).sendActions(for: .primaryActionTriggered)
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(bridge.replies.last?.event == "connect")
     }

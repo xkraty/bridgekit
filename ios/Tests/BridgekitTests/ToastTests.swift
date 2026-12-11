@@ -58,7 +58,7 @@ struct ToastTests {
         let toast = Toast.present(Toast.Request(message: "Saved", duration: 1), in: screen.view, animated: false)
         #expect(toast.superview === screen.view)
 
-        try await Task.sleep(for: .milliseconds(2500))
+        try await Task.sleep(nanoseconds: 2_500_000_000)
 
         #expect(toast.superview == nil)
     }

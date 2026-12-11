@@ -14,13 +14,14 @@ struct SegmentsTests {
         component = SegmentsComponent(destination: screen, delegate: bridge)
     }
 
+    @available(iOS 16.0, *) // performWithSender
     @Test func tappingASegmentRepliesWithItsIndex() async throws {
         component.didReceive(message: message("segments", "connect", #"{"items":[{"title":"Day","selected":true},{"title":"Week"}]}"#))
         let control = try #require(screen.navigationItem.titleView as? UISegmentedControl)
 
         control.selectedSegmentIndex = 1
         control.actionForSegment(at: 1)?.performWithSender(control, target: nil)
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(bridge.replies.last?.jsonData == #"{"index":1}"#)
     }

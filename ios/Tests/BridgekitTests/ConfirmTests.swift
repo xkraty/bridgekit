@@ -74,7 +74,7 @@ struct ConfirmTests {
         let component = ConfirmComponent(destination: screen, delegate: bridge)
 
         component.didReceive(message: message("confirm", "show", #"{"description":"no title"}"#))
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(bridge.replies.last?.jsonData == #"{"confirmed":false}"#)
     }
@@ -89,7 +89,7 @@ struct ConfirmTests {
         bridge.destination = nil
 
         component.didReceive(message: message("confirm", "show", #"{"title":"Are you sure?"}"#))
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(bridge.replies.last?.event == "show")
         #expect(bridge.replies.last?.jsonData == #"{"confirmed":false}"#)

@@ -71,12 +71,13 @@ struct NavButtonTests {
         #expect(screen.navigationItem.leftBarButtonItems?.isEmpty ?? true)
     }
 
+    @available(iOS 16.0, *) // performWithSender
     @Test func tappingAButtonRepliesWithItsIndex() async throws {
         component.didReceive(message: message("nav-button", "connect", Self.buttons))
         let new = try #require(screen.navigationItem.rightBarButtonItems?.first?.primaryAction)
 
         new.performWithSender(nil, target: nil)
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(bridge.replies.last?.event == "connect")
         #expect(bridge.replies.last?.jsonData == #"{"index":2}"#)
