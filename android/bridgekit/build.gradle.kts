@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.kotlin.compose)
     `maven-publish`
 }
 
@@ -21,10 +20,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    buildFeatures {
-        compose = true
     }
 
     testOptions {
@@ -57,8 +52,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     // "push" reads the FCM token when the app has Firebase; it isn't shipped.
     compileOnly(libs.firebase.messaging)
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.compose.material3)
 
     testImplementation(libs.junit)
 }

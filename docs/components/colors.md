@@ -1,7 +1,8 @@
 # Colours
 
-The native buttons of `nav-button`, `toolbar` and `fab` take a colour from
-the page, one button at a time, and the app sets one for all of them.
+The native buttons of `nav-button`, `toolbar`, `fab` and `share` take a
+colour from the page, one button at a time, and the app sets one for all of
+them. (`share` takes it as `data-bridge-color`, its upstream attribute.)
 
 ```erb
 <% bar.with_button title: "Delete", icon: "trash", click: "#delete", color: "#d33" %>

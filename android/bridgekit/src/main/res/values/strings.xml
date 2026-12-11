@@ -2,4 +2,6 @@
 <resources>
     <!-- Read by TalkBack on a title that opens a menu. %1$s is the title. -->
     <string name="bridgekit_title_menu_description">%1$s, menu</string>
+    <!-- The share button's label (TalkBack, and the overflow menu). -->
+    <string name="bridgekit_share">Share</string>
 </resources>

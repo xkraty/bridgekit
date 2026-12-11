@@ -27,6 +27,9 @@ class BridgekitEvent<T>(val name: String) {
         /** Push → app: the token as the page gets it, each time there is one. */
         @JvmField val PushToken = BridgekitEvent<String>("push.token")
 
+        /** Theme → app: the night mode "theme" set (AppCompatDelegate.MODE_NIGHT_*). */
+        @JvmField val ThemeChanged = BridgekitEvent<Int>("theme.changed")
+
         /** Lock → app: the lock was turned on (true, after the fingerprint) or off. */
         @JvmField val LockEnabled = BridgekitEvent<Boolean>("lock.enabled")
     }

@@ -19,21 +19,9 @@ let package = Package(
         .package(url: "https://github.com/hotwired/hotwire-native-ios", from: "1.3.1")
     ],
     targets: [
-        // Components copied from joemasilotti/bridge-components (MIT), kept as
-        // their own module in Swift 5 mode, as written upstream. Bridgekit
-        // lists them in Bridgekit.components and re-exports the module.
-        .target(
-            name: "Bridgework",
-            dependencies: [.product(name: "HotwireNative", package: "hotwire-native-ios")],
-            path: "ios/Sources/Bridgework",
-            swiftSettings: [.swiftLanguageMode(.v5)]
-        ),
         .target(
             name: "Bridgekit",
-            dependencies: [
-                "Bridgework",
-                .product(name: "HotwireNative", package: "hotwire-native-ios")
-            ],
+            dependencies: [.product(name: "HotwireNative", package: "hotwire-native-ios")],
             path: "ios/Sources/Bridgekit",
             resources: [.process("Resources")]
         ),
