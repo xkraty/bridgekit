@@ -144,4 +144,5 @@ enum Strings {
 
     static var ok: String { String(localized: "confirm.ok", defaultValue: "OK", bundle: bundle) }
     static var cancel: String { String(localized: "confirm.cancel", defaultValue: "Cancel", bundle: bundle) }
+    static var clear: String { String(localized: "date-picker.clear", defaultValue: "Clear", bundle: bundle) }
 }

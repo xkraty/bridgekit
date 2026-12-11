@@ -4,4 +4,12 @@
     <string name="bridgekit_title_menu_description">%1$s, menu</string>
     <!-- The share button's label (TalkBack, and the overflow menu). -->
     <string name="bridgekit_share">Share</string>
+    <!-- The verify prompt's title when the page gave no reason. -->
+    <string name="bridgekit_verify_reason">Confirm it\'s you</string>
+    <!-- The date picker's button that empties the field. -->
+    <string name="bridgekit_clear">Clear</string>
+    <!-- The title of the chooser of maps apps. -->
+    <string name="bridgekit_open_in_maps">Open in</string>
+    <!-- The search button's label (TalkBack), when the page's field has no placeholder. -->
+    <string name="bridgekit_search">Search</string>
 </resources>
