@@ -24,6 +24,7 @@ import PermissionsController from "bridgekit/controllers/permissions_controller"
 import PreviewController from "bridgekit/controllers/preview_controller"
 import PushController from "bridgekit/controllers/push_controller"
 import ReviewController from "bridgekit/controllers/review_controller"
+import SaveContactController from "bridgekit/controllers/save_contact_controller"
 import ScanController from "bridgekit/controllers/scan_controller"
 import SearchController from "bridgekit/controllers/search_controller"
 import SectionIndexController from "bridgekit/controllers/section_index_controller"
@@ -63,6 +64,7 @@ export const controllers = {
   "bridgekit--preview": PreviewController,
   "bridgekit--push": PushController,
   "bridgekit--review": ReviewController,
+  "bridgekit--save-contact": SaveContactController,
   "bridgekit--scan": ScanController,
   "bridgekit--search": SearchController,
   "bridgekit--section-index": SectionIndexController,

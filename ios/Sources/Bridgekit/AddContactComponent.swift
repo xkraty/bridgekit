@@ -61,7 +61,7 @@ public final class AddContactComponent: BridgeComponent {
 
 @MainActor
 enum NewContact {
-    struct Request: Decodable {
+    struct Request: Decodable, Sendable {
         var givenName: String?
         var familyName: String?
         var organization: String?
@@ -73,7 +73,7 @@ enum NewContact {
         var address: Address?
     }
 
-    struct Address: Decodable {
+    struct Address: Decodable, Sendable {
         var street: String?
         var city: String?
         var postalCode: String?
@@ -85,7 +85,7 @@ enum NewContact {
         let status: String
     }
 
-    static func contact(from request: Request) -> CNMutableContact {
+    nonisolated static func contact(from request: Request) -> CNMutableContact {
         let contact = CNMutableContact()
         contact.givenName = request.givenName ?? ""
         contact.familyName = request.familyName ?? ""

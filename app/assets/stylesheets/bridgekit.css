@@ -99,6 +99,7 @@
   :root:not([data-bridge-components~="location"]) [data-controller~="bridgekit--location"],
   :root:not([data-bridge-components~="location"]) [data-bridgekit-requires~="location"],
   :root:not([data-bridge-components~="add-contact"]) [data-bridgekit-requires~="add-contact"],
+  :root:not([data-bridge-components~="save-contact"]) [data-bridgekit-requires~="save-contact"],
   :root:not([data-bridge-components~="preview"]) [data-bridgekit-requires~="preview"],
   :root:not([data-bridge-components~="maps"]) [data-bridgekit-requires~="maps"],
   :root:not([data-bridge-components~="verify"]) [data-bridgekit-requires~="verify"],

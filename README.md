@@ -54,6 +54,7 @@ bridgekit/
 | `verify` | Face ID, Touch ID or the passcode before a click or submit goes ahead | `LAContext` | `BiometricPrompt` with the screen lock | [verify](docs/components/verify.md) |
 | `date-picker` | Date and time fields that open a native picker with a minute step | `UIDatePicker` in a sheet | Material date and time pickers | [date-picker](docs/components/date-picker.md) |
 | `add-contact` | Saves a person or business to the address book; a vCard in browsers | `CNContactViewController(forNewContact:)` | The contacts app's insert screen | [add-contact](docs/components/add-contact.md) |
+| `save-contact` | Saves a contact without a screen, once the person allowed it, unless the phone has the number | `CNSaveRequest` | `ContentResolver` | [save-contact](docs/components/save-contact.md) |
 | `document-scan` | Scans pages into a file input as a PDF or JPEGs | VisionKit `VNDocumentCameraViewController` | ML Kit's document scanner | [document-scan](docs/components/document-scan.md) |
 | `location` | The phone's position, once, into form fields | `CLLocationManager.requestLocation` | `LocationManagerCompat.getCurrentLocation` | [location](docs/components/location.md) |
 | `maps` | A place opens in Apple Maps, Google Maps or Waze, with directions | The installed apps, an action sheet to choose | A `geo:` intent through the chooser | [maps](docs/components/maps.md) |
