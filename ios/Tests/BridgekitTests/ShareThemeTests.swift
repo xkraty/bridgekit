@@ -12,13 +12,13 @@ struct ShareThemeTests {
         screen.navigationItem.rightBarButtonItems = [other]
         let component = ShareComponent(destination: screen, delegate: FakeBridge(destination: screen))
 
-        component.didReceive(message: message("share", "connect", #"{"url":"https://example.test/b/1","color":"#f00"}"#))
+        component.didReceive(message: message("share", "connect", ##"{"url":"https://example.test/b/1","color":"#f00"}"##))
         let items = try #require(screen.navigationItem.rightBarButtonItems)
         #expect(items.count == 2)
         #expect(items.first === other)
         #expect(items.last?.accessibilityLabel == "Share")
 
-        component.didReceive(message: message("share", "connect", #"{"url":"https://example.test/b/1","color":"#f00"}"#))
+        component.didReceive(message: message("share", "connect", ##"{"url":"https://example.test/b/1","color":"#f00"}"##))
         #expect(screen.navigationItem.rightBarButtonItems?.count == 2)
 
         component.didReceive(message: message("share", "disconnect"))

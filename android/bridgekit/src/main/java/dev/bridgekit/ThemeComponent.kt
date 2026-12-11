@@ -26,7 +26,10 @@ class ThemeComponent(
 ) : BridgeComponent<HotwireDestination>(name, bridgeDelegate) {
 
     override fun onReceive(message: Message) {
-        if (message.event != "connect") return Log.w(TAG, "Unknown theme event: ${message.event}")
+        if (message.event != "connect") {
+            Log.w(TAG, "Unknown theme event: ${message.event}")
+            return
+        }
         val mode = Theme.mode(ThemeRequest.decode(message.jsonData)?.theme)
         if (AppCompatDelegate.getDefaultNightMode() != mode) {
             AppCompatDelegate.setDefaultNightMode(mode)
