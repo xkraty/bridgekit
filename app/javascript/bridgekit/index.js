@@ -3,18 +3,24 @@
 //
 //   import { registerBridgekit } from "bridgekit"
 //   registerBridgekit(application)
+import AddContactController from "bridgekit/controllers/add_contact_controller"
+import AppUpdateController from "bridgekit/controllers/app_update_controller"
 import ClickController from "bridgekit/controllers/click_controller"
 import ContactPickerController from "bridgekit/controllers/contact_picker_controller"
 import ContactsController from "bridgekit/controllers/contacts_controller"
 import DatePickerController from "bridgekit/controllers/date_picker_controller"
+import DocumentScanController from "bridgekit/controllers/document_scan_controller"
 import FabController from "bridgekit/controllers/fab_controller"
 import HapticController from "bridgekit/controllers/haptic_controller"
 import KeyboardController from "bridgekit/controllers/keyboard_controller"
+import LocationController from "bridgekit/controllers/location_controller"
 import LockController from "bridgekit/controllers/lock_controller"
 import LogoController from "bridgekit/controllers/logo_controller"
+import MapsController from "bridgekit/controllers/maps_controller"
 import MenuController from "bridgekit/controllers/menu_controller"
 import NavButtonController from "bridgekit/controllers/nav_button_controller"
 import PermissionsController from "bridgekit/controllers/permissions_controller"
+import PreviewController from "bridgekit/controllers/preview_controller"
 import PushController from "bridgekit/controllers/push_controller"
 import ReviewController from "bridgekit/controllers/review_controller"
 import ScanController from "bridgekit/controllers/scan_controller"
@@ -22,6 +28,7 @@ import SearchController from "bridgekit/controllers/search_controller"
 import SectionIndexController from "bridgekit/controllers/section_index_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
 import ShareController from "bridgekit/controllers/share_controller"
+import ShortcutsController from "bridgekit/controllers/shortcuts_controller"
 import SignInController from "bridgekit/controllers/sign_in_controller"
 import TabActionController from "bridgekit/controllers/tab_action_controller"
 import ThemeController from "bridgekit/controllers/theme_controller"
@@ -32,18 +39,24 @@ import VerifyController from "bridgekit/controllers/verify_controller"
 import { installConfirm } from "bridgekit/confirm"
 
 export const controllers = {
+  "bridgekit--add-contact": AddContactController,
+  "bridgekit--app-update": AppUpdateController,
   "bridgekit--click": ClickController,
   "bridgekit--contact-picker": ContactPickerController,
   "bridgekit--contacts": ContactsController,
   "bridgekit--date-picker": DatePickerController,
+  "bridgekit--document-scan": DocumentScanController,
   "bridgekit--fab": FabController,
   "bridgekit--haptic": HapticController,
   "bridgekit--keyboard": KeyboardController,
+  "bridgekit--location": LocationController,
   "bridgekit--lock": LockController,
   "bridgekit--logo": LogoController,
+  "bridgekit--maps": MapsController,
   "bridgekit--menu": MenuController,
   "bridgekit--nav-button": NavButtonController,
   "bridgekit--permissions": PermissionsController,
+  "bridgekit--preview": PreviewController,
   "bridgekit--push": PushController,
   "bridgekit--review": ReviewController,
   "bridgekit--scan": ScanController,
@@ -51,6 +64,7 @@ export const controllers = {
   "bridgekit--section-index": SectionIndexController,
   "bridgekit--segments": SegmentsController,
   "bridgekit--share": ShareController,
+  "bridgekit--shortcuts": ShortcutsController,
   "bridgekit--sign-in": SignInController,
   "bridgekit--tab-action": TabActionController,
   "bridgekit--theme": ThemeController,

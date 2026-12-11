@@ -179,7 +179,7 @@ enum SignIn {
     /// Google's OAuth for iOS apps: an authorization code with PKCE from the
     /// system's browser sheet, exchanged for tokens here.
     @MainActor
-    final class Google: NSObject, @preconcurrency ASWebAuthenticationPresentationContextProviding {
+    final class Google: NSObject, ASWebAuthenticationPresentationContextProviding {
         let clientID: String
         let redirectScheme: String
         private let window: UIWindow
