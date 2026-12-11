@@ -89,7 +89,7 @@ struct MenuTests {
         webView.scrollView.addSubview(anchor)
 
         anchor.removeUnlessShown(after: 0.05)
-        try await Task.sleep(for: .milliseconds(200))
+        try await eventually { anchor.superview == nil }
 
         #expect(anchor.superview == nil)
     }
@@ -100,11 +100,12 @@ struct MenuTests {
         var fellBack = false
 
         anchor.removeUnlessShown(after: 0.05) { fellBack = true }
-        try await Task.sleep(for: .milliseconds(200))
+        try await eventually { fellBack }
 
         #expect(fellBack)
     }
 
+    @available(iOS 16.0, *) // performWithSender
     @Test func choosingAnItemRepliesToThatShowWithItsIndex() async throws {
         guard #available(iOS 17.4, *) else { return }
         let show = message("menu", "show", Self.show)
@@ -112,7 +113,7 @@ struct MenuTests {
         let move = try #require(anchors.first?.menu?.children[0] as? UIAction)
 
         move.performWithSender(nil, target: nil)
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(bridge.replies.last?.id == show.id)
         #expect(bridge.replies.last?.jsonData == #"{"index":0}"#)

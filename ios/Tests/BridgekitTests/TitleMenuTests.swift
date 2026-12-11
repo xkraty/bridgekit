@@ -77,6 +77,7 @@ struct TitleMenuTests {
         #expect(actions[0].image == nil)
     }
 
+    @available(iOS 16.0, *) // performWithSender
     @Test func choosingAnItemRepliesWithItsIndex() async throws {
         component.didReceive(message: message("title-menu", "connect", people))
         let button = try #require(screen.navigationItem.titleView as? UIButton)
@@ -84,7 +85,7 @@ struct TitleMenuTests {
 
         rita.performWithSender(nil, target: nil)
         await Task.yield()
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(bridge.replies.last?.event == "connect")
         #expect(bridge.replies.last?.jsonData == #"{"index":1}"#)

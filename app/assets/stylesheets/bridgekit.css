@@ -33,7 +33,9 @@
   [data-bridge-components~="toolbar"] [data-bridgekit-replaced-by~="toolbar"],
   [data-bridge-components~="menu"] [data-bridgekit-replaced-by~="menu"],
   [data-bridge-components~="search"] [data-bridgekit-replaced-by~="search"],
-  [data-bridge-components~="logo"] [data-bridgekit-replaced-by~="logo"] {
+  [data-bridge-components~="logo"] [data-bridgekit-replaced-by~="logo"],
+  [data-bridge-components~="share"] [data-bridgekit-replaced-by~="share"],
+  [data-bridge-components~="subtitle"] [data-bridgekit-replaced-by~="subtitle"] {
     display: none !important;
   }
 
@@ -61,10 +63,14 @@
      component, or a "Rate the app" link outside the shells. Bridgekit::Lock
      renders data-bridgekit-requires="lock" on its own element, and
      Bridgekit::Push and Bridgekit::Permissions "push" and "permissions".
-     Scan, document-scan, location and sign-in have no web version either. */
+     Scan, document-scan, location and sign-in have no web version either.
+     Every native component has a line here; test/stylesheet_test.rb checks it. */
   :root:not([data-bridge-components~="contact-picker"]) [data-controller~="bridgekit--contact-picker"],
   :root:not([data-bridge-components~="contact-picker"]) [data-bridgekit-requires~="contact-picker"],
   :root:not([data-bridge-components~="contacts"]) [data-controller~="bridgekit--contacts"],
+  :root:not([data-bridge-components~="calendar-event"]) [data-bridgekit-requires~="calendar-event"],
+  :root:not([data-bridge-components~="subtitle"]) [data-bridgekit-requires~="subtitle"],
+  :root:not([data-bridge-components~="tab-badge"]) [data-bridgekit-requires~="tab-badge"],
   :root:not([data-bridge-components~="contacts"]) [data-bridgekit-requires~="contacts"],
   :root:not([data-bridge-components~="toast"]) [data-bridgekit-requires~="toast"],
   :root:not([data-bridge-components~="haptic"]) [data-bridgekit-requires~="haptic"],
@@ -80,6 +86,11 @@
   :root:not([data-bridge-components~="lock"]) [data-bridgekit-requires~="lock"],
   :root:not([data-bridge-components~="push"]) [data-bridgekit-requires~="push"],
   :root:not([data-bridge-components~="permissions"]) [data-bridgekit-requires~="permissions"],
+  :root:not([data-bridge-components~="share"]) [data-bridgekit-requires~="share"],
+  :root:not([data-bridge-components~="theme"]) [data-bridgekit-requires~="theme"],
+  :root:not([data-bridge-components~="title-menu"]) [data-bridgekit-requires~="title-menu"],
+  :root:not([data-bridge-components~="segments"]) [data-bridgekit-requires~="segments"],
+  :root:not([data-bridge-components~="confirm"]) [data-bridgekit-requires~="confirm"],
   :root:not([data-bridge-components~="scan"]) [data-controller~="bridgekit--scan"],
   :root:not([data-bridge-components~="scan"]) [data-bridgekit-requires~="scan"],
   :root:not([data-bridge-components~="sign-in"]) [data-bridgekit-requires~="sign-in"],

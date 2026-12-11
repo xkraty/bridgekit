@@ -41,7 +41,7 @@ struct LockTests {
 
     /// Lets the prompt's Task finish.
     func settle() async throws {
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
     }
 
     // MARK: When a return locks

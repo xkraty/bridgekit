@@ -1,7 +1,8 @@
 // The web half of the "permissions" bridge component: what the person
 // allowed the app (notifications, contacts, camera, location), for a
 // settings screen, and the way to the app's page in Settings. Native halves:
-// ios/Sources/Bridgekit/PermissionsComponent.swift (Android not yet).
+// ios/Sources/Bridgekit/PermissionsComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/PermissionsComponent.kt.
 // Rendered by Bridgekit::Permissions; contract in docs/components/permissions.md.
 //
 // Web → native:

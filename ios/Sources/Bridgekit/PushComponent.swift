@@ -10,6 +10,8 @@
 //  Web → native, each answered with a reply:
 //    "register"  {}  asks for permission if never asked, then registers
 //    "status"    {}  never prompts; registers only if already allowed
+//  and, without a reply:
+//    "badge"     { count }  the app icon's badge; 0 clears it
 //  Native → web, the reply:
 //    { authorization: "granted" | "denied" | "undetermined", platform: "apple", device, token? }
 //
@@ -49,6 +51,9 @@ public final class PushComponent: BridgeComponent {
                 let reply = await Push.shared.register(asking: asking)
                 _ = try? await self.reply(with: message.replacing(data: reply))
             }
+        case "badge":
+            guard let request: Push.Badge = message.data() else { return }
+            Push.setBadge(request.count)
         default:
             logger.warning("Unknown push event: \(message.event)")
         }
@@ -194,7 +199,47 @@ final class Push {
     }
 
     /// The token as the push services want it: two hex digits a byte.
+    struct Badge: Decodable, Equatable {
+        let count: Int
+    }
+
+    static var badgeSetter: @MainActor (Int) -> Void = { count in
+        if #available(iOS 16.0, *) {
+            UNUserNotificationCenter.current().setBadgeCount(count) { error in
+                if let error { logger.error("push: setting the badge failed: \(error.localizedDescription)") }
+            }
+        } else {
+            UIApplication.shared.applicationIconBadgeNumber = count
+        }
+    }
+
+    static func setBadge(_ count: Int) {
+        badgeSetter(max(count, 0))
+    }
+
+    /// The URL a notification carries under `key` in its payload (beside
+    /// `aps`), absolute or relative to `base`. Nil when it has none.
+    nonisolated static func url(in userInfo: [AnyHashable: Any], key: String = "url", base: URL? = nil) -> URL? {
+        guard let string = (userInfo[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !string.isEmpty else { return nil }
+        return URL(string: string, relativeTo: base)?.absoluteURL
+    }
+
     static func hex(_ data: Data) -> String {
         data.map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+public extension Bridgekit {
+    /// Call from `userNotificationCenter(_:didReceive:withCompletionHandler:)`
+    /// when the person taps a notification: posts the payload's URL (under
+    /// `key`, "url" by default) as `.notificationURL`, for the scene to route.
+    /// Relative URLs are resolved against `base`, the app's root URL. Returns
+    /// whether the notification carried one.
+    @discardableResult
+    static func notificationOpened(_ response: UNNotificationResponse, key: String = "url", base: URL? = nil) -> Bool {
+        guard let url = Push.url(in: response.notification.request.content.userInfo, key: key, base: base) else { return false }
+        post(.notificationURL, url, once: true)
+        return true
     }
 }

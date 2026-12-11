@@ -45,7 +45,7 @@ bridgekit/
 | `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A web strip, with a selection haptic per letter | A web strip, with a selection haptic per letter | [section-index](docs/components/section-index.md) |
 | `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon (or text) buttons and a FAB | [toolbar](docs/components/toolbar.md) |
 | `search` | A search bar in the navigation bar that drives the page's search form as you type | `UISearchController` in the navigation item | A `SearchView` toolbar action | [search](docs/components/search.md) |
-| `push` | Asks for push permission and POSTs the device token to the server with the page's session | `UNUserNotificationCenter`, APNs token from the app delegate | `POST_NOTIFICATIONS`, the app's FCM token | [push](docs/components/push.md) |
+| `push` | Asks for push permission and POSTs the device token to the server with the page's session; the app icon's badge; opening a tapped notification's URL | `UNUserNotificationCenter`, APNs token from the app delegate | `POST_NOTIFICATIONS`, the app's FCM token | [push](docs/components/push.md) |
 | `permissions` | What the person allowed (notifications, contacts, camera, location) for CSS, and a button to the app's Settings | `UNUserNotificationCenter`, `CNContactStore`, `AVCaptureDevice`, `CLLocationManager` | `checkSelfPermission`, app settings | [permissions](docs/components/permissions.md) |
 | `share` | A share button for the page (or a URL) in the navigation bar, or the share sheet from the page's button | `UIActivityViewController` | `ACTION_SEND` chooser | [share](docs/components/share.md) |
 | `theme` | Forces light or dark mode from the page | `overrideUserInterfaceStyle` on the windows | `AppCompatDelegate.setDefaultNightMode` | [theme](docs/components/theme.md) |
@@ -60,6 +60,9 @@ bridgekit/
 | `preview` | A file link opens in the system viewer, with share, using the page's session | `WKWebView.startDownload` + Quick Look | Download with the WebView's cookies, `ACTION_VIEW` via a `FileProvider` | [preview](docs/components/preview.md) |
 | `shortcuts` | The app icon's quick actions, set by the page | `UIApplicationShortcutItem`s | `ShortcutManagerCompat` dynamic shortcuts | [shortcuts](docs/components/shortcuts.md) |
 | `app-update` | The app's version for the page, an update banner below a minimum, the store | Bundle version, App Store link | Play's in-app update | [app-update](docs/components/app-update.md) |
+| `calendar-event` | A button that adds an event to the phone's calendar, prefilled; the person checks it and taps Add | `EKEventEditViewController` (no permission on iOS 17+) | `ACTION_INSERT` on `CalendarContract.Events` | [calendar-event](docs/components/calendar-event.md) |
+| `subtitle` | A line under the screen's title: the day, a count | `UINavigationItem.subtitle` (iOS 26+) | `Toolbar.subtitle` | [subtitle](docs/components/subtitle.md) |
+| `tab-badge` | A badge on one of the app's tabs, from any page | `UITab` / tab bar item `badgeValue` | Material badge on the bottom navigation | [tab-badge](docs/components/tab-badge.md) |
 
 `share` and `theme` are based on Joe Masilotti's
 [bridge-components](https://github.com/joemasilotti/bridge-components)
@@ -358,16 +361,39 @@ Data for the app's own elements, which keep working in browsers.
 <%= render Bridgekit::AppUpdate.new(minimum: "1.4.0", app_store_id: "6450000000") { … } %>
 ```
 
+### calendar-event
+
+```erb
+<%= render Bridgekit::CalendarEvent.new(title: "Haircut with Rita", starts_at: @booking.starts_at,
+      ends_at: @booking.ends_at, location: @business.address, ics: booking_path(@booking, format: :ics)) do %>
+  Add to my calendar
+<% end %>
+```
+
+Opens the system's event editor, prefilled; the person taps Add. No
+calendar permission on iOS 17+ or Android. With `ics:` the element is a
+link to the `.ics` file, which browsers download.
+
+### subtitle and tab-badge
+
+```erb
+<%= render Bridgekit::Subtitle.new(l(@date, format: :long)) %>
+<%= render Bridgekit::TabBadge.new(tab: 1, value: Current.user.pending_bookings.count) %>
+```
+
+A line under the native title (iOS 26+ and Android), and a badge on the
+app's second tab (`0`/`nil` clears it).
+
 ## Install
 
-The examples use the tag `0.10.0`. Tags carry no `v`, so the JitPack version,
+The examples use the tag `0.11.0`. Tags carry no `v`, so the JitPack version,
 the SPM version and the gem's `VERSION` are the same string.
 
 ### Rails
 
 ```ruby
 # Gemfile
-gem "bridgekit", github: "xkraty/bridgekit", tag: "0.10.0"
+gem "bridgekit", github: "xkraty/bridgekit", tag: "0.11.0"
 ```
 
 The engine adds its pins to the app's importmap and its files to the asset
@@ -404,7 +430,7 @@ controller and helper), and adds the new ones on upgrade.
 ### iOS
 
 In Xcode: File › Add Package Dependencies…, `https://github.com/xkraty/bridgekit`,
-from `0.10.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
+from `0.11.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
 1.3.1. Then register bridgekit's components with the app's own:
 
 ```swift
@@ -448,7 +474,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.xkraty:bridgekit:0.10.0")
+    implementation("com.github.xkraty:bridgekit:0.11.0")
 }
 ```
 
