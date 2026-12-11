@@ -1,0 +1,9 @@
+<%= render "intro" %>
+<%= render Bridgekit::SaveContact.new(class: "card stack",
+      data: { controller: "log", log_events_value: "bridgekit--save-contact:access bridgekit--save-contact:result" },
+      contact: ({ given_name: "Rita", family_name: "Demo", phone: "+34 600 12 34 99" } if params[:save])) do %>
+  <%= button_tag "Ask for permission", type: :button, data: Bridgekit::SaveContact.ask_data %>
+  <%= link_to "Save Rita Demo", component_path(@component, save: 1), class: "btn primary" %>
+  <ul class="log" data-log-target="output" hidden></ul>
+<% end %>
+<p class="muted">In a browser the buttons are hidden: only the apps can save to the address book.</p>

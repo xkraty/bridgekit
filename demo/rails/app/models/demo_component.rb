@@ -106,6 +106,11 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
     { slug: "add-contact", name: "Add contact", group: "Contacts",
       summary: "Saves a person to the address book; a vCard in browsers.",
       checks: [ "The system's new-contact card, filled in.", "In a browser the link downloads a .vcf." ] },
+    { slug: "save-contact", name: "Save contact", group: "Contacts",
+      summary: "Saves a contact without a screen, unless the phone has its number.",
+      checks: [ "Asking shows the permission prompt once.", "Saving answers “saved”, and the contact is in the address book.",
+                "Saving again answers “exists”.", "iOS limited access: the system's new-contact card opens." ],
+      setup: "iOS: NSContactsUsageDescription (set in the demo). Android: READ_CONTACTS and WRITE_CONTACTS (declared in the demo)." },
 
     # Device
     { slug: "scan", name: "Scan", group: "Device",
