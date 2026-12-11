@@ -129,7 +129,7 @@ enum Preview {
         }
 
         func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
-                      suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+                      suggestedFilename: String, completionHandler: @escaping @MainActor @Sendable (URL?) -> Void) {
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 logger.warning("preview: the server answered \(http.statusCode)")
                 completionHandler(nil)
@@ -157,7 +157,7 @@ enum Preview {
     }
 
     /// Quick Look's data source for one file, which it deletes once closed.
-    final class Shown: NSObject, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
+    final class Shown: NSObject, @preconcurrency QLPreviewControllerDataSource, @preconcurrency QLPreviewControllerDelegate {
         let file: URL
         private let onClose: () -> Void
 

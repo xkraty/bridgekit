@@ -117,7 +117,7 @@ enum NewContact {
 
     /// The card's delegate: a contact back means saved, none cancelled.
     @MainActor
-    final class Session: NSObject, CNContactViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
+    final class Session: NSObject, @preconcurrency CNContactViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
         private var onFinish: ((Bool) -> Void)?
 
         init(onFinish: @escaping (Bool) -> Void) {

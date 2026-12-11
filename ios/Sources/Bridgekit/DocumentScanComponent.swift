@@ -145,7 +145,7 @@ enum DocumentScan {
 
     /// The camera's delegate: the pages, or nil when cancelled or failed.
     @MainActor
-    final class Session: NSObject, VNDocumentCameraViewControllerDelegate {
+    final class Session: NSObject, @preconcurrency VNDocumentCameraViewControllerDelegate {
         private var onFinish: (([UIImage]?) -> Void)?
 
         init(onFinish: @escaping ([UIImage]?) -> Void) {
