@@ -16,15 +16,18 @@ import NavButtonController from "bridgekit/controllers/nav_button_controller"
 import PermissionsController from "bridgekit/controllers/permissions_controller"
 import PushController from "bridgekit/controllers/push_controller"
 import ReviewController from "bridgekit/controllers/review_controller"
+import ScanController from "bridgekit/controllers/scan_controller"
 import SearchController from "bridgekit/controllers/search_controller"
 import SectionIndexController from "bridgekit/controllers/section_index_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
 import ShareController from "bridgekit/controllers/share_controller"
+import SignInController from "bridgekit/controllers/sign_in_controller"
 import TabActionController from "bridgekit/controllers/tab_action_controller"
 import ThemeController from "bridgekit/controllers/theme_controller"
 import TitleMenuController from "bridgekit/controllers/title_menu_controller"
 import ToastController from "bridgekit/controllers/toast_controller"
 import ToolbarController from "bridgekit/controllers/toolbar_controller"
+import VerifyController from "bridgekit/controllers/verify_controller"
 import { installConfirm } from "bridgekit/confirm"
 
 export const controllers = {
@@ -41,15 +44,18 @@ export const controllers = {
   "bridgekit--permissions": PermissionsController,
   "bridgekit--push": PushController,
   "bridgekit--review": ReviewController,
+  "bridgekit--scan": ScanController,
   "bridgekit--search": SearchController,
   "bridgekit--section-index": SectionIndexController,
   "bridgekit--segments": SegmentsController,
   "bridgekit--share": ShareController,
+  "bridgekit--sign-in": SignInController,
   "bridgekit--tab-action": TabActionController,
   "bridgekit--theme": ThemeController,
   "bridgekit--title-menu": TitleMenuController,
   "bridgekit--toast": ToastController,
-  "bridgekit--toolbar": ToolbarController
+  "bridgekit--toolbar": ToolbarController,
+  "bridgekit--verify": VerifyController
 }
 
 // `confirm: false` leaves Turbo's confirm hook alone. `turbo:` is for an app

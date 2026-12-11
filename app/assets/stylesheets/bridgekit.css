@@ -78,7 +78,10 @@
   :root:not([data-bridge-components~="logo"]) [data-bridgekit-requires~="logo"],
   :root:not([data-bridge-components~="lock"]) [data-bridgekit-requires~="lock"],
   :root:not([data-bridge-components~="push"]) [data-bridgekit-requires~="push"],
-  :root:not([data-bridge-components~="permissions"]) [data-bridgekit-requires~="permissions"] {
+  :root:not([data-bridge-components~="permissions"]) [data-bridgekit-requires~="permissions"],
+  :root:not([data-bridge-components~="scan"]) [data-controller~="bridgekit--scan"],
+  :root:not([data-bridge-components~="scan"]) [data-bridgekit-requires~="scan"],
+  :root:not([data-bridge-components~="sign-in"]) [data-bridgekit-requires~="sign-in"] {
     display: none !important;
   }
 }
