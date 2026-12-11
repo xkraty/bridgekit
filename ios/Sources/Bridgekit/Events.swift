@@ -48,6 +48,12 @@ public extension BridgekitEvent where Value == String {
     static var pushToken: BridgekitEvent<String> { .init("push.token") }
 }
 
+public extension BridgekitEvent where Value == URL {
+    /// Push → app: a tapped notification's URL (Bridgekit.notificationOpened),
+    /// for the scene to route: `navigator.route(url)`.
+    static var notificationURL: BridgekitEvent<URL> { .init("push.notificationURL") }
+}
+
 public extension BridgekitEvent where Value == UIUserInterfaceStyle {
     /// Bridgekit → app: "theme" forced light or dark (or back to the system's).
     static var themeChanged: BridgekitEvent<UIUserInterfaceStyle> { .init("theme.changed") }
@@ -78,14 +84,27 @@ public final class BridgekitObservation {
 public final class BridgekitEvents {
     private var observers: [String: [UUID: (Any) -> Void]] = [:]
     private var last: [String: Any] = [:]
+    private var pending: Set<String> = []
 
     init() {}
 
     /// Hands `value` to every observer of `event`, and keeps it as the
     /// event's last value.
-    public func post<Value>(_ event: BridgekitEvent<Value>, _ value: Value) {
-        last[event.name] = value
-        observers[event.name]?.values.forEach { $0(value) }
+    /// `once`: the value is for one delivery, not kept as the last: with an
+    /// observer it goes to it and is forgotten; without one it waits for the
+    /// first `observe(_:replay: true)`, which takes it. A tapped
+    /// notification's URL is posted this way, so a recreated scene doesn't
+    /// open it again.
+    public func post<Value>(_ event: BridgekitEvent<Value>, _ value: Value, once: Bool = false) {
+        let handlers = observers[event.name].map { Array($0.values) } ?? []
+        if once && !handlers.isEmpty {
+            last[event.name] = nil
+            pending.remove(event.name)
+        } else {
+            last[event.name] = value
+            if once { pending.insert(event.name) } else { pending.remove(event.name) }
+        }
+        handlers.forEach { $0(value) }
     }
 
     /// Runs `handler` with each value posted to `event` from now on; with
@@ -97,7 +116,10 @@ public final class BridgekitEvents {
         observers[event.name, default: [:]][id] = { value in
             if let value = value as? Value { handler(value) }
         }
-        if replay, let value = last[event.name] as? Value { handler(value) }
+        if replay, let value = last[event.name] as? Value {
+            if pending.remove(event.name) != nil { last[event.name] = nil }
+            handler(value)
+        }
         return BridgekitObservation { [weak self] in
             self?.observers[event.name]?[id] = nil
         }
@@ -113,8 +135,8 @@ public extension Bridgekit {
     static let events = BridgekitEvents()
 
     /// `Bridgekit.events.post`.
-    static func post<Value>(_ event: BridgekitEvent<Value>, _ value: Value) {
-        events.post(event, value)
+    static func post<Value>(_ event: BridgekitEvent<Value>, _ value: Value, once: Bool = false) {
+        events.post(event, value, once: once)
     }
 
     /// `Bridgekit.events.observe`.

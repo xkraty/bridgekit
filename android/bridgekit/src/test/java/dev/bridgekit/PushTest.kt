@@ -1,6 +1,7 @@
 package dev.bridgekit
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PushTest {
@@ -32,5 +33,11 @@ class PushTest {
                      Push.Reply("denied", device = "Pixel").toJson())
         assertEquals("""{"authorization":"granted","platform":"google","device":"Pixel","token":"f1"}""",
                      Push.Reply("granted", device = "Pixel", token = "f1").toJson())
+    }
+
+    @Test
+    fun decodesABadge() {
+        assertEquals(PushBadge(3), PushBadge.decode("""{"count":3}"""))
+        assertNull(PushBadge.decode("{}"))
     }
 }

@@ -32,6 +32,28 @@ class EventsTest {
     }
 
     @Test
+    fun aOnceValueWaitsForOneReplayThenIsGone() {
+        events.post(BridgekitEvent.NotificationUrl, "https://example.test/b/1", once = true)
+        val heard = mutableListOf<String>()
+
+        events.observe(BridgekitEvent.NotificationUrl, replay = true) { heard += it }
+        events.observe(BridgekitEvent.NotificationUrl, replay = true) { heard += "again: $it" }
+
+        assertEquals(listOf("https://example.test/b/1"), heard)
+        assertNull(events.last(BridgekitEvent.NotificationUrl))
+    }
+
+    @Test
+    fun aOnceValueWithAnObserverIsNotKept() {
+        val heard = mutableListOf<String>()
+        events.observe(BridgekitEvent.NotificationUrl) { heard += it }
+        events.post(BridgekitEvent.NotificationUrl, "https://example.test/b/2", once = true)
+
+        assertEquals(listOf("https://example.test/b/2"), heard)
+        assertNull(events.last(BridgekitEvent.NotificationUrl))
+    }
+
+    @Test
     fun eventsAreTheirNames() {
         assertEquals(BridgekitEvent<String>("push.token"), BridgekitEvent.PushToken)
         assertNull(events.last(BridgekitEvent<Int>("app.unknown")))

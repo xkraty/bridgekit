@@ -29,21 +29,22 @@ on the main actor.
 | `.pushToken` | `String` | push → app | The token as the page gets it (hex), each time APNs gives one. |
 | `.lockEnabled` | `Bool` | lock → app | The lock was turned on (`true`, after Face ID) or off. |
 | `.themeChanged` | `UIUserInterfaceStyle` | theme → app | The page forced light or dark mode, or went back to the system's (`.unspecified`). |
+| `.notificationURL` | `URL` | push → app | A tapped notification's URL, from `Bridgekit.notificationOpened(response)` (see [push](components/push.md#opening-a-notification)). |
 
 The app can name events of its own, for its own components:
 
 ```swift
-extension BridgekitEvent where Value == URL {
-    static var notificationTapped: BridgekitEvent<URL> { .init("app.notificationTapped") }
+extension BridgekitEvent where Value == String {
+    static var orderPlaced: BridgekitEvent<String> { .init("app.orderPlaced") }
 }
 
-Bridgekit.post(.notificationTapped, url)                 // AppDelegate
-Bridgekit.observe(.notificationTapped, replay: true) { url in navigator.route(url) }   // SceneDelegate
+Bridgekit.post(.orderPlaced, orderID)
+Bridgekit.observe(.orderPlaced) { id in analytics.track("order", id) }
 ```
 
-`replay: true` is what makes a cold launch work there: the tap arrives
-before the scene exists, and the scene still gets it when it starts
-listening.
+`replay: true` makes a cold launch work: an event posted before the
+observer exists (a notification tap arrives before the scene) still
+reaches it when it starts listening.
 
 Android has the same channel, on the main thread whichever thread posts:
 
@@ -61,5 +62,6 @@ watching.cancel()
 | `BridgekitEvent.PushToken` | `String` | push → app |
 | `BridgekitEvent.LockEnabled` | `Boolean` | lock → app |
 | `BridgekitEvent.ThemeChanged` | `Int` | theme → app: the `AppCompatDelegate` night mode |
+| `BridgekitEvent.NotificationUrl` | `String` | push → app: a tapped notification's URL, from `Bridgekit.notificationOpened(intent)` |
 
-An app event of its own is `val NotificationTapped = BridgekitEvent<String>("app.notificationTapped")`.
+An app event of its own is `val OrderPlaced = BridgekitEvent<String>("app.orderPlaced")`.

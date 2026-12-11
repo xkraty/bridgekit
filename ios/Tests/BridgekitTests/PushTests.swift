@@ -162,4 +162,47 @@ struct PushEventsTests {
 
         #expect(push.token == "0f")
     }
+
+    @Test func aNotificationsUrlIsReadFromItsPayload() {
+        let base = URL(string: "https://example.test/")
+        #expect(Push.url(in: ["url": "https://example.test/bookings/1", "aps": [:]]) == URL(string: "https://example.test/bookings/1"))
+        #expect(Push.url(in: ["url": "/bookings/1"], base: base) == URL(string: "https://example.test/bookings/1"))
+        #expect(Push.url(in: ["path": "/bookings/1"], key: "path", base: base) == URL(string: "https://example.test/bookings/1"))
+        #expect(Push.url(in: ["url": " "]) == nil)
+        #expect(Push.url(in: ["aps": [:]]) == nil)
+    }
+
+    @Test func badgeSetsTheCountNeverBelowZero() {
+        var counts: [Int] = []
+        let original = Push.badgeSetter
+        Push.badgeSetter = { counts.append($0) }
+        defer { Push.badgeSetter = original }
+
+        let screen = FakeScreen()
+        let bridge = FakeBridge(destination: screen)
+        let component = PushComponent(destination: screen, delegate: bridge)
+        defer { withExtendedLifetime(bridge) {} }
+        component.didReceive(message: message("push", "badge", #"{"count":3}"#))
+        component.didReceive(message: message("push", "badge", #"{"count":-2}"#))
+        component.didReceive(message: message("push", "badge", #"{}"#))
+        #expect(counts == [3, 0])
+    }
+
+    @Test func aOnceValueWaitsForOneReplayThenIsGone() {
+        let events = BridgekitEvents()
+        let url = URL(string: "https://example.test/b/1")!
+        events.post(.notificationURL, url, once: true)
+        var heard: [URL] = []
+
+        let first = events.observe(.notificationURL, replay: true) { heard.append($0) }
+        let second = events.observe(.notificationURL, replay: true) { heard.append($0) }
+        defer { first.cancel(); second.cancel() }
+
+        #expect(heard == [url])
+        #expect(events.last(.notificationURL) == nil)
+
+        events.post(.notificationURL, url, once: true)
+        #expect(heard == [url, url, url])
+        #expect(events.last(.notificationURL) == nil)
+    }
 }
