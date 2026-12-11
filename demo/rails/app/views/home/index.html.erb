@@ -1,0 +1,30 @@
+<% content_for :title, "bridgekit" %>
+
+<h1>bridgekit demo</h1>
+<p class="env">
+  <% if native_platform %>
+    <span>In the <%= native_platform %> app, bridgekit <%= Bridgekit::VERSION %>, <%= native_components.size %> bridge components registered.</span>
+  <% else %>
+    <span>In a browser: every page shows its web fallback. Open the iOS or Android demo app to see the native side.</span>
+  <% end %>
+</p>
+
+<% @groups.each do |group, components| %>
+  <h2><%= group %></h2>
+  <ul class="list">
+    <% components.each do |component| %>
+      <li>
+        <%= link_to component_path(component) do %>
+          <span><%= component.name %><small><%= component.summary %></small></span>
+          <% if !component.available? %>
+            <span class="badge coming">0.11.0</span>
+          <% elsif native_platform && !native_components.include?(component.slug) %>
+            <span class="badge missing">not in app</span>
+          <% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<p class="muted">Run instructions: demo/README.md in the bridgekit repository.</p>

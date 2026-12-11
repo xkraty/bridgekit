@@ -1,0 +1,18 @@
+<%= render "intro" %>
+<%= render Bridgekit::Permissions.new(class: "card stack permissions",
+      data: { controller: "log", log_events_value: "bridgekit--permissions:status" }) do %>
+  <dl class="kv">
+    <% %w[notifications contacts camera location].each do |name| %>
+      <dt><%= name %></dt><dd data-permission="<%= name %>"></dd>
+    <% end %>
+  </dl>
+  <%= button_tag "Open Settings", type: :button, class: "primary", data: Bridgekit::Permissions.settings_data %>
+  <ul class="log" data-log-target="output" hidden></ul>
+<% end %>
+<style>
+  <% %w[notifications contacts camera location].each do |name| %>
+    <% %w[granted limited denied undetermined restricted provisional].each do |status| %>
+      .permissions[data-bridgekit--permissions-<%= name %>-value="<%= status %>"] [data-permission="<%= name %>"]::after { content: "<%= status %>"; }
+    <% end %>
+  <% end %>
+</style>

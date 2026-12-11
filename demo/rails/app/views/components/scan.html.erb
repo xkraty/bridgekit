@@ -1,0 +1,21 @@
+<%= render "intro" %>
+<% require "rqrcode" %>
+<% visit_url = next_component_url("scan", from: "QR code") %>
+
+<%= form_with url: echo_path, scope: :check_in, class: "card" do |form| %>
+  <%= form.label :code, "Ticket code" %>
+  <%= form.text_field :code %>
+  <p class="row">
+    <%= render Bridgekit::Scan.new(label: "Scan ticket", field: "#check_in_code", submit: true, class: "btn primary") %>
+    <%= render Bridgekit::Scan.new(label: "Scan a barcode", field: "#check_in_code", formats: %i[ean13 ean8 upce code128], class: "btn") %>
+  </p>
+<% end %>
+
+<div class="card stack">
+  <%= render Bridgekit::Scan.new(label: "Scan and visit", visit: true, class: "btn") %>
+  <p class="muted">Open this page in a browser on another screen, at the same address as the app (<code><%= request.base_url %></code>), and scan these:</p>
+  <div class="row">
+    <figure class="qr"><%= RQRCode::QRCode.new("BRIDGEKIT-42").as_svg(viewbox: true, use_path: true).html_safe %><figcaption class="muted">A ticket code</figcaption></figure>
+    <figure class="qr"><%= RQRCode::QRCode.new(visit_url).as_svg(viewbox: true, use_path: true).html_safe %><figcaption class="muted">A page to visit</figcaption></figure>
+  </div>
+</div>

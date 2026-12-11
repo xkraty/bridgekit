@@ -1,0 +1,14 @@
+source "https://rubygems.org"
+
+# The demo runs bridgekit from this checkout, so every page tests the code
+# next to it: edits to the JS and CSS show on reload, Ruby edits need a restart.
+gem "bridgekit", path: "../.."
+
+gem "rails", "~> 8.1"
+gem "puma", ">= 6"
+gem "propshaft"
+gem "importmap-rails"
+gem "turbo-rails"
+gem "stimulus-rails"
+# The QR code on the scan page.
+gem "rqrcode"

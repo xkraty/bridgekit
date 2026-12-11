@@ -1,0 +1,13 @@
+<%= render "intro" %>
+<% content_for :head do %>
+  <meta data-controller="bridgekit--share">
+<% end %>
+
+<div class="card stack">
+  <p>The bar button shares this page. The page's own button shares another URL:</p>
+  <button type="button" class="primary" data-controller="bridgekit--share" data-bridgekit--share-hidden-value="true"
+          data-bridge-url="https://github.com/xkraty/bridgekit" data-action="bridgekit--share#share" data-bridgekit-requires="share">
+    Share bridgekit on GitHub
+  </button>
+  <p class="muted" data-bridgekit-replaced-by="share">In a browser there is no share button: neither the bar's nor the page's.</p>
+</div>

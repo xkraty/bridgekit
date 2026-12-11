@@ -1,0 +1,8 @@
+<%= render "intro" %>
+<div class="card stack">
+  <p>An address:
+    <%= render Bridgekit::MapsLink.new(address: "Plaza Mayor, 28012 Madrid", name: "Plaza Mayor") do %>Plaza Mayor, Madrid<% end %>
+  </p>
+  <%= render Bridgekit::MapsLink.new(latitude: 41.4036, longitude: 2.1744, name: "Sagrada Família", directions: true,
+        label: "Directions to the Sagrada Família", class: "btn primary") %>
+</div>

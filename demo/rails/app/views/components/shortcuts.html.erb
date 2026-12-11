@@ -1,0 +1,17 @@
+<%= render "intro" %>
+<% items = [
+     { title: "Scan a code", href: component_path("scan"), icon: "qrcode", subtitle: "bridgekit demo" },
+     { title: "Date picker", href: component_path("date-picker"), icon: "calendar" }
+   ] %>
+<% if params[:clear] %>
+  <%= render Bridgekit::Shortcuts.new(items: []) %>
+<% else %>
+  <%= render Bridgekit::Shortcuts.new(items:) %>
+<% end %>
+<div class="card stack">
+  <p>This page <%= params[:clear] ? "cleared the shortcuts" : "set two shortcuts" %>. Go to the home screen and long press the app icon.</p>
+  <p class="chips">
+    <%= link_to "Set them", component_path("shortcuts"), data: { turbo_action: "replace" } %>
+    <%= link_to "Clear them", component_path("shortcuts", clear: 1), data: { turbo_action: "replace" } %>
+  </p>
+</div>

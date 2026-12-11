@@ -1,0 +1,10 @@
+<%= render "intro" %>
+<div class="card" data-controller="theme-choice">
+  <div data-controller="bridgekit--theme" data-bridgekit--theme-theme-value="" data-theme-choice-target="theme"></div>
+  <p class="chips">
+    <button type="button" data-action="theme-choice#choose" data-theme-choice-theme-param="light">Light</button>
+    <button type="button" data-action="theme-choice#choose" data-theme-choice-theme-param="dark">Dark</button>
+    <button type="button" data-action="theme-choice#choose" data-theme-choice-theme-param="">System</button>
+  </p>
+  <p class="muted">The choice lasts while the app runs; a real app keeps it on the server and renders it on every page.</p>
+</div>

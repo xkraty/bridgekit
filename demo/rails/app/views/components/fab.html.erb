@@ -1,0 +1,17 @@
+<%= render "intro" %>
+<% extended = params[:extended] == "1" %>
+
+<div class="card">
+  <p><%= extended ? "The extended button, with a label." : "The round button, an icon only." %></p>
+  <p class="chips">
+    <%= link_to "Round", component_path("fab"), aria: { current: (true unless extended) }, data: { turbo_action: "replace" } %>
+    <%= link_to "Extended", component_path("fab", extended: 1), aria: { current: (true if extended) }, data: { turbo_action: "replace" } %>
+  </p>
+</div>
+
+<% if extended %>
+  <%= render Bridgekit::Fab.new(title: "Compose", ios_icon: "square.and.pencil", android_icon: "edit", extended: true,
+        href: next_component_path("fab", from: "extended fab"), class: "fab") %>
+<% else %>
+  <%= render Bridgekit::Fab.new(title: "New booking", icon: "plus", href: next_component_path("fab", from: "fab"), class: "fab") %>
+<% end %>

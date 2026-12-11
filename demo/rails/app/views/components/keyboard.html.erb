@@ -1,0 +1,8 @@
+<%= render "intro" %>
+<%= render Bridgekit::Keyboard.new(toolbar: false) %>
+<div class="card">
+  <label for="message">Message</label>
+  <textarea id="message" rows="3" placeholder="Type here: no ↑ ↓ Done bar"></textarea>
+  <label for="second">Another field</label>
+  <input id="second" placeholder="Compare with the date picker page">
+</div>

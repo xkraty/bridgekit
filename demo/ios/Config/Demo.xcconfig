@@ -1,0 +1,21 @@
+// The demo's settings. Override any of them in Config/Local.xcconfig (not
+// committed; copy Local.xcconfig.example): your team, a bundle id of your
+// own, the server's address for a phone, the Google client id.
+
+PRODUCT_BUNDLE_IDENTIFIER = dev.bridgekit.demo
+DEVELOPMENT_TEAM =
+
+// Where the Rails demo runs. "//" starts a comment in an xcconfig, hence $().
+// The simulator reaches the Mac at localhost; a phone needs the Mac's
+// address on the Wi-Fi, e.g. http:/$()/christians-mac.local:3000.
+BRIDGEKIT_DEMO_URL = http:/$()/localhost:3000
+
+// Google sign-in: an iOS OAuth client id from Google Cloud for the bundle id.
+GOOGLE_IOS_CLIENT_ID =
+
+// Sign in with Apple and push need a paid team. With a free (personal) team,
+// set this to nothing in Local.xcconfig: those two pages then answer
+// "unavailable" and the rest works.
+BRIDGEKIT_DEMO_ENTITLEMENTS = BridgekitDemo.entitlements
+
+#include? "Local.xcconfig"

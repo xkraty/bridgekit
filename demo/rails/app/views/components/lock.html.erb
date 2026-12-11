@@ -1,0 +1,9 @@
+<%= render "intro" %>
+<%= render Bridgekit::Lock.new(title: "Unlock the demo", button: "Unlock", after: 10.seconds, class: "card") do %>
+  <label style="color:inherit;font-size:1rem">
+    <%= check_box_tag :lock, "1", false, data: Bridgekit::Lock.toggle_data %>
+    Lock the demo with Face ID or a fingerprint
+  </label>
+  <p class="muted">After 10 seconds away the app locks.</p>
+<% end %>
+<p class="muted" data-bridgekit-replaced-by="lock">In a browser the switch is hidden.</p>

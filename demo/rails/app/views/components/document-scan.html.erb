@@ -1,0 +1,11 @@
+<%= render "intro" %>
+<%= form_with url: uploads_path, class: "card", data: { controller: "log", log_events_value: "bridgekit--document-scan:scanned bridgekit--document-scan:result" } do |form| %>
+  <%= form.label :files, "Receipt" %>
+  <%= form.file_field :files, multiple: true, accept: "application/pdf,image/*", id: "receipt" %>
+  <p class="row">
+    <%= render Bridgekit::DocumentScan.new(label: "Scan receipt (PDF)", input: "#receipt", filename: "receipt", class: "btn primary") %>
+    <%= render Bridgekit::DocumentScan.new(label: "Scan pages (JPEG)", input: "#receipt", format: :jpeg, filename: "page", class: "btn") %>
+  </p>
+  <p><%= form.submit "Upload" %></p>
+  <ul class="log" data-log-target="output" hidden></ul>
+<% end %>

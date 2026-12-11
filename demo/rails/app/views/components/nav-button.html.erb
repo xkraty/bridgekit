@@ -1,0 +1,16 @@
+<%= render "intro" %>
+
+<%= render Bridgekit::NavButtons.new(label: "Form actions", class: "row card") do |bar| %>
+  <% bar.with_button title: "Cancel", href: root_path, side: :left %>
+  <% bar.with_button title: "Save", form: "nav_button_form" %>
+  <% bar.with_button title: "Delete", icon: "trash", click: "#nav-delete", color: "#d33" %>
+<% end %>
+
+<%= form_with url: echo_path, id: "nav_button_form", class: "card" do |form| %>
+  <%= form.label :name, "Name" %>
+  <%= form.text_field :name, value: "Rita" %>
+  <p class="row"><%= form.submit "Save", class: "primary", data: { bridgekit_replaced_by: "nav-button" } %></p>
+<% end %>
+
+<%= button_to "Delete", echo_path, params: { pressed: "delete" }, id: "nav-delete", class: "danger",
+      form: { data: { turbo_confirm: "Delete Rita?", turbo_confirm_button: "Delete", turbo_confirm_destructive: true, bridgekit_replaced_by: "nav-button" } } %>
