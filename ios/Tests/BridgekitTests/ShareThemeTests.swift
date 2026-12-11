@@ -10,7 +10,10 @@ struct ShareThemeTests {
         let screen = FakeScreen()
         let other = UIBarButtonItem(title: "Save")
         screen.navigationItem.rightBarButtonItems = [other]
-        let component = ShareComponent(destination: screen, delegate: FakeBridge(destination: screen))
+        // The component holds its delegate weakly: keep the bridge alive.
+        let bridge = FakeBridge(destination: screen)
+        let component = ShareComponent(destination: screen, delegate: bridge)
+        defer { withExtendedLifetime(bridge) {} }
 
         component.didReceive(message: message("share", "connect", ##"{"url":"https://example.test/b/1","color":"#f00"}"##))
         let items = try #require(screen.navigationItem.rightBarButtonItems)
