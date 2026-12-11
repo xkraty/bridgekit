@@ -49,6 +49,17 @@ bridgekit/
 | `permissions` | What the person allowed (notifications, contacts, camera, location) for CSS, and a button to the app's Settings | `UNUserNotificationCenter`, `CNContactStore`, `AVCaptureDevice`, `CLLocationManager` | `checkSelfPermission`, app settings | [permissions](docs/components/permissions.md) |
 | `share` | A share button for the page (or a URL) in the navigation bar, or the share sheet from the page's button | `UIActivityViewController` | `ACTION_SEND` chooser | [share](docs/components/share.md) |
 | `theme` | Forces light or dark mode from the page | `overrideUserInterfaceStyle` on the windows | `AppCompatDelegate.setDefaultNightMode` | [theme](docs/components/theme.md) |
+| `scan` | A button that reads a QR code or barcode into a field, a submit or a visit | VisionKit `DataScannerViewController` | Not yet | [scan](docs/components/scan.md) |
+| `sign-in` | Sign in with Apple and Google natively; the id token is posted to the server | `ASAuthorizationController`; Google's OAuth in `ASWebAuthenticationSession` | Not yet | [sign-in](docs/components/sign-in.md) |
+| `verify` | Face ID, Touch ID or the passcode before a click or submit goes ahead | `LAContext` | Not yet | [verify](docs/components/verify.md) |
+| `date-picker` | Date and time fields that open a native picker with a minute step | `UIDatePicker` in a sheet | Not yet | [date-picker](docs/components/date-picker.md) |
+| `add-contact` | Saves a person or business to the address book; a vCard in browsers | `CNContactViewController(forNewContact:)` | Not yet | [add-contact](docs/components/add-contact.md) |
+| `document-scan` | Scans pages into a file input as a PDF or JPEGs | VisionKit `VNDocumentCameraViewController` | Not yet | [document-scan](docs/components/document-scan.md) |
+| `location` | The phone's position, once, into form fields | `CLLocationManager.requestLocation` | Not yet | [location](docs/components/location.md) |
+| `maps` | A place opens in Apple Maps, Google Maps or Waze, with directions | The installed apps, an action sheet to choose | Not yet | [maps](docs/components/maps.md) |
+| `preview` | A file link opens in the system viewer, with share, using the page's session | `WKWebView.startDownload` + Quick Look | Not yet | [preview](docs/components/preview.md) |
+| `shortcuts` | The app icon's quick actions, set by the page | `UIApplicationShortcutItem`s | Not yet | [shortcuts](docs/components/shortcuts.md) |
+| `app-update` | The app's version for the page, an update banner below a minimum, the store | Bundle version, App Store link | Not yet | [app-update](docs/components/app-update.md) |
 
 `share` and `theme` are based on Joe Masilotti's
 [bridge-components](https://github.com/joemasilotti/bridge-components)
@@ -305,6 +316,48 @@ screen without a tab bar (`Hotwire.config.hideTabBarWhenPushed`).
 `label: true` on a button shows its title, each platform its native way:
 text instead of the icon on iOS, text beside it on Android.
 
+### scan, document-scan, location
+
+```erb
+<%= render Bridgekit::Scan.new(label: "Scan ticket", field: "#check_in_code", submit: true) %>
+<%= render Bridgekit::DocumentScan.new(label: "Scan receipt", input: "#expense_receipt") %>
+<%= render Bridgekit::Location.new(label: "Use my location", fields: { latitude: "#lat", longitude: "#lng" }) %>
+```
+
+Buttons with no web version: hidden in browsers, so keep the field, the file
+input or the address typeable. They need `NSCameraUsageDescription` and
+`NSLocationWhenInUseUsageDescription` on iOS.
+
+### sign-in
+
+```erb
+<%= render Bridgekit::SignIn.new(provider: :apple, url: native_session_path, nonce: session[:sign_in_nonce], label: "Sign in with Apple") %>
+<%= render Bridgekit::SignIn.new(provider: :google, url: native_session_path, nonce: session[:sign_in_nonce], label: "Continue with Google") %>
+```
+
+A form that posts `provider` and `id_token` to the server after the native
+sheet; verify the token there (see the docs). Browsers keep the app's own
+web sign-in.
+
+### verify, date-picker, preview
+
+```erb
+<%= button_to "Delete account", account_path, method: :delete, form: { data: Bridgekit::Verify.data(reason: "Delete your account", on: :submit) } %>
+<%= form.datetime_field :starts_at, data: Bridgekit::DatePicker.data(minute_interval: 15) %>
+<%= link_to "Invoice", invoice_path(@invoice, format: :pdf), data: Bridgekit::Preview.data %>
+```
+
+Data for the app's own elements, which keep working in browsers.
+
+### add-contact, maps, shortcuts, app-update
+
+```erb
+<%= render Bridgekit::AddContact.new(label: "Add to contacts", contact: { given_name: "Rita", phone: "+34 600 12 34 56" }) %>
+<%= render Bridgekit::MapsLink.new(address: @salon.address, name: @salon.name, directions: true) %>
+<%= render Bridgekit::Shortcuts.new(items: [{ title: "New booking", href: new_booking_path, icon: "plus" }]) %>
+<%= render Bridgekit::AppUpdate.new(minimum: "1.4.0", app_store_id: "6450000000") { … } %>
+```
+
 ## Install
 
 The examples use the tag `0.10.0`. Tags carry no `v`, so the JitPack version,
@@ -372,7 +425,12 @@ contact picker needs no `Info.plist` key; `contacts` needs
 the first page. `push` needs the Push Notifications capability, and the
 app delegate to hand APNs' answer on with `Bridgekit.post(.deviceToken, deviceToken)`
 and `Bridgekit.post(.deviceTokenFailed, error)`: see [events](docs/events.md),
-bridgekit's channel between the app's native code and its components.
+bridgekit's channel between the app's native code and its components. `scan` and
+`document-scan` need `NSCameraUsageDescription`, `location`
+`NSLocationWhenInUseUsageDescription`, `verify` `NSFaceIDUsageDescription`,
+`sign-in` the Sign in with Apple capability (and `SignInComponent.googleClientID`
+for Google), `maps` `LSApplicationQueriesSchemes` (comgooglemaps, waze), and
+`shortcuts` a line in the scene delegate to route a tapped shortcut.
 
 ### Android
 
