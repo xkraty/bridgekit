@@ -15,10 +15,11 @@ differ in dark mode:
 | Platform | A name is | The app-wide default | Without either |
 |---|---|---|---|
 | iOS | A colour set in the asset catalog (in `Bridgekit.iconBundle`) | `Bridgekit.tint = UIColor(…)`, else a colour set named `BridgekitTint` | The system tint (the app's `AccentColor`) |
-| Android | Not yet | Not yet | The theme's colours |
+| Android | A colour resource (`R.color.<name>`, named as icons are) | `Bridgekit.tint = 0xFF…`, else a colour resource named `bridgekit_tint` | The theme's colours |
 
 What the colour paints: a nav-bar button's icon or title, a toolbar
-button's icon or title, and the fab's fill. A name or hex the platform
+button's icon or title, and the fab's fill (and the toolbar's primary
+button's on Android). A name or hex the platform
 can't read means no colour, never a crash. Menus (`menu`, `title-menu`, the
 toolbar's "⋯") keep the system's look; mark an item `destructive:` for red.
 
@@ -26,4 +27,4 @@ toolbar's "⋯") keep the system's look; mark an item `destructive:` for red.
 bar.
 
 Apps can read a page's colour the same way in their own native code:
-`Bridgekit.color(named:)` on iOS.
+`Bridgekit.color(named:)` on iOS, `Bridgekit.color(context, name)` on Android.

@@ -12,7 +12,7 @@ it (push, contacts).
 | Rails | `Bridgekit::Permissions` (`app/components/bridgekit/permissions.rb`) |
 | Web | `bridgekit--permissions` (`app/javascript/bridgekit/controllers/permissions_controller.js`) |
 | iOS | `PermissionsComponent` (`ios/Sources/Bridgekit/PermissionsComponent.swift`) |
-| Android | Not yet |
+| Android | `PermissionsComponent` (`android/bridgekit/src/main/java/dev/bridgekit/PermissionsComponent.kt`) |
 
 ## Markup
 
@@ -83,4 +83,11 @@ Native → web, the reply to `connect`:
   Settings opens at `UIApplication.openSettingsURLString`, the app's own
   page, where the Notifications row is; iOS has no public link straight to
   it.
-- **Android:** not yet.
+- **Android:** notifications as `push` reads them;
+  `READ_CONTACTS`, `CAMERA` and `ACCESS_FINE_LOCATION` (coarse alone is
+  `limited`) through `checkSelfPermission`. Android doesn't say whether a
+  permission was ever asked, so `denied` is what the app can tell: a
+  refusal Android may still ask about again, or a permission the manifest
+  doesn't declare. A "don't ask again" from a prompt that isn't
+  bridgekit's reads `undetermined`. Settings opens at
+  `ACTION_APPLICATION_DETAILS_SETTINGS`, the app's page.

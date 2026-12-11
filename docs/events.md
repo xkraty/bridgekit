@@ -44,4 +44,20 @@ Bridgekit.observe(.notificationTapped, replay: true) { url in navigator.route(ur
 before the scene exists, and the scene still gets it when it starts
 listening.
 
-Android: not yet.
+Android has the same channel, on the main thread whichever thread posts:
+
+```kotlin
+// FirebaseMessagingService
+override fun onNewToken(token: String) = Bridgekit.post(BridgekitEvent.DeviceToken, token)
+
+val watching = Bridgekit.observe(BridgekitEvent.LockEnabled) { enabled -> … }
+watching.cancel()
+```
+
+| Event | Value | Direction |
+|---|---|---|
+| `BridgekitEvent.DeviceToken` | `String` | app → push: an FCM token from `onNewToken` |
+| `BridgekitEvent.PushToken` | `String` | push → app |
+| `BridgekitEvent.LockEnabled` | `Boolean` | lock → app |
+
+An app event of its own is `val NotificationTapped = BridgekitEvent<String>("app.notificationTapped")`.

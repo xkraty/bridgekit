@@ -50,6 +50,8 @@ dependencies {
     implementation(libs.play.review)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.lifecycle.process)
+    // "push" reads the FCM token when the app has Firebase; it isn't shipped.
+    compileOnly(libs.firebase.messaging)
 
     testImplementation(libs.junit)
 }

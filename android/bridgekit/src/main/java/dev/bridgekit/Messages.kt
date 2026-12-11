@@ -74,7 +74,8 @@ internal data class NavButtons(val buttons: List<Button> = emptyList()) {
         val title: String,
         val androidIcon: String? = null,
         val side: String = "right",
-        val enabled: Boolean = true
+        val enabled: Boolean = true,
+        val color: String? = null
     ) {
         val isLeft: Boolean get() = side == "left"
     }
@@ -89,7 +90,8 @@ internal data class NavButtons(val buttons: List<Button> = emptyList()) {
 internal data class FabRequest(
     val title: String,
     val androidIcon: String? = null,
-    val extended: Boolean = false
+    val extended: Boolean = false,
+    val color: String? = null
 ) {
     companion object {
         fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "fab")
@@ -109,7 +111,8 @@ internal data class ToolbarRequest(
         val placement: String = "bar",
         val enabled: Boolean = true,
         val label: Boolean = false,
-        val destructive: Boolean = false
+        val destructive: Boolean = false,
+        val color: String? = null
     )
 
     companion object {

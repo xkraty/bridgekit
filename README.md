@@ -45,8 +45,8 @@ bridgekit/
 | `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A web strip, with a selection haptic per letter | A web strip, with a selection haptic per letter | [section-index](docs/components/section-index.md) |
 | `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon (or text) buttons and a FAB | [toolbar](docs/components/toolbar.md) |
 | `search` | A search bar in the navigation bar that drives the page's search form as you type | `UISearchController` in the navigation item | Not yet: the web form shows | [search](docs/components/search.md) |
-| `push` | Asks for push permission and POSTs the device token to the server with the page's session | `UNUserNotificationCenter`, APNs token from the app delegate | Not yet | [push](docs/components/push.md) |
-| `permissions` | What the person allowed (notifications, contacts, camera, location) for CSS, and a button to the app's Settings | `UNUserNotificationCenter`, `CNContactStore`, `AVCaptureDevice`, `CLLocationManager` | Not yet | [permissions](docs/components/permissions.md) |
+| `push` | Asks for push permission and POSTs the device token to the server with the page's session | `UNUserNotificationCenter`, APNs token from the app delegate | `POST_NOTIFICATIONS`, the app's FCM token | [push](docs/components/push.md) |
+| `permissions` | What the person allowed (notifications, contacts, camera, location) for CSS, and a button to the app's Settings | `UNUserNotificationCenter`, `CNContactStore`, `AVCaptureDevice`, `CLLocationManager` | `checkSelfPermission`, app settings | [permissions](docs/components/permissions.md) |
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).

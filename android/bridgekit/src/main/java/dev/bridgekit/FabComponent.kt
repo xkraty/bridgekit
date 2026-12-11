@@ -1,5 +1,6 @@
 package dev.bridgekit
 
+import android.content.res.ColorStateList
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -83,6 +84,8 @@ class FabComponent(
         }
         button.tag = FAB_TAG
         button.setOnClickListener { replyTo("connect") }
+        // The fill; the icon and title keep the theme's colour on it.
+        Bridgekit.tint(context, request.color)?.let { button.backgroundTintList = ColorStateList.valueOf(it) }
 
         val margin = (MARGIN_DP * context.resources.displayMetrics.density).roundToInt()
         // Right above the web view, under Hotwire's progress, screenshot and

@@ -11,7 +11,7 @@ Noticed, Rpush…); bridgekit only gets the token there.
 | Rails | `Bridgekit::Push` (`app/components/bridgekit/push.rb`) |
 | Web | `bridgekit--push` (`app/javascript/bridgekit/controllers/push_controller.js`) |
 | iOS | `PushComponent`, `Push` (`ios/Sources/Bridgekit/PushComponent.swift`) |
-| Android | Not yet |
+| Android | `PushComponent`, `Push` (`android/bridgekit/src/main/java/dev/bridgekit/PushComponent.kt`) |
 
 ## Markup
 
@@ -146,4 +146,19 @@ registration failed.
   device-name entitlement). Enable the Push Notifications capability; a
   Simulator gets no token. Showing a push in the foreground and opening
   its link on a tap stay the app's (`UNUserNotificationCenterDelegate`).
-- **Android:** not yet; the app builds without the component send nothing.
+- **Android:** `POST_NOTIFICATIONS` is asked for on Android 13+ (the app
+  declares it in its manifest); before 13 notifications are on unless the
+  person turned them off. The token comes from
+  `FirebaseMessaging.getInstance().token`. bridgekit compiles against
+  `firebase-messaging` but doesn't ship it, so the app adds
+  `com.google.firebase:firebase-messaging` and its `google-services.json`;
+  without them the reply has no token. A rotated token from the app's
+  `FirebaseMessagingService`:
+
+  ```kotlin
+  override fun onNewToken(token: String) = Bridgekit.post(BridgekitEvent.DeviceToken, token)
+  ```
+
+  `platform` is `google`; `device` is the maker and model ("Google Pixel
+  9"). Showing a push while the app is open, and opening its link on a tap,
+  stay the app's (its `FirebaseMessagingService` and launch intent).

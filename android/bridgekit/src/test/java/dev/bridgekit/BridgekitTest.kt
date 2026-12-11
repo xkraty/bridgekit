@@ -17,7 +17,8 @@ class BridgekitTest {
         assertEquals(
             listOf(
                 "title-menu", "segments", "confirm", "contact-picker", "contacts",
-                "toast", "haptic", "menu", "nav-button", "fab", "tab-action", "review", "keyboard", "logo", "lock", "toolbar"
+                "toast", "haptic", "menu", "nav-button", "fab", "tab-action", "review", "keyboard", "logo", "lock", "toolbar",
+                "push", "permissions"
             ),
             Bridgekit.components.map { it.name }
         )

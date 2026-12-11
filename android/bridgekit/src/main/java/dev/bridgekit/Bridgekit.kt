@@ -3,6 +3,7 @@ package dev.bridgekit
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.content.ContextCompat
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeComponentFactory
 import dev.hotwire.navigation.destinations.HotwireDestination
@@ -43,8 +44,53 @@ object Bridgekit {
         BridgeComponentFactory("keyboard", ::KeyboardComponent),
         BridgeComponentFactory("logo", ::LogoComponent),
         BridgeComponentFactory("lock", ::LockComponent),
-        BridgeComponentFactory("toolbar", ::ToolbarComponent)
+        BridgeComponentFactory("toolbar", ::ToolbarComponent),
+        BridgeComponentFactory("push", ::PushComponent),
+        BridgeComponentFactory("permissions", ::PermissionsComponent)
     )
+
+    /** The channel between the app's native code and the components: docs/events.md. */
+    @JvmField val events = BridgekitEvents()
+
+    /** `Bridgekit.events.post`. */
+    fun <T> post(event: BridgekitEvent<T>, value: T) = events.post(event, value)
+
+    /** `Bridgekit.events.observe`. */
+    fun <T> observe(event: BridgekitEvent<T>, replay: Boolean = false, handler: (T) -> Unit) =
+        events.observe(event, replay, handler)
+
+    /**
+     * The app-wide colour of bridgekit's buttons (nav-button, toolbar, fab)
+     * where the page gives none. Null: the app's `bridgekit_tint` colour
+     * resource if it has one, else the theme's colours.
+     */
+    @JvmStatic var tint: Int? = null
+
+    /**
+     * A page's colour: "#RGB", "#RRGGBB" or "#RRGGBBAA" (as on the web, alpha
+     * last), or the name of a colour resource the app ships. Null for no
+     * name, or one that is neither.
+     */
+    fun color(context: Context, name: String?): Int? {
+        val value = name?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (value.startsWith("#")) return hexColor(value.drop(1))
+        val id = context.resources.getIdentifier(resourceName(value), "color", context.packageName)
+        return if (id == 0) null else ContextCompat.getColor(context, id)
+    }
+
+    /** The colour a button is drawn in: the page's, else the app's, else null for the theme's. */
+    internal fun tint(context: Context, name: String?): Int? =
+        color(context, name) ?: tint ?: color(context, "bridgekit_tint")
+
+    /** "RGB", "RRGGBB" or "RRGGBBAA" as an Android ARGB colour. */
+    internal fun hexColor(hex: String): Int? {
+        val digits = if (hex.length == 3) hex.map { "$it$it" }.joinToString("") else hex
+        if (digits.length != 6 && digits.length != 8) return null
+        val value = digits.toLongOrNull(16) ?: return null
+        val rgba = if (digits.length == 6) (value shl 8) or 0xff else value
+        val alpha = rgba and 0xff
+        return ((alpha shl 24) or (rgba shr 8)).toInt()
+    }
 
     /**
      * The icon rule every component shares: a drawable the app ships (its

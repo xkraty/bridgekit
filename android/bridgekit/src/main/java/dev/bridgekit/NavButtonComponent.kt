@@ -1,6 +1,8 @@
 package dev.bridgekit
 
 import android.graphics.drawable.Drawable
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
 import android.util.Log
 import android.view.MenuItem
 import androidx.appcompat.widget.Toolbar
@@ -67,7 +69,7 @@ class NavButtonComponent(
 
         placement.navigation?.let { index ->
             val button = buttons.buttons[index]
-            val icon = tinted(Bridgekit.icon(toolbar.context, button.androidIcon), tint)
+            val icon = tinted(Bridgekit.icon(toolbar.context, button.androidIcon), Bridgekit.tint(toolbar.context, button.color) ?: tint)
             // A menu item greys itself out; the navigation icon has to be told.
             if (!button.enabled) icon?.alpha = DISABLED_ALPHA
             toolbar.navigationIcon = icon
@@ -77,8 +79,12 @@ class NavButtonComponent(
         }
         placement.menu.forEachIndexed { order, index ->
             val button = buttons.buttons[index]
-            toolbar.menu.add(GROUP, index, order, button.title).apply {
-                val icon = tinted(Bridgekit.icon(toolbar.context, button.androidIcon), tint)
+            val color = Bridgekit.tint(toolbar.context, button.color)
+            val title: CharSequence = color?.let {
+                SpannableString(button.title).apply { setSpan(ForegroundColorSpan(it), 0, length, 0) }
+            } ?: button.title
+            toolbar.menu.add(GROUP, index, order, title).apply {
+                val icon = tinted(Bridgekit.icon(toolbar.context, button.androidIcon), color ?: tint)
                 this.icon = icon
                 setShowAsAction(if (icon != null) MenuItem.SHOW_AS_ACTION_IF_ROOM else MenuItem.SHOW_AS_ACTION_ALWAYS)
                 isEnabled = button.enabled

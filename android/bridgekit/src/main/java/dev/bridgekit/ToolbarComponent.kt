@@ -109,11 +109,12 @@ class ToolbarComponent(
             layout.bar.forEach { index ->
                 val item = request.items[index]
                 val icon = Bridgekit.icon(context, item.androidIcon)
+                val color = Bridgekit.tint(context, item.color) ?: tint
                 if (item.label) {
-                    buttons.addView(labelButton(host, item.title, icon, tint, item.enabled) { reply(index) },
+                    buttons.addView(labelButton(host, item.title, icon, color, item.enabled) { reply(index) },
                         LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(BUTTON_DP)))
                 } else {
-                    buttons.addView(iconButton(host, item.title, icon, tint, item.enabled) { reply(index) },
+                    buttons.addView(iconButton(host, item.title, icon, color, item.enabled) { reply(index) },
                         LinearLayout.LayoutParams(px(BUTTON_DP), px(BUTTON_DP)))
                 }
             }
@@ -148,6 +149,7 @@ class ToolbarComponent(
                     TooltipCompat.setTooltipText(this, item.title)
                 }
             }
+            Bridgekit.tint(context, item.color)?.let { fab.backgroundTintList = ColorStateList.valueOf(it) }
             fab.apply {
                 isEnabled = item.enabled
                 alpha = if (item.enabled) 1f else DISABLED_ALPHA
