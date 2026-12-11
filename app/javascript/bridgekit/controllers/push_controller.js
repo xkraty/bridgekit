@@ -8,6 +8,7 @@
 // Web → native, each answered with a reply:
 //   "register"  {}  asks for permission if never asked, then registers
 //   "status"    {}  never prompts; registers only if already allowed
+//   "badge"     { count }  the app icon's badge (badge-value), no reply
 // Native → web, the reply:
 //   { authorization: "granted" | "denied" | "undetermined", platform, device, token? }
 //
@@ -29,7 +30,8 @@ export default class extends BridgeComponent {
     authorizationUrl: String,
     param: { type: String, default: "notification_token" },
     ask: { type: Boolean, default: true },
-    authorization: String
+    authorization: String,
+    badge: Number
   }
 
   connect() {
@@ -37,6 +39,7 @@ export default class extends BridgeComponent {
     // The cache preview shown before the real page would send it twice.
     if (document.documentElement.hasAttribute("data-turbo-preview")) return
     this.send(this.askValue ? "register" : "status", {}, reply => this.#apply(reply))
+    if (this.hasBadgeValue) this.send("badge", { count: Math.max(0, Math.round(this.badgeValue)) })
   }
 
   // A "Turn on notifications" button (Bridgekit::Push.ask_data).

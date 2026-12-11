@@ -20,10 +20,19 @@ class BridgekitTest {
                 "toast", "haptic", "menu", "nav-button", "fab", "tab-action", "review", "keyboard", "logo", "lock", "toolbar", "search",
                 "share", "theme",
                 "push", "permissions", "scan", "sign-in", "verify", "date-picker", "add-contact",
-                "document-scan", "location", "maps", "preview", "shortcuts", "app-update"
+                "document-scan", "location", "maps", "preview", "shortcuts", "app-update",
+                "calendar-event", "subtitle", "tab-badge"
             ),
             Bridgekit.components.map { it.name }
         )
+    }
+
+    @Test
+    fun notificationUrlsAreMadeAbsolute() {
+        assertEquals("https://example.test/bookings/1", Bridgekit.notificationUrl("https://example.test/bookings/1"))
+        assertEquals("https://example.test/bookings/1", Bridgekit.notificationUrl(" /bookings/1 ", "https://example.test/"))
+        assertNull(Bridgekit.notificationUrl(" "))
+        assertNull(Bridgekit.notificationUrl(null))
     }
 
     @Test
