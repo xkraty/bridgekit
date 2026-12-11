@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.hotwire.core.bridge.BridgeComponent
@@ -15,7 +14,6 @@ import dev.hotwire.core.bridge.Message
 import dev.hotwire.navigation.destinations.HotwireDestination
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.util.UUID
 
 /**
  * The native half of "push": asks for permission to post notifications and
@@ -115,20 +113,14 @@ internal object Push {
         if (asking) return
         asking = true
         activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply()
-        // The activity's registry: components are created after the fragment
-        // started, when the lifecycle-bound registerForActivityResult refuses.
-        var launcher: androidx.activity.result.ActivityResultLauncher<String>? = null
-        launcher = activity.activityResultRegistry.register(
-            "bridgekit-push-${UUID.randomUUID()}",
-            ActivityResultContracts.RequestPermission()
-        ) {
-            launcher?.unregister()
+        // A null answer: the activity went away with the prompt up; finish()
+        // reads the permission as it stands.
+        PermissionPrompt.launch(activity, Manifest.permission.POST_NOTIFICATIONS, "bridgekit-push") {
             asking = false
             val callbacks = waiting.toList()
             waiting.clear()
             callbacks.forEach { it() }
         }
-        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     /** "granted", "denied" or "undetermined" (Android 13+, never asked). */

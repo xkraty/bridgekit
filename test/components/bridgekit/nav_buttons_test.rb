@@ -34,6 +34,16 @@ module Bridgekit
       assert_selector "a[data-testid='new'][data-bridge-side='right']"
     end
 
+    test "a click: button keeps its click controller beside the caller's own" do
+      render_inline(NavButtons.new) do |bar|
+        bar.with_button title: "Save", click: "#save", data: { controller: "tooltip", action: "mouseenter->tooltip#show" }
+      end
+
+      assert_selector "button[data-controller='bridgekit--click tooltip']"
+      assert_selector "button[data-action='bridgekit--click#click mouseenter->tooltip#show']"
+      assert_selector "button[data-bridgekit--nav-button-target='item']"
+    end
+
     test "form: clicks that form's submit" do
       render_inline(NavButtons.new) { |bar| bar.with_button title: "Save", form: "new_customer" }
 

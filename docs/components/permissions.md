@@ -88,6 +88,10 @@ Native → web, the reply to `connect`:
   `limited`) through `checkSelfPermission`. Android doesn't say whether a
   permission was ever asked, so `denied` is what the app can tell: a
   refusal Android may still ask about again, or a permission the manifest
-  doesn't declare. A "don't ask again" from a prompt that isn't
-  bridgekit's reads `undetermined`. Settings opens at
+  doesn't declare. bridgekit remembers its own prompts (push, contacts),
+  so a "don't ask again" there reads `denied`. For a prompt of the app's
+  own (the camera behind a file input, say), call
+  `Bridgekit.permissionAsked(context, Manifest.permission.CAMERA)` when
+  it asks; otherwise a "don't ask again" there reads `undetermined`.
+  Settings opens at
   `ACTION_APPLICATION_DETAILS_SETTINGS`, the app's page.

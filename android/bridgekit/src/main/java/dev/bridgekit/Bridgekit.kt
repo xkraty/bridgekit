@@ -24,7 +24,7 @@ import dev.hotwire.navigation.destinations.HotwireDestination
  */
 object Bridgekit {
     /** The same string as the gem's and the Swift package's: one tag is one message protocol. */
-    const val VERSION = "0.10.0"
+    const val VERSION = "0.10.1"
 
     /** Every component in the library, under the names the web halves use. */
     val components: List<BridgeComponentFactory<HotwireDestination, BridgeComponent<HotwireDestination>>> = listOf(
@@ -60,6 +60,15 @@ object Bridgekit {
     /** `Bridgekit.events.observe`. */
     fun <T> observe(event: BridgekitEvent<T>, replay: Boolean = false, handler: (T) -> Unit) =
         events.observe(event, replay, handler)
+
+    /**
+     * Tells the permissions component the app showed its own prompt for
+     * [permission] (Manifest.permission.CAMERA, say), so a refusal there
+     * reads "denied" rather than "undetermined". bridgekit's own prompts
+     * (push, contacts) are remembered without it.
+     */
+    @JvmStatic
+    fun permissionAsked(context: Context, permission: String) = Permissions.noteAsked(context, permission)
 
     /**
      * The app-wide colour of bridgekit's buttons (nav-button, toolbar, fab)

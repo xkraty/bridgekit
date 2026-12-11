@@ -3,3 +3,6 @@
 
 /* The cancel button of a native confirm dialog the page gave no label. */
 "confirm.cancel" = "Cancel";
+
+/* The share button's label (VoiceOver, and the bar's overflow menu). */
+"share.button" = "Share";

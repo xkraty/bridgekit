@@ -41,7 +41,11 @@ import kotlinx.serialization.json.Json
  * refusal Android may still ask about again (its "rationale"), or a
  * permission the manifest doesn't declare; notifications also remember
  * bridgekit's own prompt (push).
- * A "don't ask again" from another prompt of the app's reads "undetermined".
+ * bridgekit's own prompts (push, contacts) are remembered, so a "don't ask
+ * again" there reads "denied". A prompt of the app's own (the camera for a
+ * file input, the web view's location) is unknown to bridgekit: the app calls
+ * Bridgekit.permissionAsked(context, permission) when it asks, or a "don't ask
+ * again" there reads "undetermined".
  */
 class PermissionsComponent(
     name: String,
@@ -97,7 +101,8 @@ internal object Permissions {
         fun read(permission: String) = Read(
             declared = declared(activity, permission),
             granted = ContextCompat.checkSelfPermission(activity, permission) == PackageManager.PERMISSION_GRANTED,
-            rationale = ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+            rationale = ActivityCompat.shouldShowRequestPermissionRationale(activity, permission),
+            asked = asked(activity, permission)
         )
         return Status(
             notifications = Push.authorization(activity),
@@ -109,11 +114,11 @@ internal object Permissions {
     }
 
     /** What Android says about one permission. */
-    data class Read(val declared: Boolean, val granted: Boolean, val rationale: Boolean)
+    data class Read(val declared: Boolean, val granted: Boolean, val rationale: Boolean, val asked: Boolean = false)
 
     fun status(read: Read): String = when {
         read.granted -> "granted"
-        !read.declared || read.rationale -> "denied"
+        !read.declared || read.rationale || read.asked -> "denied"
         else -> "undetermined"
     }
 
@@ -133,6 +138,14 @@ internal object Permissions {
     }
 
     /** The app's own page in Settings, where its permissions and notifications are. */
+    /** A prompt for [permission] was shown: from now on, not granted reads "denied". */
+    fun noteAsked(context: Context, permission: String) {
+        context.permissionPreferences().edit().putBoolean(permission, true).apply()
+    }
+
+    fun asked(context: Context, permission: String): Boolean =
+        context.permissionPreferences().getBoolean(permission, false)
+
     fun openSettings(activity: Activity) {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
         try {

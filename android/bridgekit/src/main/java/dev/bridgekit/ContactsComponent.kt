@@ -9,9 +9,6 @@ import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.DisplayNameSources
 import android.util.Log
-import java.util.UUID
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
@@ -49,7 +46,8 @@ class ContactsComponent(
     private val bridgeDelegate: BridgeDelegate<HotwireDestination>
 ) : BridgeComponent<HotwireDestination>(name, bridgeDelegate) {
 
-    private var launcher: ActivityResultLauncher<String>? = null
+    /** The permission prompt is up. */
+    private var prompting = false
 
     /** Reads waiting on the permission prompt; all get its answer. */
     private val waiting = mutableListOf<Message>()
@@ -67,27 +65,18 @@ class ContactsComponent(
             return load(activity.contentResolver, listOf(message))
         }
         waiting += message
-        if (launcher != null) return // the prompt is up: this read waits for it too
+        if (prompting) return // the prompt is up: this read waits for it too
 
-        // The activity's registry: components are created after the fragment
-        // started, when the lifecycle-bound registerForActivityResult refuses.
-        // A fresh key each time: message ids restart with every page, and a
-        // result parked for an old key (the activity was recreated while the
-        // prompt was up) would be handed to a new registration at once.
-        var delivered = false
-        val registered = activity.activityResultRegistry.register(
-            "bridgekit-contacts-${UUID.randomUUID()}",
-            ActivityResultContracts.RequestPermission()
-        ) { granted ->
-            delivered = true
-            launcher?.unregister()
-            launcher = null
+        prompting = true
+        PermissionPrompt.launch(activity, Manifest.permission.READ_CONTACTS, "bridgekit-contacts") { result ->
+            prompting = false
+            // No answer: the activity went away with the prompt up; the
+            // permission as it stands decides.
+            val granted = result ?: (ContextCompat.checkSelfPermission(activity, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED)
             val messages = waiting.toList()
             waiting.clear()
             if (granted) load(activity.contentResolver, messages) else messages.forEach { answer(it, AddressBook.DENIED) }
         }
-        launcher = registered
-        if (!delivered) registered.launch(Manifest.permission.READ_CONTACTS)
     }
 
     /** Off the main thread: an address book can hold thousands of rows. */
