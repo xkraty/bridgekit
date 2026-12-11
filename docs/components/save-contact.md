@@ -71,7 +71,8 @@ component (`data-bridgekit-requires="save-contact"`).
 ## Native rendering
 
 - **iOS:** `CNSaveRequest` into the default container; the number is looked
-  for with `CNContact.predicateForContacts(matching:)`, however it's written.
+  for through the whole address book, however it's written, with or without
+  the country's code.
 - **Android:** a raw contact in the account the phone saves new contacts to;
   the number is looked for as the phone matches an incoming call
   (`PhoneLookup`).

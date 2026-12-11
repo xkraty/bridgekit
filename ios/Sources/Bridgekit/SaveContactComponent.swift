@@ -108,13 +108,38 @@ enum SavedContact {
         }.value
     }
 
+    /// Goes through the address book itself: CNContact's phone number
+    /// predicate doesn't find a +34 number that is there.
+    private nonisolated static func has(_ numbers: [String], in store: CNContactStore) throws -> Bool {
+        guard !numbers.isEmpty else { return false }
+        var found = false
+        let request = CNContactFetchRequest(keysToFetch: [CNContactPhoneNumbersKey as CNKeyDescriptor])
+        try store.enumerateContacts(with: request) { contact, stop in
+            found = contact.phoneNumbers.contains { known in
+                numbers.contains { sameNumber($0, known.value.stringValue) }
+            }
+            stop.pointee = ObjCBool(found)
+        }
+        return found
+    }
+
+    /// Whether two ways of writing a number are the same one, with or
+    /// without the country's code ("+34 600 11 12 22", "600111222").
+    nonisolated static func sameNumber(_ one: String, _ other: String) -> Bool {
+        let (one, other) = (digits(one), digits(other))
+        guard one != other else { return !one.isEmpty }
+        return min(one.count, other.count) >= 7 && (one.hasSuffix(other) || other.hasSuffix(one))
+    }
+
+    /// Its digits, without the zeros a national or a 00 number starts with.
+    private nonisolated static func digits(_ number: String) -> String {
+        String(number.compactMap(\.wholeNumberValue).map(String.init).joined().drop { $0 == "0" })
+    }
+
     private nonisolated static func write(_ contact: CNMutableContact, to store: CNContactStore) -> String {
         do {
-            for number in contact.phoneNumbers {
-                let found = try store.unifiedContacts(matching: CNContact.predicateForContacts(matching: number.value),
-                                                      keysToFetch: [CNContactIdentifierKey as CNKeyDescriptor])
-                if !found.isEmpty { return "exists" }
-            }
+            let numbers = contact.phoneNumbers.map(\.value.stringValue)
+            if try has(numbers, in: store) { return "exists" }
             let save = CNSaveRequest()
             save.add(contact, toContainerWithIdentifier: nil)
             try store.execute(save)
