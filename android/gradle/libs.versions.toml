@@ -16,9 +16,6 @@ biometric = "1.1.0"
 lifecycle = "2.8.7"
 # FCM, compile-only for "push": the app brings it with its own Firebase setup.
 firebaseMessaging = "24.1.0"
-# Jetpack Compose, for the toolbar buttons of the components copied from
-# bridge-components (button, form, share).
-composeBom = "2025.10.01"
 junit = "4.13.2"
 
 [libraries]
@@ -31,11 +28,8 @@ androidx-biometric = { group = "androidx.biometric", name = "biometric", version
 androidx-lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "lifecycle" }
 hotwire-navigation-fragments = { group = "dev.hotwire", name = "navigation-fragments", version.ref = "hotwire" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
-androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
-androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }
-kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

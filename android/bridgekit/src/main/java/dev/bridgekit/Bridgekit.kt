@@ -4,11 +4,6 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
-import dev.bridgekit.bridgework.alert.AlertComponent
-import dev.bridgekit.bridgework.button.ButtonComponent
-import dev.bridgekit.bridgework.reviewprompt.ReviewPromptComponent
-import dev.bridgekit.bridgework.share.ShareComponent
-import dev.bridgekit.bridgework.theme.ThemeComponent
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeComponentFactory
 import dev.hotwire.navigation.destinations.HotwireDestination
@@ -29,7 +24,7 @@ import dev.hotwire.navigation.destinations.HotwireDestination
  */
 object Bridgekit {
     /** The same string as the gem's and the Swift package's: one tag is one message protocol. */
-    const val VERSION = "0.9.0"
+    const val VERSION = "0.10.0"
 
     /** Every component in the library, under the names the web halves use. */
     val components: List<BridgeComponentFactory<HotwireDestination, BridgeComponent<HotwireDestination>>> = listOf(
@@ -50,10 +45,6 @@ object Bridgekit {
         BridgeComponentFactory("logo", ::LogoComponent),
         BridgeComponentFactory("lock", ::LockComponent),
         BridgeComponentFactory("toolbar", ::ToolbarComponent),
-        // From joemasilotti/bridge-components, in dev.bridgekit.bridgework.
-        BridgeComponentFactory("alert", ::AlertComponent),
-        BridgeComponentFactory("button", ::ButtonComponent),
-        BridgeComponentFactory("review-prompt", ::ReviewPromptComponent),
         BridgeComponentFactory("share", ::ShareComponent),
         BridgeComponentFactory("theme", ::ThemeComponent),
         BridgeComponentFactory("push", ::PushComponent),

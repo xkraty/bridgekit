@@ -47,25 +47,17 @@ bridgekit/
 | `search` | A search bar in the navigation bar that drives the page's search form as you type | `UISearchController` in the navigation item | Not yet: the web form shows | [search](docs/components/search.md) |
 | `push` | Asks for push permission and POSTs the device token to the server with the page's session | `UNUserNotificationCenter`, APNs token from the app delegate | `POST_NOTIFICATIONS`, the app's FCM token | [push](docs/components/push.md) |
 | `permissions` | What the person allowed (notifications, contacts, camera, location) for CSS, and a button to the app's Settings | `UNUserNotificationCenter`, `CNContactStore`, `AVCaptureDevice`, `CLLocationManager` | `checkSelfPermission`, app settings | [permissions](docs/components/permissions.md) |
-| `alert` | A native confirm on a link or button before it goes ahead | `UIAlertController` | `AlertDialog` | [alert](docs/components/alert.md) |
-| `button` | One button in the navigation bar that clicks the element | `UIBarButtonItem` (left or right) | A Compose button in the toolbar (right only) | [button](docs/components/button.md) |
-| `review-prompt` | Asks for the store's rating prompt on a tap | `AppStore.requestReview` | Play In-App Review | [review-prompt](docs/components/review-prompt.md) |
-| `share` | A share button for the page (or a URL) in the navigation bar | `UIActivityViewController` | `ACTION_SEND` chooser | [share](docs/components/share.md) |
-| `theme` | Forces light or dark mode from the page | The window's `overrideUserInterfaceStyle` | `AppCompatDelegate.setDefaultNightMode` | [theme](docs/components/theme.md) |
+| `share` | A share button for the page (or a URL) in the navigation bar, or the share sheet from the page's button | `UIActivityViewController` | `ACTION_SEND` chooser | [share](docs/components/share.md) |
+| `theme` | Forces light or dark mode from the page | `overrideUserInterfaceStyle` on the windows | `AppCompatDelegate.setDefaultNightMode` | [theme](docs/components/theme.md) |
 
-The last five come from Joe Masilotti's
+`share` and `theme` are based on Joe Masilotti's
 [bridge-components](https://github.com/joemasilotti/bridge-components)
-(MIT), copied in so an app needs bridgekit alone and they can be changed
-here; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). They keep their
-upstream markup (`data-bridge-*` attributes) under `bridgekit--` identifiers,
-their code lives in `ios/Sources/Bridgework` and `dev.bridgekit.bridgework`,
-and on Android they read their messages through `Hotwire.config.jsonConverter`,
-so the app sets it to `KotlinXJsonConverter()`. They don't follow the icon
-rule below or the web-fallback CSS: each one's doc says what it does.
+(MIT, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) and take its
+markup unchanged.
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
-Buttons (nav-button, toolbar, fab) take `color:`, a hex or an app colour's
+Buttons (nav-button, toolbar, fab, share) take `color:`, a hex or an app colour's
 name, and the app sets a default: see [colours](docs/components/colors.md).
 
 Replies are camelCase JSON (`givenName`, `index`). On iOS they go through
@@ -315,14 +307,14 @@ text instead of the icon on iOS, text beside it on Android.
 
 ## Install
 
-The examples use the tag `0.9.0`. Tags carry no `v`, so the JitPack version,
+The examples use the tag `0.10.0`. Tags carry no `v`, so the JitPack version,
 the SPM version and the gem's `VERSION` are the same string.
 
 ### Rails
 
 ```ruby
 # Gemfile
-gem "bridgekit", github: "xkraty/bridgekit", tag: "0.9.0"
+gem "bridgekit", github: "xkraty/bridgekit", tag: "0.10.0"
 ```
 
 The engine adds its pins to the app's importmap and its files to the asset
@@ -359,7 +351,7 @@ controller and helper), and adds the new ones on upgrade.
 ### iOS
 
 In Xcode: File › Add Package Dependencies…, `https://github.com/xkraty/bridgekit`,
-from `0.9.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
+from `0.10.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
 1.3.1. Then register bridgekit's components with the app's own:
 
 ```swift
@@ -398,7 +390,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.xkraty:bridgekit:0.9.0")
+    implementation("com.github.xkraty:bridgekit:0.10.0")
 }
 ```
 

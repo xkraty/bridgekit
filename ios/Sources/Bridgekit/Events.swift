@@ -19,6 +19,7 @@
 //
 
 import Foundation
+import UIKit
 
 /// A named event and the type of value it carries.
 public struct BridgekitEvent<Value>: Hashable, Sendable {
@@ -45,6 +46,11 @@ public extension BridgekitEvent where Value == String {
     /// Bridgekit → app: the push token as the page gets it (hex), each time
     /// APNs hands one over.
     static var pushToken: BridgekitEvent<String> { .init("push.token") }
+}
+
+public extension BridgekitEvent where Value == UIUserInterfaceStyle {
+    /// Bridgekit → app: "theme" forced light or dark (or back to the system's).
+    static var themeChanged: BridgekitEvent<UIUserInterfaceStyle> { .init("theme.changed") }
 }
 
 public extension BridgekitEvent where Value == Bool {

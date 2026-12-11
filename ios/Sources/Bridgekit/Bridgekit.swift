@@ -13,9 +13,6 @@
 //  the messages they exchange are in docs/components/ in this repository.
 //
 
-// The components copied from bridge-components, with Bridgework.observe and
-// its events, come with `import Bridgekit`.
-@_exported import Bridgework
 import HotwireNative
 import OSLog
 import UIKit
@@ -24,7 +21,7 @@ import UIKit
 public enum Bridgekit {
     /// The same string as the gem's and the Android library's: one tag of
     /// this repository is one message protocol.
-    public static let version = "0.9.0"
+    public static let version = "0.10.0"
 
     /// Every component in the package.
     public static let components: [BridgeComponent.Type] = [
@@ -45,10 +42,6 @@ public enum Bridgekit {
         LockComponent.self,
         ToolbarComponent.self,
         SearchComponent.self,
-        // From joemasilotti/bridge-components, in ios/Sources/Bridgework.
-        AlertComponent.self,
-        ButtonComponent.self,
-        ReviewPromptComponent.self,
         ShareComponent.self,
         ThemeComponent.self,
         PushComponent.self,

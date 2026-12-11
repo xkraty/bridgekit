@@ -28,6 +28,7 @@ on the main actor.
 | `.deviceTokenFailed` | `Error` | app → push | From `didFailToRegisterForRemoteNotificationsWithError`. |
 | `.pushToken` | `String` | push → app | The token as the page gets it (hex), each time APNs gives one. |
 | `.lockEnabled` | `Bool` | lock → app | The lock was turned on (`true`, after Face ID) or off. |
+| `.themeChanged` | `UIUserInterfaceStyle` | theme → app | The page forced light or dark mode, or went back to the system's (`.unspecified`). |
 
 The app can name events of its own, for its own components:
 
@@ -59,5 +60,6 @@ watching.cancel()
 | `BridgekitEvent.DeviceToken` | `String` | app → push: an FCM token from `onNewToken` |
 | `BridgekitEvent.PushToken` | `String` | push → app |
 | `BridgekitEvent.LockEnabled` | `Boolean` | lock → app |
+| `BridgekitEvent.ThemeChanged` | `Int` | theme → app: the `AppCompatDelegate` night mode |
 
 An app event of its own is `val NotificationTapped = BridgekitEvent<String>("app.notificationTapped")`.

@@ -3,8 +3,6 @@
 //
 //   import { registerBridgekit } from "bridgekit"
 //   registerBridgekit(application)
-import AlertController from "bridgekit/controllers/alert_controller"
-import ButtonController from "bridgekit/controllers/button_controller"
 import ClickController from "bridgekit/controllers/click_controller"
 import ContactPickerController from "bridgekit/controllers/contact_picker_controller"
 import ContactsController from "bridgekit/controllers/contacts_controller"
@@ -18,7 +16,6 @@ import NavButtonController from "bridgekit/controllers/nav_button_controller"
 import PermissionsController from "bridgekit/controllers/permissions_controller"
 import PushController from "bridgekit/controllers/push_controller"
 import ReviewController from "bridgekit/controllers/review_controller"
-import ReviewPromptController from "bridgekit/controllers/review_prompt_controller"
 import SearchController from "bridgekit/controllers/search_controller"
 import SectionIndexController from "bridgekit/controllers/section_index_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
@@ -31,8 +28,6 @@ import ToolbarController from "bridgekit/controllers/toolbar_controller"
 import { installConfirm } from "bridgekit/confirm"
 
 export const controllers = {
-  "bridgekit--alert": AlertController,
-  "bridgekit--button": ButtonController,
   "bridgekit--click": ClickController,
   "bridgekit--contact-picker": ContactPickerController,
   "bridgekit--contacts": ContactsController,
@@ -46,7 +41,6 @@ export const controllers = {
   "bridgekit--permissions": PermissionsController,
   "bridgekit--push": PushController,
   "bridgekit--review": ReviewController,
-  "bridgekit--review-prompt": ReviewPromptController,
   "bridgekit--search": SearchController,
   "bridgekit--section-index": SectionIndexController,
   "bridgekit--segments": SegmentsController,
