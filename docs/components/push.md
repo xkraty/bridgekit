@@ -129,14 +129,17 @@ registration failed.
 
   ```swift
   func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-      Push.shared.didRegister(deviceToken: deviceToken)
+      Bridgekit.post(.deviceToken, deviceToken)
   }
 
   func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-      Push.shared.didFailToRegister(error)
+      Bridgekit.post(.deviceTokenFailed, error)
   }
   ```
 
+  ([events](../events.md); a token posted before the first page asks
+  still counts.) Each token is posted back as `.pushToken`, for app code
+  that wants it too.
   The component waits up to 10 seconds for it, then answers without a
   token. The token is the hex string of the bytes. `platform` is `apple`;
   `device` is `UIDevice.current.name` ("iPhone" on iOS 16+ without the

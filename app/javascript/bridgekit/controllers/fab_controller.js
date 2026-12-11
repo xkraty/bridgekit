@@ -4,7 +4,7 @@
 // Rendered by Bridgekit::Fab; contract in docs/components/fab.md.
 //
 // Web → native:
-//   "connect"    { title, iosIcon?, androidIcon?, extended }
+//   "connect"    { title, iosIcon?, androidIcon?, extended, color? }
 //                sent on connect and whenever the item's attributes change
 //   "disconnect" the native side removes the button
 // Native → web, as the reply to "connect":
@@ -32,8 +32,8 @@ export default class extends BridgeComponent {
 
   #show() {
     if (!this.hasItemTarget) return
-    const { title, iosIcon, androidIcon } = itemPayload(this.itemTarget)
+    const { title, iosIcon, androidIcon, color } = itemPayload(this.itemTarget)
     const extended = this.element.dataset.bridgeExtended === "true"
-    this.send("connect", { title, iosIcon, androidIcon, extended }, () => this.itemTarget.click())
+    this.send("connect", { title, iosIcon, androidIcon, extended, ...(color ? { color } : {}) }, () => this.itemTarget.click())
   }
 }

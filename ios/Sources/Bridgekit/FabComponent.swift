@@ -75,11 +75,13 @@ enum Fab {
         let title: String
         var iosIcon: String?
         var extended = false
+        var color: String?
 
-        init(title: String, iosIcon: String? = nil, extended: Bool = false) {
+        init(title: String, iosIcon: String? = nil, extended: Bool = false, color: String? = nil) {
             self.title = title
             self.iosIcon = iosIcon
             self.extended = extended
+            self.color = color
         }
 
         init(from decoder: any Decoder) throws {
@@ -87,10 +89,11 @@ enum Fab {
             title = try container.decode(String.self, forKey: .title)
             iosIcon = try container.decodeIfPresent(String.self, forKey: .iosIcon)
             extended = try container.decodeIfPresent(Bool.self, forKey: .extended) ?? false
+            color = try? container.decodeIfPresent(String.self, forKey: .color)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case title, iosIcon, extended
+            case title, iosIcon, extended, color
         }
     }
 
@@ -120,6 +123,8 @@ enum Fab {
         }
 
         let button = UIButton(configuration: configuration, primaryAction: UIAction { _ in onTap() })
+        // A filled (and a prominent glass) button takes its fill from the tint.
+        button.tintColor = Bridgekit.tint(request.color)
         button.translatesAutoresizingMaskIntoConstraints = false
         button.accessibilityLabel = request.title
         button.heightAnchor.constraint(equalToConstant: size).isActive = true

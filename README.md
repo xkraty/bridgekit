@@ -50,6 +50,8 @@ bridgekit/
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
+Buttons (nav-button, toolbar, fab) take `color:`, a hex or an app colour's
+name, and the app sets a default: see [colours](docs/components/colors.md).
 
 Replies are camelCase JSON (`givenName`, `index`). On iOS they go through
 `Hotwire.config.jsonEncoder`, so an app that sets it to
@@ -356,8 +358,9 @@ contact picker needs no `Info.plist` key; `contacts` needs
 `lock` needs `NSFaceIDUsageDescription`, and `AppLock.shared.install()` in
 `application(_:didFinishLaunchingWithOptions:)` so a cold start locks before
 the first page. `push` needs the Push Notifications capability, and the
-app delegate to hand APNs' answer to `Push.shared.didRegister(deviceToken:)`
-and `Push.shared.didFailToRegister(_:)`.
+app delegate to hand APNs' answer on with `Bridgekit.post(.deviceToken, deviceToken)`
+and `Bridgekit.post(.deviceTokenFailed, error)`: see [events](docs/events.md),
+bridgekit's channel between the app's native code and its components.
 
 ### Android
 

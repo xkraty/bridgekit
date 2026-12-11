@@ -14,13 +14,14 @@ module Bridgekit
     attr_reader :title, :href, :click
 
     def initialize(target:, title:, href: nil, click: nil, icon: nil, ios_icon: icon, android_icon: icon,
-                   selected: false, destructive: false, action: nil, **html_attributes)
+                   selected: false, destructive: false, action: nil, color: nil, **html_attributes)
       raise ArgumentError, "#{title.inspect} needs exactly one of href: or click:" unless href.nil? ^ click.nil?
       raise ArgumentError, "#{title.inspect} has an unknown action: #{action.inspect}" unless action.nil? || ACTIONS.include?(action.to_sym)
 
       @target, @title, @href, @click = target, title, href, click
       @ios_icon, @android_icon = ios_icon, android_icon
       @selected, @destructive, @action = selected, destructive, action&.to_sym
+      @color = color.presence
       @html_attributes = html_attributes
     end
 
@@ -55,7 +56,8 @@ module Bridgekit
           bridge_ios_icon: @ios_icon,
           bridge_android_icon: @android_icon,
           bridge_selected: @selected.to_s,
-          bridge_destructive: (@destructive.to_s if @destructive)
+          bridge_destructive: (@destructive.to_s if @destructive),
+          bridge_color: @color
         }
       end
 
