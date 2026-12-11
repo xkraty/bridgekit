@@ -13,6 +13,8 @@ import LockController from "bridgekit/controllers/lock_controller"
 import LogoController from "bridgekit/controllers/logo_controller"
 import MenuController from "bridgekit/controllers/menu_controller"
 import NavButtonController from "bridgekit/controllers/nav_button_controller"
+import PermissionsController from "bridgekit/controllers/permissions_controller"
+import PushController from "bridgekit/controllers/push_controller"
 import ReviewController from "bridgekit/controllers/review_controller"
 import SearchController from "bridgekit/controllers/search_controller"
 import SectionIndexController from "bridgekit/controllers/section_index_controller"
@@ -34,6 +36,8 @@ export const controllers = {
   "bridgekit--logo": LogoController,
   "bridgekit--menu": MenuController,
   "bridgekit--nav-button": NavButtonController,
+  "bridgekit--permissions": PermissionsController,
+  "bridgekit--push": PushController,
   "bridgekit--review": ReviewController,
   "bridgekit--search": SearchController,
   "bridgekit--section-index": SectionIndexController,

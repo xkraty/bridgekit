@@ -41,7 +41,9 @@ public enum Bridgekit {
         LogoComponent.self,
         LockComponent.self,
         ToolbarComponent.self,
-        SearchComponent.self
+        SearchComponent.self,
+        PushComponent.self,
+        PermissionsComponent.self
     ]
 
     /// Where app-shipped icons are looked up before SF Symbols. The app's

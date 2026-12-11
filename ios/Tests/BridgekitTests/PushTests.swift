@@ -1,0 +1,136 @@
+import Foundation
+import Testing
+import UserNotifications
+@testable import Bridgekit
+
+@MainActor
+@Suite(.serialized)
+struct PushTests {
+    /// A Push whose permission starts as `authorization`, that answers the
+    /// prompt with `allow`, and records prompts and registrations.
+    @MainActor
+    final class World {
+        var authorization: Push.Authorization
+        var allow: Bool
+        var prompts = 0
+        var registrations = 0
+        var onRegister: (Push) -> Void = { _ in }
+
+        init(_ authorization: Push.Authorization, allow: Bool = true) {
+            self.authorization = authorization
+            self.allow = allow
+        }
+
+        func push() -> Push {
+            let push = Push(authorization: { self.authorization },
+                            requestAuthorization: {
+                                self.prompts += 1
+                                self.authorization = self.allow ? .granted : .denied
+                                return self.allow
+                            },
+                            registerForRemoteNotifications: {},
+                            deviceName: { "Rita's iPhone" })
+            push.registerForRemoteNotifications = { [unowned push] in
+                self.registrations += 1
+                self.onRegister(push)
+            }
+            push.timeout = 0.05
+            return push
+        }
+    }
+
+    let bytes = Data([0x00, 0x0f, 0xa1, 0xff])
+
+    @Test func theTokenIsTwoHexDigitsAByte() {
+        #expect(Push.hex(bytes) == "000fa1ff")
+    }
+
+    @Test func theOSStatusesMapToThree() {
+        #expect(Push.Authorization(.authorized) == .granted)
+        #expect(Push.Authorization(.provisional) == .granted)
+        #expect(Push.Authorization(.ephemeral) == .granted)
+        #expect(Push.Authorization(.denied) == .denied)
+        #expect(Push.Authorization(.notDetermined) == .undetermined)
+    }
+
+    @Test func registerAsksThenWaitsForTheAppDelegate() async {
+        let world = World(.undetermined)
+        world.onRegister = { push in
+            Task { @MainActor in push.didRegister(deviceToken: bytes) }
+        }
+        let push = world.push()
+
+        let reply = await push.register(asking: true)
+
+        #expect(world.prompts == 1)
+        #expect(reply == Push.Reply(authorization: .granted, device: "Rita's iPhone", token: "000fa1ff"))
+        #expect(push.token == "000fa1ff")
+    }
+
+    @Test func statusNeverAsks() async {
+        let world = World(.undetermined)
+        let push = world.push()
+
+        let reply = await push.register(asking: false)
+
+        #expect(world.prompts == 0)
+        #expect(world.registrations == 0)
+        #expect(reply == Push.Reply(authorization: .undetermined, device: "Rita's iPhone", token: nil))
+    }
+
+    @Test func aNoIsAnswerWithoutAToken() async {
+        let world = World(.undetermined, allow: false)
+        let push = world.push()
+
+        let reply = await push.register(asking: true)
+
+        #expect(reply.authorization == .denied)
+        #expect(reply.token == nil)
+        #expect(world.registrations == 0)
+
+        _ = await push.register(asking: true)
+        #expect(world.prompts == 1)
+    }
+
+    @Test func withATokenAlreadyItAnswersAtOnceAndStillRegisters() async {
+        let world = World(.granted)
+        let push = world.push()
+        push.didRegister(deviceToken: bytes)
+
+        let reply = await push.register(asking: false)
+
+        #expect(reply.token == "000fa1ff")
+        #expect(world.registrations == 1)
+    }
+
+    @Test func aFailedRegistrationAnswersWithoutAToken() async {
+        let world = World(.granted)
+        world.onRegister = { push in
+            Task { @MainActor in push.didFailToRegister(URLError(.notConnectedToInternet)) }
+        }
+        let push = world.push()
+
+        let reply = await push.register(asking: false)
+
+        #expect(reply == Push.Reply(authorization: .granted, device: "Rita's iPhone", token: nil))
+    }
+
+    @Test func withoutTheAppDelegateItGivesUpAfterTheTimeout() async {
+        let world = World(.granted)
+        let push = world.push()
+
+        let reply = await push.register(asking: false)
+
+        #expect(reply.token == nil)
+        #expect(world.registrations == 1)
+    }
+
+    @Test func aRotatedTokenReplacesTheOldOne() async {
+        let world = World(.granted)
+        let push = world.push()
+        push.didRegister(deviceToken: bytes)
+        push.didRegister(deviceToken: Data([0xab]))
+
+        #expect(await push.register(asking: false).token == "ab")
+    }
+}
