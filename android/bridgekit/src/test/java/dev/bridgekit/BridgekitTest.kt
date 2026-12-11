@@ -18,6 +18,7 @@ class BridgekitTest {
             listOf(
                 "title-menu", "segments", "confirm", "contact-picker", "contacts",
                 "toast", "haptic", "menu", "nav-button", "fab", "tab-action", "review", "keyboard", "logo", "lock", "toolbar",
+                "alert", "button", "review-prompt", "share", "theme",
                 "push", "permissions"
             ),
             Bridgekit.components.map { it.name }

@@ -26,7 +26,7 @@ struct IconTests {
         #expect(Bridgekit.components.map { $0.name } == [
             "title-menu", "segments", "confirm", "contact-picker", "contacts",
             "toast", "haptic", "menu", "nav-button", "fab", "tab-action", "review", "keyboard", "logo", "lock", "toolbar", "search",
-            "push", "permissions"
+            "alert", "button", "review-prompt", "share", "theme", "push", "permissions"
         ])
     }
 }
