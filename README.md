@@ -44,11 +44,22 @@ bridgekit/
 | `lock` | Locks the app behind Face ID, a fingerprint or the passcode, on launch and after a while away; the page renders the switch | `LocalAuthentication`, a lock window over the app | `BiometricPrompt`, a lock view over the activity | [lock](docs/components/lock.md) |
 | `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A web strip, with a selection haptic per letter | A web strip, with a selection haptic per letter | [section-index](docs/components/section-index.md) |
 | `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon (or text) buttons and a FAB | [toolbar](docs/components/toolbar.md) |
-| `search` | A search bar in the navigation bar that drives the page's search form as you type | `UISearchController` in the navigation item | Not yet: the web form shows | [search](docs/components/search.md) |
+| `search` | A search bar in the navigation bar that drives the page's search form as you type | `UISearchController` in the navigation item | A `SearchView` toolbar action | [search](docs/components/search.md) |
 | `push` | Asks for push permission and POSTs the device token to the server with the page's session | `UNUserNotificationCenter`, APNs token from the app delegate | `POST_NOTIFICATIONS`, the app's FCM token | [push](docs/components/push.md) |
 | `permissions` | What the person allowed (notifications, contacts, camera, location) for CSS, and a button to the app's Settings | `UNUserNotificationCenter`, `CNContactStore`, `AVCaptureDevice`, `CLLocationManager` | `checkSelfPermission`, app settings | [permissions](docs/components/permissions.md) |
 | `share` | A share button for the page (or a URL) in the navigation bar, or the share sheet from the page's button | `UIActivityViewController` | `ACTION_SEND` chooser | [share](docs/components/share.md) |
 | `theme` | Forces light or dark mode from the page | `overrideUserInterfaceStyle` on the windows | `AppCompatDelegate.setDefaultNightMode` | [theme](docs/components/theme.md) |
+| `scan` | A button that reads a QR code or barcode into a field, a submit or a visit | VisionKit `DataScannerViewController` | Google's code scanner, no camera permission | [scan](docs/components/scan.md) |
+| `sign-in` | Sign in with Apple and Google natively; the id token is posted to the server | `ASAuthorizationController`; Google's OAuth in `ASWebAuthenticationSession` | Credential Manager, Sign in with Google | [sign-in](docs/components/sign-in.md) |
+| `verify` | Face ID, Touch ID or the passcode before a click or submit goes ahead | `LAContext` | `BiometricPrompt` with the screen lock | [verify](docs/components/verify.md) |
+| `date-picker` | Date and time fields that open a native picker with a minute step | `UIDatePicker` in a sheet | Material date and time pickers | [date-picker](docs/components/date-picker.md) |
+| `add-contact` | Saves a person or business to the address book; a vCard in browsers | `CNContactViewController(forNewContact:)` | The contacts app's insert screen | [add-contact](docs/components/add-contact.md) |
+| `document-scan` | Scans pages into a file input as a PDF or JPEGs | VisionKit `VNDocumentCameraViewController` | ML Kit's document scanner | [document-scan](docs/components/document-scan.md) |
+| `location` | The phone's position, once, into form fields | `CLLocationManager.requestLocation` | `LocationManagerCompat.getCurrentLocation` | [location](docs/components/location.md) |
+| `maps` | A place opens in Apple Maps, Google Maps or Waze, with directions | The installed apps, an action sheet to choose | A `geo:` intent through the chooser | [maps](docs/components/maps.md) |
+| `preview` | A file link opens in the system viewer, with share, using the page's session | `WKWebView.startDownload` + Quick Look | Download with the WebView's cookies, `ACTION_VIEW` via a `FileProvider` | [preview](docs/components/preview.md) |
+| `shortcuts` | The app icon's quick actions, set by the page | `UIApplicationShortcutItem`s | `ShortcutManagerCompat` dynamic shortcuts | [shortcuts](docs/components/shortcuts.md) |
+| `app-update` | The app's version for the page, an update banner below a minimum, the store | Bundle version, App Store link | Play's in-app update | [app-update](docs/components/app-update.md) |
 
 `share` and `theme` are based on Joe Masilotti's
 [bridge-components](https://github.com/joemasilotti/bridge-components)
@@ -287,7 +298,7 @@ over one lands on the nearest live entry. The app styles and places it.
 
 The form is the search; in the apps a native bar types into its field and
 loads each search into `frame:`, so the screen stays. The placeholder is
-the field's. iOS only for now; Android shows the form.
+the field's.
 
 ### toolbar
 
@@ -304,6 +315,48 @@ apart at the end, and more items go in a "⋯" menu. On iOS it belongs on a
 screen without a tab bar (`Hotwire.config.hideTabBarWhenPushed`).
 `label: true` on a button shows its title, each platform its native way:
 text instead of the icon on iOS, text beside it on Android.
+
+### scan, document-scan, location
+
+```erb
+<%= render Bridgekit::Scan.new(label: "Scan ticket", field: "#check_in_code", submit: true) %>
+<%= render Bridgekit::DocumentScan.new(label: "Scan receipt", input: "#expense_receipt") %>
+<%= render Bridgekit::Location.new(label: "Use my location", fields: { latitude: "#lat", longitude: "#lng" }) %>
+```
+
+Buttons with no web version: hidden in browsers, so keep the field, the file
+input or the address typeable. They need `NSCameraUsageDescription` and
+`NSLocationWhenInUseUsageDescription` on iOS.
+
+### sign-in
+
+```erb
+<%= render Bridgekit::SignIn.new(provider: :apple, url: native_session_path, nonce: session[:sign_in_nonce], label: "Sign in with Apple") %>
+<%= render Bridgekit::SignIn.new(provider: :google, url: native_session_path, nonce: session[:sign_in_nonce], label: "Continue with Google") %>
+```
+
+A form that posts `provider` and `id_token` to the server after the native
+sheet; verify the token there (see the docs). Browsers keep the app's own
+web sign-in.
+
+### verify, date-picker, preview
+
+```erb
+<%= button_to "Delete account", account_path, method: :delete, form: { data: Bridgekit::Verify.data(reason: "Delete your account", on: :submit) } %>
+<%= form.datetime_field :starts_at, data: Bridgekit::DatePicker.data(minute_interval: 15) %>
+<%= link_to "Invoice", invoice_path(@invoice, format: :pdf), data: Bridgekit::Preview.data %>
+```
+
+Data for the app's own elements, which keep working in browsers.
+
+### add-contact, maps, shortcuts, app-update
+
+```erb
+<%= render Bridgekit::AddContact.new(label: "Add to contacts", contact: { given_name: "Rita", phone: "+34 600 12 34 56" }) %>
+<%= render Bridgekit::MapsLink.new(address: @salon.address, name: @salon.name, directions: true) %>
+<%= render Bridgekit::Shortcuts.new(items: [{ title: "New booking", href: new_booking_path, icon: "plus" }]) %>
+<%= render Bridgekit::AppUpdate.new(minimum: "1.4.0", app_store_id: "6450000000") { … } %>
+```
 
 ## Install
 
@@ -372,7 +425,12 @@ contact picker needs no `Info.plist` key; `contacts` needs
 the first page. `push` needs the Push Notifications capability, and the
 app delegate to hand APNs' answer on with `Bridgekit.post(.deviceToken, deviceToken)`
 and `Bridgekit.post(.deviceTokenFailed, error)`: see [events](docs/events.md),
-bridgekit's channel between the app's native code and its components.
+bridgekit's channel between the app's native code and its components. `scan` and
+`document-scan` need `NSCameraUsageDescription`, `location`
+`NSLocationWhenInUseUsageDescription`, `verify` `NSFaceIDUsageDescription`,
+`sign-in` the Sign in with Apple capability (and `SignInComponent.googleClientID`
+for Google), `maps` `LSApplicationQueriesSchemes` (comgooglemaps, waze), and
+`shortcuts` a line in the scene delegate to route a tapped shortcut.
 
 ### Android
 
@@ -410,6 +468,16 @@ app's manifest, and asks for it at runtime. `lock` needs
 `AppLock.install(this)` in `Application.onCreate`, and no permission; the
 library brings `androidx.biometric` and `androidx.lifecycle:lifecycle-process`. bridgekit parses its own messages,
 so it doesn't mind which `Hotwire.config.jsonConverter` the app uses.
+
+`scan` and `document-scan` use Play services' own scanner screens (no
+`CAMERA` permission). `location` needs `ACCESS_FINE_LOCATION` and
+`ACCESS_COARSE_LOCATION` in the manifest. `sign-in` needs the web OAuth
+client id (`SignInComponent.googleServerClientId` or the string
+`bridgekit_google_client_id`). `shortcuts` needs one line in the launcher
+activity to route a tapped shortcut, and `preview` brings its own
+`FileProvider` in the library's manifest. The library brings ML Kit's code
+and document scanners, `androidx.credentials` with Google ID, and Play's
+in-app updates.
 
 ## Local development
 
