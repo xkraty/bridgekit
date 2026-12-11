@@ -174,9 +174,11 @@ public final class AppLock: NSObject {
     /// Turns the lock off and takes the lock screen away: for sign-out.
     public func disable() {
         var settings = settings
+        let was = settings.enabled
         settings.enabled = false
         self.settings = settings
         unlock()
+        if was { Bridgekit.post(.lockEnabled, false) }
     }
 
     // MARK: The component's
@@ -205,6 +207,7 @@ public final class AppLock: NSObject {
 
         next.enabled = true
         settings = next
+        Bridgekit.post(.lockEnabled, true)
         return true
     }
 

@@ -13,14 +13,17 @@
 //  Native → web, the reply:
 //    { authorization: "granted" | "denied" | "undetermined", platform: "apple", device, token? }
 //
-//  The token reaches the app delegate, not a page, so the app forwards it:
+//  The token reaches the app delegate, not a page, so the app forwards it
+//  on bridgekit's event channel (Events.swift):
 //
 //      func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-//          Push.shared.didRegister(deviceToken: deviceToken)
+//          Bridgekit.post(.deviceToken, deviceToken)
 //      }
 //      func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-//          Push.shared.didFailToRegister(error)
+//          Bridgekit.post(.deviceTokenFailed, error)
 //      }
+//
+//  Each token is posted back as .pushToken, for app code that wants it too.
 //
 //  The token goes back through the page rather than straight to the
 //  server: the page's fetch carries its session cookie and CSRF token, so
@@ -55,8 +58,8 @@ public final class PushComponent: BridgeComponent {
 /// Push registration for the app: the permission, and the token APNs hands
 /// the app delegate. One per app.
 @MainActor
-public final class Push {
-    public internal(set) static var shared = Push()
+final class Push {
+    static var shared = Push()
 
     enum Authorization: String, Encodable {
         case granted, denied, undetermined
@@ -96,31 +99,41 @@ public final class Push {
          registerForRemoteNotifications: @escaping @MainActor () -> Void = {
              UIApplication.shared.registerForRemoteNotifications()
          },
-         deviceName: @escaping @MainActor () -> String = { UIDevice.current.name }) {
+         deviceName: @escaping @MainActor () -> String = { UIDevice.current.name },
+         events: BridgekitEvents = Bridgekit.events) {
         self.authorization = authorization
         self.requestAuthorization = requestAuthorization
         self.registerForRemoteNotifications = registerForRemoteNotifications
         self.deviceName = deviceName
+        self.events = events
+        // Replayed: a token the app delegate posted before the first page
+        // asked counts.
+        observations = [
+            events.observe(.deviceToken, replay: true) { [weak self] in self?.didRegister(deviceToken: $0) },
+            events.observe(.deviceTokenFailed) { [weak self] in self?.didFailToRegister($0) }
+        ]
     }
 
+    private let events: BridgekitEvents
+    private var observations: [BridgekitObservation] = []
+
     /// The last token APNs gave this launch, as hex.
-    public private(set) var token: String?
+    private(set) var token: String?
     private var waiting: [UUID: CheckedContinuation<String?, Never>] = [:]
     private var warned = false
 
-    // MARK: The app delegate's
+    // MARK: The app delegate's, through Bridgekit.post
 
-    /// APNs gave the app a token: call from
-    /// `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)`.
-    public func didRegister(deviceToken: Data) {
+    /// APNs gave the app a token (.deviceToken).
+    func didRegister(deviceToken: Data) {
         let token = Self.hex(deviceToken)
         self.token = token
         finish(with: token)
+        events.post(.pushToken, token)
     }
 
-    /// APNs refused (a Simulator, no Push capability): call from
-    /// `application(_:didFailToRegisterForRemoteNotificationsWithError:)`.
-    public func didFailToRegister(_ error: Error) {
+    /// APNs refused: a Simulator, no Push capability (.deviceTokenFailed).
+    func didFailToRegister(_ error: Error) {
         logger.error("push: registration failed: \(error.localizedDescription)")
         finish(with: nil)
     }
@@ -169,7 +182,7 @@ public final class Push {
         guard let continuation = waiting.removeValue(forKey: id) else { return }
         if !warned {
             warned = true
-            logger.warning("push: no token yet; does the app delegate call Push.shared.didRegister(deviceToken:)?")
+            logger.warning("push: no token yet; does the app delegate call Bridgekit.post(.deviceToken, deviceToken)?")
         }
         continuation.resume(returning: nil)
     }

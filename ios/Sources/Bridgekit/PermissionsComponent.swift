@@ -28,7 +28,7 @@ import UserNotifications
 public final class PermissionsComponent: BridgeComponent {
     override public nonisolated class var name: String { "permissions" }
 
-    private var observer: NSObjectProtocol?
+    nonisolated(unsafe) private var observer: NSObjectProtocol?
 
     override public func onReceive(message: Message) {
         switch message.event {

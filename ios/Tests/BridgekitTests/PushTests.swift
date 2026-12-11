@@ -15,6 +15,7 @@ struct PushTests {
         var prompts = 0
         var registrations = 0
         var onRegister: (Push) -> Void = { _ in }
+        let events = BridgekitEvents()
 
         init(_ authorization: Push.Authorization, allow: Bool = true) {
             self.authorization = authorization
@@ -29,7 +30,8 @@ struct PushTests {
                                 return self.allow
                             },
                             registerForRemoteNotifications: {},
-                            deviceName: { "Rita's iPhone" })
+                            deviceName: { "Rita's iPhone" },
+                            events: events)
             push.registerForRemoteNotifications = { [unowned push] in
                 self.registrations += 1
                 self.onRegister(push)
@@ -132,5 +134,32 @@ struct PushTests {
         push.didRegister(deviceToken: Data([0xab]))
 
         #expect(await push.register(asking: false).token == "ab")
+    }
+}
+
+@MainActor
+@Suite(.serialized)
+struct PushEventsTests {
+    @Test func theAppDelegatePostsTheTokenAndTheAppHearsItBack() async {
+        let events = BridgekitEvents()
+        var heard: [String] = []
+        events.observe(.pushToken) { heard.append($0) }
+        let push = Push(authorization: { .granted }, requestAuthorization: { true },
+                        registerForRemoteNotifications: { events.post(.deviceToken, Data([0xab, 0x01])) },
+                        deviceName: { "iPhone" }, events: events)
+
+        let reply = await push.register(asking: false)
+
+        #expect(reply.token == "ab01")
+        #expect(heard == ["ab01"])
+    }
+
+    @Test func aTokenPostedBeforePushStartedCounts() async {
+        let events = BridgekitEvents()
+        events.post(.deviceToken, Data([0x0f]))
+        let push = Push(authorization: { .granted }, requestAuthorization: { true },
+                        registerForRemoteNotifications: {}, deviceName: { "iPhone" }, events: events)
+
+        #expect(push.token == "0f")
     }
 }
