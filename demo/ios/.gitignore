@@ -1,3 +1,4 @@
 /Config/Local.xcconfig
 xcuserdata/
 /build/
+*.xcodeproj/project.xcworkspace/
