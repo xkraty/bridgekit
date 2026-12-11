@@ -55,6 +55,7 @@ object Bridgekit {
         BridgeComponentFactory("verify", ::VerifyComponent),
         BridgeComponentFactory("date-picker", ::DatePickerComponent),
         BridgeComponentFactory("add-contact", ::AddContactComponent),
+        BridgeComponentFactory("save-contact", ::SaveContactComponent),
         BridgeComponentFactory("document-scan", ::DocumentScanComponent),
         BridgeComponentFactory("location", ::LocationComponent),
         BridgeComponentFactory("maps", ::MapsComponent),
