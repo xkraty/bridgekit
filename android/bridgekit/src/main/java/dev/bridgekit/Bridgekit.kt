@@ -48,7 +48,18 @@ object Bridgekit {
         BridgeComponentFactory("share", ::ShareComponent),
         BridgeComponentFactory("theme", ::ThemeComponent),
         BridgeComponentFactory("push", ::PushComponent),
-        BridgeComponentFactory("permissions", ::PermissionsComponent)
+        BridgeComponentFactory("permissions", ::PermissionsComponent),
+        BridgeComponentFactory("scan", ::ScanComponent),
+        BridgeComponentFactory("sign-in", ::SignInComponent),
+        BridgeComponentFactory("verify", ::VerifyComponent),
+        BridgeComponentFactory("date-picker", ::DatePickerComponent),
+        BridgeComponentFactory("add-contact", ::AddContactComponent),
+        BridgeComponentFactory("document-scan", ::DocumentScanComponent),
+        BridgeComponentFactory("location", ::LocationComponent),
+        BridgeComponentFactory("maps", ::MapsComponent),
+        BridgeComponentFactory("preview", ::PreviewComponent),
+        BridgeComponentFactory("shortcuts", ::ShortcutsComponent),
+        BridgeComponentFactory("app-update", ::AppUpdateComponent)
     )
 
     /** The channel between the app's native code and the components: docs/events.md. */

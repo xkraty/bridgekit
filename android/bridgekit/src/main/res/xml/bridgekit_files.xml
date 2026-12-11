@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What bridgekit's file provider shares: preview's downloads only. -->
+<paths>
+    <cache-path name="preview" path="bridgekit-preview/" />
+</paths>
