@@ -11,7 +11,7 @@ the server's redirect is followed like any sign-in form's.
 | Rails | `Bridgekit::SignIn` (`app/components/bridgekit/sign_in.rb`) |
 | Web | `bridgekit--sign-in` (`app/javascript/bridgekit/controllers/sign_in_controller.js`) |
 | iOS | `SignInComponent` (`ios/Sources/Bridgekit/SignInComponent.swift`) |
-| Android | Not yet |
+| Android | `SignInComponent` (`android/bridgekit/src/main/java/dev/bridgekit/SignInComponent.kt`) |
 
 ## Markup
 
@@ -105,4 +105,4 @@ Native → web, the reply:
   or Info.plist's `GIDClientID`. The redirect is the reversed client id
   and needs no URL type. The token's audience is that client id. iOS asks
   "App wants to use google.com to sign in" first; that is the system's.
-- **Android:** to come (Credential Manager with Sign in with Google).
+- **Android:** Credential Manager with Sign in with Google (`GetSignInWithGoogleOption`, the account sheet). Create a **Web application** OAuth client in Google Cloud (Google issues Android tokens to it) plus an Android client for the package and signing key, and give the web client's id as `SignInComponent.googleServerClientId` or a string resource `bridgekit_google_client_id`. The token's audience is the web client id, so the server accepts both ids. Apple: `unavailable`, and its button hides itself.

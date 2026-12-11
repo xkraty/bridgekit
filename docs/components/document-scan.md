@@ -9,7 +9,7 @@ one PDF, or as one JPEG a page: receipts, signed forms, IDs.
 | Rails | `Bridgekit::DocumentScan` (`app/components/bridgekit/document_scan.rb`) |
 | Web | `bridgekit--document-scan` (`app/javascript/bridgekit/controllers/document_scan_controller.js`) |
 | iOS | `DocumentScanComponent` (`ios/Sources/Bridgekit/DocumentScanComponent.swift`) |
-| Android | Not yet |
+| Android | `DocumentScanComponent` (`android/bridgekit/src/main/java/dev/bridgekit/DocumentScanComponent.kt`) |
 
 ## Markup
 
@@ -55,4 +55,4 @@ Native → web, the reply (`data` in base64):
 
 - **iOS:** VisionKit's `VNDocumentCameraViewController`. The app's
   `Info.plist` needs `NSCameraUsageDescription`.
-- **Android:** to come (ML Kit's document scanner, which needs no camera permission).
+- **Android:** ML Kit's document scanner (Play services' own screen, so no `CAMERA` permission; it also lets the person import from the gallery). `unavailable` without Play services. Pages come as ML Kit makes them.

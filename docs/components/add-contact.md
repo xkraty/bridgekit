@@ -9,7 +9,7 @@ before saving. A client's card, a venue, a support line.
 | Rails | `Bridgekit::AddContact` (`app/components/bridgekit/add_contact.rb`) |
 | Web | `bridgekit--add-contact` (`app/javascript/bridgekit/controllers/add_contact_controller.js`) |
 | iOS | `AddContactComponent` (`ios/Sources/Bridgekit/AddContactComponent.swift`) |
-| Android | Not yet |
+| Android | `AddContactComponent` (`android/bridgekit/src/main/java/dev/bridgekit/AddContactComponent.kt`) |
 
 ## Markup
 
@@ -52,4 +52,4 @@ Native → web, the reply: `{ "status": "saved" }`.
 - **iOS:** `CNContactViewController(forNewContact:)`, the system's own
   card, so no Contacts permission or usage description is needed. `note`
   is not written: iOS needs a special entitlement for notes.
-- **Android:** to come (`ContactsContract.Intents.Insert`).
+- **Android:** `ContactsContract.Intents.Insert`, the contacts app's new-contact screen: no contacts permission. Up to three phones and three emails; the URL goes into the note. Some contacts apps report a save as `cancelled`.

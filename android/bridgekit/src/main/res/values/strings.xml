@@ -10,4 +10,6 @@
     <string name="bridgekit_clear">Clear</string>
     <!-- The title of the chooser of maps apps. -->
     <string name="bridgekit_open_in_maps">Open in</string>
+    <!-- The search button's label (TalkBack), when the page's field has no placeholder. -->
+    <string name="bridgekit_search">Search</string>
 </resources>

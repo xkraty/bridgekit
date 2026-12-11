@@ -1,7 +1,8 @@
 // The web half of the "verify" bridge component: asks for Face ID, Touch ID
 // or the phone's passcode before a click or a form submit goes ahead, such
 // as deleting an account or showing a card number. Native halves:
-// ios/Sources/Bridgekit/VerifyComponent.swift (Android not yet).
+// ios/Sources/Bridgekit/VerifyComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/VerifyComponent.kt.
 // Put on an element by Bridgekit::Verify.data; contract in
 // docs/components/verify.md.
 //

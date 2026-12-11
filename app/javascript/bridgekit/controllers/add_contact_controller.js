@@ -1,7 +1,8 @@
 // The web half of the "add-contact" bridge component: a link that offers to
 // save a person or a business to the phone's address book, on the system's
 // new-contact card. Native halves:
-// ios/Sources/Bridgekit/AddContactComponent.swift (Android not yet).
+// ios/Sources/Bridgekit/AddContactComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/AddContactComponent.kt.
 // Rendered by Bridgekit::AddContact; contract in docs/components/add-contact.md.
 //
 // Web → native:

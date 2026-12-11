@@ -10,7 +10,7 @@ that.
 | Rails | `Bridgekit::Preview.data` (`app/components/bridgekit/preview.rb`) |
 | Web | `bridgekit--preview` (`app/javascript/bridgekit/controllers/preview_controller.js`) |
 | iOS | `PreviewComponent` (`ios/Sources/Bridgekit/PreviewComponent.swift`) |
-| Android | Not yet |
+| Android | `PreviewComponent` (`android/bridgekit/src/main/java/dev/bridgekit/PreviewComponent.kt`) |
 
 ## Markup
 
@@ -45,4 +45,4 @@ Native → web, the reply: `{ "status": "shown" }`.
 - **iOS:** `WKWebView.startDownload` (the web view's session) to a folder
   of its own in the temporary folder, then `QLPreviewController`. The file
   is deleted when the viewer closes.
-- **Android:** to come.
+- **Android:** Downloads with the WebView's cookies for the URL into the cache, then `ACTION_VIEW` through bridgekit's own `FileProvider` (declared in the library's manifest, authority `<applicationId>.bridgekit.files`) with a read grant, in a chooser of viewers.

@@ -1,7 +1,8 @@
 // The web half of the "document-scan" bridge component: a button that opens
 // the system's document scanner (edges found, perspective fixed) and puts
 // the pages into a file input as one PDF, or as JPEGs. Native halves:
-// ios/Sources/Bridgekit/DocumentScanComponent.swift (Android not yet).
+// ios/Sources/Bridgekit/DocumentScanComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/DocumentScanComponent.kt.
 // Rendered by Bridgekit::DocumentScan; contract in docs/components/document-scan.md.
 //
 // Web → native:

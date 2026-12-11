@@ -2,7 +2,8 @@
 // version of the app it runs in, shows the element (an "Update the app"
 // banner) when that version is older than the minimum, and opens the
 // store. Native halves: ios/Sources/Bridgekit/AppUpdateComponent.swift
-// (Android not yet). Rendered by Bridgekit::AppUpdate; contract in
+// and
+// android/bridgekit/src/main/java/dev/bridgekit/AppUpdateComponent.kt. Rendered by Bridgekit::AppUpdate; contract in
 // docs/components/app-update.md.
 //
 // Web → native:

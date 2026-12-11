@@ -10,7 +10,7 @@ pickers have no minute step on iOS.
 | Rails | `Bridgekit::DatePicker.data` (`app/components/bridgekit/date_picker.rb`) |
 | Web | `bridgekit--date-picker` (`app/javascript/bridgekit/controllers/date_picker_controller.js`) |
 | iOS | `DatePickerComponent` (`ios/Sources/Bridgekit/DatePickerComponent.swift`) |
-| Android | Not yet |
+| Android | `DatePickerComponent` (`android/bridgekit/src/main/java/dev/bridgekit/DatePickerComponent.kt`) |
 
 ## Markup
 
@@ -55,4 +55,4 @@ Native → web, the reply: `{ "status": "picked", "value": "2026-12-11T09:30" }`
 
 - **iOS:** `UIDatePicker` (`.inline` for dates, `.wheels` for times) in a
   sheet as tall as the picker, with Cancel, Done and Clear.
-- **Android:** to come (Material date and time pickers).
+- **Android:** `MaterialDatePicker` (days outside `min`/`max` can't be picked), then `MaterialTimePicker` for times; the time is rounded to the minute step and kept between `min` and `max`. Material's pickers have no Clear button, so Android never answers `cleared`.

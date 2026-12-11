@@ -14,7 +14,7 @@ submits a server-side search form, and keeps the form as the web fallback.
 | Rails | `Bridgekit::Search` (`app/components/bridgekit/search.rb`) |
 | Web | `bridgekit--search` (`app/javascript/bridgekit/controllers/search_controller.js`) |
 | iOS | `SearchComponent` (`ios/Sources/Bridgekit/SearchComponent.swift`) |
-| Android | Not yet: the form shows |
+| Android | `SearchComponent` (`android/bridgekit/src/main/java/dev/bridgekit/SearchComponent.kt`) |
 
 ## Markup
 
@@ -55,8 +55,7 @@ submitted, and the page filters what it has.
 
 ## Web fallback
 
-The form is the search in browsers, and in an app without the component
-(Android, for now). Its wrapper is `display: contents`, so it lays out as
+The form is the search in browsers, and in an app without the component. Its wrapper is `display: contents`, so it lays out as
 if the form stood alone. In a shell with the component the wrapper is
 hidden, and the form stays in the page: it is what the bar fills and
 submits.
@@ -91,5 +90,8 @@ The web writes `query` into the field and, `delay` ms after the last reply
   and phone numbers. The page's query becomes the bar's text on `connect`
   without being sent back. The same screen keeps its bar across reloads;
   `disconnect` removes it only if it is still bridgekit's.
-- **Android:** not built yet. The app doesn't advertise `search`, so the
-  form shows.
+- **Android:** a collapsible `SearchView` action in the toolbar, open
+  from the start when the page has a query. The keyboard's Search key
+  submits; closing the field clears the search, as iOS's Cancel does. The
+  page's query becomes the field's text without being sent back, and the
+  action goes with the page that asked for it.

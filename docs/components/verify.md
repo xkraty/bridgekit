@@ -10,7 +10,7 @@ verified, so the link, button or form does what it always does.
 | Rails | `Bridgekit::Verify.data` (`app/components/bridgekit/verify.rb`) |
 | Web | `bridgekit--verify` (`app/javascript/bridgekit/controllers/verify_controller.js`) |
 | iOS | `VerifyComponent` (`ios/Sources/Bridgekit/VerifyComponent.swift`) |
-| Android | Not yet |
+| Android | `VerifyComponent` (`android/bridgekit/src/main/java/dev/bridgekit/VerifyComponent.kt`) |
 
 ## Markup
 
@@ -49,4 +49,4 @@ Native → web, the reply: `{ "status": "verified" }`.
   biometrics with the passcode as the fallback. Face ID needs
   `NSFaceIDUsageDescription` in the app's `Info.plist` (as for `lock`);
   without it the reply is `unavailable`.
-- **Android:** to come (`BiometricPrompt` with the device credential).
+- **Android:** `BiometricPrompt` with the screen lock as the fallback (strong biometrics from Android 11, weak before). `unavailable` with no screen lock.

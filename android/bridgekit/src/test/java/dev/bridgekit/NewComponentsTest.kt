@@ -204,3 +204,11 @@ class ShortcutsTest {
         assertEquals(listOf("A", "C", "D", "E"), Shortcuts.valid(items).map { it.title })
     }
 }
+
+class SearchTest {
+    @Test
+    fun repliesWithTheQueryAndSubmitOnlyWhenSubmitted() {
+        assertEquals("""{"query":"rit"}""", Search.reply("rit", submit = false))
+        assertEquals("""{"query":"rita","submit":true}""", Search.reply("rita", submit = true))
+    }
+}

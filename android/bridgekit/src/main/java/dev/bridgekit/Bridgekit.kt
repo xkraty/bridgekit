@@ -45,6 +45,7 @@ object Bridgekit {
         BridgeComponentFactory("logo", ::LogoComponent),
         BridgeComponentFactory("lock", ::LockComponent),
         BridgeComponentFactory("toolbar", ::ToolbarComponent),
+        BridgeComponentFactory("search", ::SearchComponent),
         BridgeComponentFactory("share", ::ShareComponent),
         BridgeComponentFactory("theme", ::ThemeComponent),
         BridgeComponentFactory("push", ::PushComponent),

@@ -17,7 +17,7 @@ class BridgekitTest {
         assertEquals(
             listOf(
                 "title-menu", "segments", "confirm", "contact-picker", "contacts",
-                "toast", "haptic", "menu", "nav-button", "fab", "tab-action", "review", "keyboard", "logo", "lock", "toolbar",
+                "toast", "haptic", "menu", "nav-button", "fab", "tab-action", "review", "keyboard", "logo", "lock", "toolbar", "search",
                 "share", "theme",
                 "push", "permissions", "scan", "sign-in", "verify", "date-picker", "add-contact",
                 "document-scan", "location", "maps", "preview", "shortcuts", "app-update"

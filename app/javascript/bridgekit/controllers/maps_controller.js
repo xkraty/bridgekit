@@ -1,7 +1,8 @@
 // The web half of the "maps" bridge component: a link to a place that opens
 // in the person's maps app (Apple Maps, Google Maps or Waze), with a choice
 // when several are installed. Native halves:
-// ios/Sources/Bridgekit/MapsComponent.swift (Android not yet).
+// ios/Sources/Bridgekit/MapsComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/MapsComponent.kt.
 // Rendered by Bridgekit::MapsLink; contract in docs/components/maps.md.
 //
 // Web → native:

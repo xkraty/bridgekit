@@ -1,7 +1,8 @@
 // The web half of the "search" bridge component: a native search bar in the
-// navigation bar drives the page's own search form. Native half:
-// ios/Sources/Bridgekit/SearchComponent.swift (Android: not yet, the form
-// shows). Rendered by Bridgekit::Search; contract in docs/components/search.md.
+// navigation bar drives the page's own search form. Native halves:
+// ios/Sources/Bridgekit/SearchComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/SearchComponent.kt.
+// Rendered by Bridgekit::Search; contract in docs/components/search.md.
 //
 // Web → native:
 //   "connect"    { query, placeholder? }  the field's value and placeholder,

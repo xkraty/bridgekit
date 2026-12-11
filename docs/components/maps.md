@@ -9,7 +9,7 @@ are several. Directions from where the person is, on request.
 | Rails | `Bridgekit::MapsLink` (`app/components/bridgekit/maps_link.rb`) |
 | Web | `bridgekit--maps` (`app/javascript/bridgekit/controllers/maps_controller.js`) |
 | iOS | `MapsComponent` (`ios/Sources/Bridgekit/MapsComponent.swift`) |
-| Android | Not yet |
+| Android | `MapsComponent` (`android/bridgekit/src/main/java/dev/bridgekit/MapsComponent.kt`) |
 
 ## Markup
 
@@ -54,4 +54,4 @@ Web → native: `open` with `{ "address": "…", "latitude": 28.12, "longitude":
 
   Without them, or with only Apple Maps, it opens straight away;
   otherwise an action sheet offers the apps.
-- **Android:** to come (a `geo:` intent, which offers every maps app).
+- **Android:** A `geo:` URI through the system's chooser, which offers every maps app installed (Google Maps, Waze, Organic Maps…). Directions open Google Maps' universal URL: its app, else the browser.

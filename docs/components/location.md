@@ -9,7 +9,7 @@ near me.
 | Rails | `Bridgekit::Location` (`app/components/bridgekit/location.rb`) |
 | Web | `bridgekit--location` (`app/javascript/bridgekit/controllers/location_controller.js`) |
 | iOS | `LocationComponent` (`ios/Sources/Bridgekit/LocationComponent.swift`) |
-| Android | Not yet |
+| Android | `LocationComponent` (`android/bridgekit/src/main/java/dev/bridgekit/LocationComponent.kt`) |
 
 ## Markup
 
@@ -54,4 +54,4 @@ Native → web, the reply:
   using the app" permission the first time. The app's `Info.plist` needs
   `NSLocationWhenInUseUsageDescription`. A person who allowed only an
   approximate location gets one; `permissions` reports that as `limited`.
-- **Android:** to come.
+- **Android:** Asks for `ACCESS_FINE_LOCATION` with `ACCESS_COARSE_LOCATION` (so the person can pick approximate), or coarse alone when not precise; declare them in the app's manifest. Then `LocationManagerCompat.getCurrentLocation` on the fused provider (Android 12+), else GPS or the network: no Play services needed.

@@ -1,8 +1,8 @@
 // The web half of the "date-picker" bridge component: a date, time or
 // date-and-time field that opens the system's picker in a sheet, with a
 // minute step (every 15 minutes) and the field's min and max. Native
-// halves: ios/Sources/Bridgekit/DatePickerComponent.swift (Android not
-// yet). Put on an <input> by Bridgekit::DatePicker.data; contract in
+// halves: ios/Sources/Bridgekit/DatePickerComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/DatePickerComponent.kt. Put on an <input> by Bridgekit::DatePicker.data; contract in
 // docs/components/date-picker.md.
 //
 // Web → native:

@@ -9,7 +9,7 @@ the door, a product's barcode, a QR code that links into the app.
 | Rails | `Bridgekit::Scan` (`app/components/bridgekit/scan.rb`) |
 | Web | `bridgekit--scan` (`app/javascript/bridgekit/controllers/scan_controller.js`) |
 | iOS | `ScanComponent` (`ios/Sources/Bridgekit/ScanComponent.swift`) |
-| Android | Not yet |
+| Android | `ScanComponent` (`android/bridgekit/src/main/java/dev/bridgekit/ScanComponent.kt`) |
 
 ## Markup
 
@@ -62,4 +62,4 @@ Native → web, the reply:
   later) in a sheet with Cancel; the first code read closes it with a
   success haptic. The app's `Info.plist` needs `NSCameraUsageDescription`;
   iOS asks the first time.
-- **Android:** to come (Google's code scanner, which needs no camera permission).
+- **Android:** Google's code scanner (ML Kit through Play services): its own camera screen, so no `CAMERA` permission. Its module downloads with Play services the first time; until it has, and on phones without Play services, the reply is `unavailable`.

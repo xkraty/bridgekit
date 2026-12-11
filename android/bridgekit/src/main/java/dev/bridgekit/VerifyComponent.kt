@@ -50,7 +50,7 @@ class VerifyComponent(
             replyWith(message.replacing(jsonData = """{"status":"$status"}"""))
         }
         if (verifying) return
-        val activity = bridgeDelegate.destination.fragment.activity as? FragmentActivity ?: return answer("unavailable")
+        val activity: FragmentActivity = bridgeDelegate.destination.fragment.activity ?: return answer("unavailable")
         val authenticators = Verify.authenticators(Build.VERSION.SDK_INT)
         if (BiometricManager.from(activity).canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) return answer("unavailable")
 

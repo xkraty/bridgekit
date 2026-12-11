@@ -1,7 +1,8 @@
 // The web half of the "preview" bridge component: a link to a file (a PDF,
 // an image, a spreadsheet) that opens in the system's viewer, with its
 // share button, rather than in the web view. Native halves:
-// ios/Sources/Bridgekit/PreviewComponent.swift (Android not yet).
+// ios/Sources/Bridgekit/PreviewComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/PreviewComponent.kt.
 // Put on a link by Bridgekit::Preview.data; contract in docs/components/preview.md.
 //
 // Web → native:

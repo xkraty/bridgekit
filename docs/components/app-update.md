@@ -10,7 +10,7 @@ the version to the server.
 | Rails | `Bridgekit::AppUpdate` (`app/components/bridgekit/app_update.rb`) |
 | Web | `bridgekit--app-update` (`app/javascript/bridgekit/controllers/app_update_controller.js`) |
 | iOS | `AppUpdateComponent` (`ios/Sources/Bridgekit/AppUpdateComponent.swift`) |
-| Android | Not yet |
+| Android | `AppUpdateComponent` (`android/bridgekit/src/main/java/dev/bridgekit/AppUpdateComponent.kt`) |
 
 ## Markup
 
@@ -50,4 +50,4 @@ Web → native: `status` with `{}`, answered with `{ "platform": "ios",
 
 - **iOS:** `CFBundleShortVersionString` and `CFBundleVersion`; the store
   opens at `itms-apps://apps.apple.com/app/id…`.
-- **Android:** to come (Google Play's in-app update).
+- **Android:** `versionName` and `versionCode`. Update starts Google Play's immediate in-app update when Play offers one, else opens the app's Play page; `app_store_id:` isn't needed.

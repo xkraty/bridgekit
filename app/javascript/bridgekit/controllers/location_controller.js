@@ -1,7 +1,8 @@
 // The web half of the "location" bridge component: a button that asks for
 // the phone's current position once and fills form fields with it, such as
 // a check-in or an address form's "Use my location". Native halves:
-// ios/Sources/Bridgekit/LocationComponent.swift (Android not yet).
+// ios/Sources/Bridgekit/LocationComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/LocationComponent.kt.
 // Rendered by Bridgekit::Location; contract in docs/components/location.md.
 //
 // Web → native:

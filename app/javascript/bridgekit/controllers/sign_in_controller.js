@@ -1,7 +1,8 @@
 // The web half of the "sign-in" bridge component: a form whose button signs
 // in with Apple or Google natively, then posts the id token to the server,
 // which verifies it and signs the person in. Native halves:
-// ios/Sources/Bridgekit/SignInComponent.swift (Android not yet).
+// ios/Sources/Bridgekit/SignInComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/SignInComponent.kt.
 // Rendered by Bridgekit::SignIn; contract in docs/components/sign-in.md.
 //
 // Web → native:

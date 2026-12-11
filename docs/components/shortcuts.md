@@ -10,7 +10,7 @@ sign-out.
 | Rails | `Bridgekit::Shortcuts` (`app/components/bridgekit/shortcuts.rb`) |
 | Web | `bridgekit--shortcuts` (`app/javascript/bridgekit/controllers/shortcuts_controller.js`) |
 | iOS | `ShortcutsComponent` (`ios/Sources/Bridgekit/ShortcutsComponent.swift`) |
-| Android | Not yet |
+| Android | `ShortcutsComponent` (`android/bridgekit/src/main/java/dev/bridgekit/ShortcutsComponent.kt`) |
 
 ## Markup
 
@@ -69,4 +69,8 @@ No reply.
 
 - **iOS:** `UIApplication.shared.shortcutItems`, of type
   `dev.bridgekit.shortcut` with the URL in `userInfo`.
-- **Android:** to come (`ShortcutManagerCompat` dynamic shortcuts).
+- **Android:** Dynamic shortcuts (`ShortcutManagerCompat`) that start the launcher activity with the URL. The icon is a drawable the app ships, by name. Route it in the activity's `onCreate` (once the navigator is ready) and `onNewIntent`:
+
+  ```kotlin
+  ShortcutsComponent.url(intent)?.let { delegate.navigator.route(it) }
+  ```
