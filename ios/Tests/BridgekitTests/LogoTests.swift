@@ -40,7 +40,7 @@ struct LogoTests {
 
     @Test func connectShowsTheLogoAsTheTitleWithTheLabel() async throws {
         component.didReceive(message: message("logo", "connect", Self.connect))
-        try await settle()
+        try await eventually { screen.navigationItem.titleView is UIImageView }
 
         let view = try #require(screen.navigationItem.titleView as? UIImageView)
         #expect(view.accessibilityLabel == "Example")
@@ -51,7 +51,7 @@ struct LogoTests {
     @Test func withoutALabelVoiceOverReadsTheScreensTitle() async throws {
         screen.title = "Agenda"
         component.didReceive(message: message("logo", "connect", #"{"light":"https://example.test/logo.png"}"#))
-        try await settle()
+        try await eventually { screen.navigationItem.titleView is UIImageView }
 
         #expect((screen.navigationItem.titleView as? UIImageView)?.accessibilityLabel == "Agenda")
     }

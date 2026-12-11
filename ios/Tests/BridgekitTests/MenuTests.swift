@@ -89,7 +89,7 @@ struct MenuTests {
         webView.scrollView.addSubview(anchor)
 
         anchor.removeUnlessShown(after: 0.05)
-        try await Task.sleep(nanoseconds: 200_000_000)
+        try await eventually { anchor.superview == nil }
 
         #expect(anchor.superview == nil)
     }
@@ -100,7 +100,7 @@ struct MenuTests {
         var fellBack = false
 
         anchor.removeUnlessShown(after: 0.05) { fellBack = true }
-        try await Task.sleep(nanoseconds: 200_000_000)
+        try await eventually { fellBack }
 
         #expect(fellBack)
     }

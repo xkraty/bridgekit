@@ -48,3 +48,14 @@ let people = """
   {"title":"Sign out","selected":false,"destructive":true}
 ]}
 """
+
+/// Waits on the main actor until `condition` holds, checking every 10 ms,
+/// for at most `timeout` seconds. A fixed sleep races a busy simulator on
+/// CI; this returns as soon as the work is done and only fails if it never is.
+@MainActor
+func eventually(timeout: TimeInterval = 3, _ condition: () -> Bool) async throws {
+    let deadline = Date().addingTimeInterval(timeout)
+    while !condition(), Date() < deadline {
+        try await Task.sleep(nanoseconds: 10_000_000)
+    }
+}
