@@ -157,7 +157,7 @@ enum Preview {
     }
 
     /// Quick Look's data source for one file, which it deletes once closed.
-    final class Shown: NSObject, @preconcurrency QLPreviewControllerDataSource, @preconcurrency QLPreviewControllerDelegate {
+    final class Shown: NSObject, QLPreviewControllerDataSource, @preconcurrency QLPreviewControllerDelegate {
         let file: URL
         private let onClose: () -> Void
 

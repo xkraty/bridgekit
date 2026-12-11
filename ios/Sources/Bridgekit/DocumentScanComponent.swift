@@ -56,9 +56,11 @@ public final class DocumentScanComponent: BridgeComponent {
                 self?.answer(message, .init(status: "cancelled"))
                 return
             }
-            Task.detached(priority: .userInitiated) {
-                let reply = DocumentScan.reply(for: pages, request: request)
-                await self?.answer(message, reply)
+            Task {
+                let reply = await Task.detached(priority: .userInitiated) {
+                    DocumentScan.reply(for: pages, request: request)
+                }.value
+                self?.answer(message, reply)
             }
         }
         camera.delegate = session
