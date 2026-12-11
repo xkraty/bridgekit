@@ -45,6 +45,8 @@ bridgekit/
 | `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A web strip, with a selection haptic per letter | A web strip, with a selection haptic per letter | [section-index](docs/components/section-index.md) |
 | `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon (or text) buttons and a FAB | [toolbar](docs/components/toolbar.md) |
 | `search` | A search bar in the navigation bar that drives the page's search form as you type | `UISearchController` in the navigation item | Not yet: the web form shows | [search](docs/components/search.md) |
+| `push` | Asks for push permission and POSTs the device token to the server with the page's session | `UNUserNotificationCenter`, APNs token from the app delegate | `POST_NOTIFICATIONS`, the app's FCM token | [push](docs/components/push.md) |
+| `permissions` | What the person allowed (notifications, contacts, camera, location) for CSS, and a button to the app's Settings | `UNUserNotificationCenter`, `CNContactStore`, `AVCaptureDevice`, `CLLocationManager` | `checkSelfPermission`, app settings | [permissions](docs/components/permissions.md) |
 | `alert` | A native confirm on a link or button before it goes ahead | `UIAlertController` | `AlertDialog` | [alert](docs/components/alert.md) |
 | `button` | One button in the navigation bar that clicks the element | `UIBarButtonItem` (left or right) | A Compose button in the toolbar (right only) | [button](docs/components/button.md) |
 | `review-prompt` | Asks for the store's rating prompt on a tap | `AppStore.requestReview` | Play In-App Review | [review-prompt](docs/components/review-prompt.md) |
@@ -63,6 +65,8 @@ rule below or the web-fallback CSS: each one's doc says what it does.
 
 Shared rule for every icon option: an asset the app ships first, then the
 system symbol (SF Symbols on iOS). See [icons](docs/components/icons.md).
+Buttons (nav-button, toolbar, fab) take `color:`, a hex or an app colour's
+name, and the app sets a default: see [colours](docs/components/colors.md).
 
 Replies are camelCase JSON (`givenName`, `index`). On iOS they go through
 `Hotwire.config.jsonEncoder`, so an app that sets it to
@@ -373,7 +377,10 @@ contact picker needs no `Info.plist` key; `contacts` needs
 `NSContactsUsageDescription`, saying why the app reads the address book.
 `lock` needs `NSFaceIDUsageDescription`, and `AppLock.shared.install()` in
 `application(_:didFinishLaunchingWithOptions:)` so a cold start locks before
-the first page.
+the first page. `push` needs the Push Notifications capability, and the
+app delegate to hand APNs' answer on with `Bridgekit.post(.deviceToken, deviceToken)`
+and `Bridgekit.post(.deviceTokenFailed, error)`: see [events](docs/events.md),
+bridgekit's channel between the app's native code and its components.
 
 ### Android
 

@@ -14,6 +14,8 @@ playReview = "2.0.2"
 # BiometricPrompt and the app-wide foreground/background events, for "lock".
 biometric = "1.1.0"
 lifecycle = "2.8.7"
+# FCM, compile-only for "push": the app brings it with its own Firebase setup.
+firebaseMessaging = "24.1.0"
 # Jetpack Compose, for the toolbar buttons of the components copied from
 # bridge-components (button, form, share).
 composeBom = "2025.10.01"
@@ -28,6 +30,7 @@ play-review = { group = "com.google.android.play", name = "review", version.ref 
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "lifecycle" }
 hotwire-navigation-fragments = { group = "dev.hotwire", name = "navigation-fragments", version.ref = "hotwire" }
+firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

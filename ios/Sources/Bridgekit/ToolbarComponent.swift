@@ -115,9 +115,11 @@ struct Toolbar: Decodable, Equatable {
         var enabled = true
         var label = false
         var destructive = false
+        var color: String?
 
         init(title: String, iosIcon: String? = nil, placement: Placement = .bar, enabled: Bool = true,
-             label: Bool = false, destructive: Bool = false) {
+             label: Bool = false, destructive: Bool = false, color: String? = nil) {
+            self.color = color
             self.title = title
             self.iosIcon = iosIcon
             self.placement = placement
@@ -134,10 +136,11 @@ struct Toolbar: Decodable, Equatable {
             enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
             label = try container.decodeIfPresent(Bool.self, forKey: .label) ?? false
             destructive = try container.decodeIfPresent(Bool.self, forKey: .destructive) ?? false
+            color = try? container.decodeIfPresent(String.self, forKey: .color)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case title, iosIcon, placement, enabled, label, destructive
+            case title, iosIcon, placement, enabled, label, destructive, color
         }
     }
 
@@ -199,6 +202,7 @@ struct Toolbar: Decodable, Equatable {
                                      primaryAction: UIAction(title: item.title, image: image) { _ in onTap() })
         button.isEnabled = item.enabled
         button.accessibilityLabel = item.title
+        button.tintColor = Bridgekit.tint(item.color)
         return button
     }
 }

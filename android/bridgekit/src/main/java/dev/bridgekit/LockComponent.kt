@@ -151,8 +151,10 @@ object AppLock {
     /** Turns the lock off and takes the lock screen away: for sign-out. */
     @JvmStatic
     fun disable(context: Context) {
+        val was = settings(context).enabled
         save(context, settings(context).copy(enabled = false))
         unlock()
+        if (was) Bridgekit.post(BridgekitEvent.LockEnabled, false)
         resumed?.get()?.let(::applyRecents)
     }
 
@@ -191,6 +193,7 @@ object AppLock {
             state.endAuthentication(unlocked = false)
             if (unlocked) {
                 save(activity, next.copy(enabled = true))
+                Bridgekit.post(BridgekitEvent.LockEnabled, true)
                 resumed?.get()?.let(::applyRecents)
             }
             finish(unlocked)

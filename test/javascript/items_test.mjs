@@ -47,3 +47,10 @@ test("coalesces a burst of mutations into one callback", () => {
   assert.deepEqual(observed[0].attributeFilter, ITEM_ATTRIBUTES)
   delete globalThis.MutationObserver
 })
+
+test("itemPayload carries a colour only when the item has one", () => {
+  assert.equal(itemPayload(element({ bridgeTitle: "Delete", bridgeColor: " #d33 " })).color, "#d33")
+  assert.equal(itemPayload(element({ bridgeTitle: "Save", bridgeColor: "BrandGreen" })).color, "BrandGreen")
+  assert.equal("color" in itemPayload(element({ bridgeTitle: "Save", bridgeColor: "  " })), false)
+  assert.ok(ITEM_ATTRIBUTES.includes("data-bridge-color"))
+})

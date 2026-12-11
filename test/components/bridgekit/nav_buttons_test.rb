@@ -16,6 +16,18 @@ module Bridgekit
       assert_selector "a[data-bridge-title='New'][data-bridge-ios-icon='plus'][data-bridge-side='right']"
     end
 
+    test "a button's colour goes to the native side" do
+      render_inline(NavButtons.new) { |bar| bar.with_button title: "Delete", click: "#delete", color: "#d33" }
+
+      assert_selector "button[data-bridge-color='#d33']"
+    end
+
+    test "no colour, no attribute" do
+      render_inline(NavButtons.new) { |bar| bar.with_button title: "Save", click: "#save", color: "" }
+
+      assert_no_selector "button[data-bridge-color]"
+    end
+
     test "keeps the caller's data on a button" do
       render_inline(NavButtons.new) { |bar| bar.with_button title: "New", href: "/new", data: { testid: "new" } }
 

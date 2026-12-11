@@ -91,12 +91,14 @@ struct NavButtons: Decodable, Equatable {
         var iosIcon: String?
         var side: Side = .right
         var enabled = true
+        var color: String?
 
-        init(title: String, iosIcon: String? = nil, side: Side = .right, enabled: Bool = true) {
+        init(title: String, iosIcon: String? = nil, side: Side = .right, enabled: Bool = true, color: String? = nil) {
             self.title = title
             self.iosIcon = iosIcon
             self.side = side
             self.enabled = enabled
+            self.color = color
         }
 
         init(from decoder: any Decoder) throws {
@@ -105,10 +107,11 @@ struct NavButtons: Decodable, Equatable {
             iosIcon = try container.decodeIfPresent(String.self, forKey: .iosIcon)
             side = (try? container.decodeIfPresent(Side.self, forKey: .side)) ?? .right
             enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+            color = try? container.decodeIfPresent(String.self, forKey: .color)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case title, iosIcon, side, enabled
+            case title, iosIcon, side, enabled, color
         }
     }
 
@@ -121,6 +124,7 @@ struct NavButtons: Decodable, Equatable {
                                    primaryAction: UIAction(title: button.title, image: image) { _ in onTap() })
         item.isEnabled = button.enabled
         item.accessibilityLabel = button.title
+        item.tintColor = Bridgekit.tint(button.color)
         return item
     }
 
