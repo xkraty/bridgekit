@@ -5,6 +5,9 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import dev.bridgekit.Bridgekit
+import dev.bridgekit.BridgekitEvent
+import dev.bridgekit.BridgekitObservation
 import dev.bridgekit.ShortcutsComponent
 import dev.hotwire.navigation.activities.HotwireActivity
 import dev.hotwire.navigation.navigator.Navigator
@@ -17,8 +20,10 @@ import dev.hotwire.navigation.util.applyDefaultImeWindowInsets
 class MainActivity : HotwireActivity() {
     private lateinit var tabs: HotwireBottomNavigationController
 
-    /** A shortcut's URL that arrived before the navigator was ready. */
-    private var pendingShortcut: String? = null
+    /** A shortcut's or notification's URL that arrived before the navigator was ready. */
+    private var pendingUrl: String? = null
+    private var navigatorReady = false
+    private lateinit var notificationTaps: BridgekitObservation
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -29,22 +34,36 @@ class MainActivity : HotwireActivity() {
         tabs = HotwireBottomNavigationController(this, findViewById<BottomNavigationView>(R.id.bottom_nav))
         tabs.load(demoTabs)
 
+        // push: a tapped notification's "url" (FCM puts the data in the extras).
+        notificationTaps = Bridgekit.observe(BridgekitEvent.NotificationUrl, replay = true, ::open)
+        Bridgekit.notificationOpened(intent, base = BuildConfig.DEMO_URL)
+
         // shortcuts: the quick action that launched the app.
-        if (savedInstanceState == null) pendingShortcut = ShortcutsComponent.url(intent)
+        if (savedInstanceState == null) ShortcutsComponent.url(intent)?.let(::open)
     }
 
     override fun onNavigatorReady(navigator: Navigator) {
         super.onNavigatorReady(navigator)
-        pendingShortcut?.let { url ->
-            pendingShortcut = null
+        navigatorReady = true
+        pendingUrl?.let { url ->
+            pendingUrl = null
             navigator.route(url)
         }
     }
 
-    // shortcuts: a quick action while the app was running.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        ShortcutsComponent.url(intent)?.let { tabs.route(it) }
+        Bridgekit.notificationOpened(intent, base = BuildConfig.DEMO_URL)
+        ShortcutsComponent.url(intent)?.let(::open)
+    }
+
+    override fun onDestroy() {
+        notificationTaps.cancel()
+        super.onDestroy()
+    }
+
+    private fun open(url: String) {
+        if (navigatorReady) tabs.route(url) else pendingUrl = url
     }
 
     override fun navigatorConfigurations() = demoTabs.navigatorConfigurations

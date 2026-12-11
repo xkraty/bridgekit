@@ -117,13 +117,12 @@ nonce); a real app verifies it, see [sign-in](../docs/components/sign-in.md).
 The iOS Update button opens App Store id `6450000000`, a placeholder. Put a
 real one in `demo/rails/app/views/components/app-update.html.erb` to try it.
 
-## bridgekit 0.11.0 pages
+## Opening a notification
 
-`calendar-event`, `subtitle` and `tab-badge` are listed as "0.11.0" until
-that release is merged; their pages turn on by themselves once
-`Bridgekit::CalendarEvent`, `Bridgekit::Subtitle` and `Bridgekit::TabBadge`
-exist. Push's badge and notification-tap routing come with that release too;
-the shells' app-side wiring for tap routing is a follow-up then.
+Both shells hand a tapped notification to bridgekit, which routes its `url`
+(see [push](../docs/components/push.md)). Send one with
+`"url": "/components/scan"` beside `aps` (iOS) or in the FCM data (Android)
+to try it.
 
 ## Adding a page
 

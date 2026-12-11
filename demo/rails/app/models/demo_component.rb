@@ -157,7 +157,8 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
     { slug: "push", name: "Push", group: "Account and security",
       summary: "Asks for push permission and POSTs the device token.",
       checks: [ "The permission prompt.", "The token shows on this page after a reload.",
-                "Send a push to it from Apple's Push Notifications console or Firebase." ],
+                "Send a push to it from Apple's Push Notifications console or Firebase.",
+                "A push with a \"url\" opens that page when tapped; the badge buttons set the app icon's badge." ],
       setup: "iOS: a real phone, a paid team and the Push Notifications capability (in the demo's entitlements). " \
              "Android: a Firebase project's google-services.json in demo/android/app/. See demo/README.md." },
     { slug: "permissions", name: "Permissions", group: "Account and security",

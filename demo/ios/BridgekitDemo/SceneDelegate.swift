@@ -6,6 +6,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     private lazy var tabBarController = HotwireTabBarController(navigatorDelegate: self)
+    private var notificationTaps: BridgekitObservation?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
@@ -14,6 +15,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.rootViewController = tabBarController
         window?.makeKeyAndVisible()
         tabBarController.load(HotwireTab.all)
+
+        // push: a tapped notification's page; replay, as a cold launch's tap comes first.
+        notificationTaps = Bridgekit.observe(.notificationURL, replay: true) { [weak self] url in
+            self?.tabBarController.activeNavigator.route(url)
+        }
 
         // shortcuts: a quick action that launched the app.
         if let item = connectionOptions.shortcutItem, let url = ShortcutsComponent.url(for: item) {
