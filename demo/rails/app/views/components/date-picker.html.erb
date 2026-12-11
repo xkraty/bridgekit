@@ -1,0 +1,10 @@
+<%= render "intro" %>
+<%= form_with url: echo_path, scope: :booking, class: "card" do |form| %>
+  <%= form.label :starts_at, "Starts (15-minute step, from now)" %>
+  <%= form.datetime_field :starts_at, step: 900, min: Time.current.beginning_of_hour, data: Bridgekit::DatePicker.data(title: "Starts") %>
+  <%= form.label :opens_at, "Opens at (30 minutes)" %>
+  <%= form.time_field :opens_at, data: Bridgekit::DatePicker.data(minute_interval: 30) %>
+  <%= form.label :birthday, "Birthday" %>
+  <%= form.date_field :birthday, max: Date.current, data: Bridgekit::DatePicker.data %>
+  <p><%= form.submit "Save" %></p>
+<% end %>

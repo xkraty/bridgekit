@@ -1,0 +1,23 @@
+<%= render "intro" %>
+
+<div class="card">
+  <strong>Rita Pérez</strong>
+  <p class="muted">Tuesday 10:30, haircut</p>
+</div>
+
+<%= render Bridgekit::Toolbar.new(label: "Booking actions", more: "More", class: "hidden") do |bar| %>
+  <% bar.with_button title: "Call", icon: "phone", href: "tel:+34600123456" %>
+  <% bar.with_button title: "Message", ios_icon: "message", android_icon: "sms", href: "sms:+34600123456" %>
+  <% bar.with_button title: "Move", ios_icon: "calendar", android_icon: "event", href: next_component_path("toolbar", from: "Move"), primary: true %>
+  <% bar.with_more_item title: "Share", click: "#toolbar-share" %>
+  <% bar.with_more_item title: "Cancel booking", click: "#toolbar-cancel", destructive: true %>
+<% end %>
+
+<div class="card row" data-bridgekit-replaced-by="toolbar">
+  <%= link_to "Call", "tel:+34600123456", class: "btn" %>
+  <%= link_to "Message", "sms:+34600123456", class: "btn" %>
+  <%= link_to "Move", next_component_path("toolbar", from: "Move"), class: "btn primary" %>
+  <%= button_to "Share", echo_path, params: { pressed: "share" }, id: "toolbar-share" %>
+  <%= button_to "Cancel booking", echo_path, params: { pressed: "cancel" }, id: "toolbar-cancel", class: "danger",
+        form: { data: { turbo_confirm: "Cancel Rita's booking?", turbo_confirm_destructive: true } } %>
+</div>

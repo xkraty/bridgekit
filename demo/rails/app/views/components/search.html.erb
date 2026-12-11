@@ -1,0 +1,17 @@
+<%= render "intro" %>
+<% fruits = %w[Apple Apricot Banana Blackberry Blueberry Cherry Coconut Fig Grape Kiwi Lemon Lime Mango Melon Orange Papaya Peach Pear Pineapple Plum Raspberry Strawberry Watermelon] %>
+<% query = params[:q].to_s.strip %>
+
+<%= render Bridgekit::Search.new(frame: "fruits", class: "card") do %>
+  <%= form_with url: component_path("search"), method: :get, role: "search" do |f| %>
+    <%= f.search_field :q, value: query, placeholder: "Search fruit", aria: { label: "Search fruit" } %>
+  <% end %>
+<% end %>
+
+<%= turbo_frame_tag "fruits", target: "_top" do %>
+  <% results = fruits.select { |fruit| fruit.downcase.include?(query.downcase) } %>
+  <p class="muted"><%= query.present? ? "#{results.size} for “#{query}” (from the server)" : "#{fruits.size} fruits" %></p>
+  <ul class="list">
+    <% results.each do |fruit| %><li><span style="display:block;padding:.6rem 1rem"><%= fruit %></span></li><% end %>
+  </ul>
+<% end %>

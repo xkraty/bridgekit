@@ -1,0 +1,18 @@
+<%= render "intro" %>
+<% names = %w[Adriana Alba Álvaro Bea Bruno Carla Carmen Dani Diego Elena Emma Fede Gloria Hugo Inés Irene Javier Jorge Laura Lucas Lucía Manu Marco Marta Nora Óscar Pablo Paula Raúl Rita Sara Sergio Teresa Tomás Vera Víctor Zoe] %>
+<% groups = names.group_by { |name| I18n.transliterate(name)[0] } %>
+
+<% groups.each do |letter, people| %>
+  <section id="people-<%= letter.downcase %>">
+    <h2><%= letter %></h2>
+    <ul class="list">
+      <% people.each do |name| %><li><span style="display:block;padding:.9rem 1rem"><%= name %></span></li><% end %>
+    </ul>
+  </section>
+<% end %>
+
+<%= render Bridgekit::SectionIndex.new(label: "Jump to a letter", class: "letters") do |index| %>
+  <% ("A".."Z").each do |letter| %>
+    <% index.with_entry title: letter, href: ("#people-#{letter.downcase}" if groups.key?(letter)) %>
+  <% end %>
+<% end %>

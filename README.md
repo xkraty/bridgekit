@@ -501,6 +501,12 @@ beside `~/dev/agendyo`), without tagging:
   substitutes the checkout for `com.github.xkraty:bridgekit` whatever the
   version, so the dependency line stays as it is.
 
+### Demo app
+
+`demo/` has a Rails server with a page per component and iOS and Android
+shells that load it, all built from this checkout: see
+[demo/README.md](demo/README.md) for running them on a simulator or a phone.
+
 ### Tests
 
 ```bash

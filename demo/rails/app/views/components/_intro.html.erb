@@ -1,0 +1,22 @@
+<% content_for :title, @component.name %>
+<h1><%= @component.name %></h1>
+<p><%= @component.summary %></p>
+<p class="env">
+  <% if native_platform.nil? %>
+    <span class="badge">browser</span><span>You see the web fallback.</span>
+  <% elsif native_components.include?(@component.slug) %>
+    <span class="badge ok"><%= native_platform %>: registered</span>
+  <% else %>
+    <span class="badge missing"><%= native_platform %>: not registered</span><span>This build of the app doesn't have it, so the web fallback shows.</span>
+  <% end %>
+  <%= link_to "Docs", "https://github.com/xkraty/bridgekit/blob/main/docs/components/#{@component.slug}.md" %>
+</p>
+<div class="card">
+  <strong>What to check</strong>
+  <ul class="checks">
+    <% @component.checks.each do |check| %><li><%= check %></li><% end %>
+  </ul>
+  <% if @component.setup %>
+    <p class="setup"><strong>Setup:</strong> <%= @component.setup %></p>
+  <% end %>
+</div>

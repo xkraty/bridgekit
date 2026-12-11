@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+# Listens on every interface, so a phone on the same Wi-Fi reaches it at
+# http://<this Mac's IP or name>.local:3000. The simulator and the emulator
+# use localhost and 10.0.2.2.
+cd "$(dirname "$0")/.." || exit 1
+bundle check >/dev/null 2>&1 || bundle install || exit 1
+exec bin/rails server -b 0.0.0.0 -p "${PORT:-3000}" "$@"

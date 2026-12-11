@@ -1,0 +1,20 @@
+<%= render "intro" %>
+<%= render Bridgekit::Push.new(url: notification_tokens_path, ask: false, class: "card stack",
+      data: { controller: "log", log_events_value: "bridgekit--push:status bridgekit--push:sent bridgekit--push:failed" }) do %>
+  <%= button_tag "Turn on notifications", type: :button, class: "primary", data: Bridgekit::Push.ask_data %>
+  <p class="muted">Once allowed, every page view posts the token. Reload to see it below.</p>
+  <ul class="log" data-log-target="output" hidden></ul>
+<% end %>
+
+<div class="card">
+  <strong>Tokens the server received</strong>
+  <% if DemoController::TOKENS.empty? %>
+    <p class="muted">None yet (in memory: a server restart forgets them).</p>
+  <% else %>
+    <% DemoController::TOKENS.each do |token| %>
+      <dl class="kv" style="margin-top:.75rem">
+        <% token.each do |key, value| %><dt><%= key %></dt><dd><%= value %></dd><% end %>
+      </dl>
+    <% end %>
+  <% end %>
+</div>

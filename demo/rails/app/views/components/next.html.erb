@@ -1,0 +1,4 @@
+<% content_for :title, "#{@component.name}: next page" %>
+<h1>Arrived</h1>
+<p>You followed <strong><%= @component.name %></strong>'s action to this page<%= " (#{params[:from]})" if params[:from] %>.</p>
+<p><%= link_to "Back to #{@component.name}", component_path(@component) %></p>

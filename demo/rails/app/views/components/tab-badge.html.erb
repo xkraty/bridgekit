@@ -1,0 +1,11 @@
+<%= render "intro" %>
+<% value = params[:value].to_s %>
+<%= render Bridgekit::TabBadge.new(tab: 1, value: value) %>
+<div class="card stack">
+  <p>Badge on the second tab (“Inbox”): <strong><%= value.presence || "none" %></strong></p>
+  <p class="chips">
+    <% [ "", "3", "12", "new" ].each do |v| %>
+      <%= link_to(v.presence || "Clear", component_path("tab-badge", value: v.presence), data: { turbo_action: "replace" }) %>
+    <% end %>
+  </p>
+</div>

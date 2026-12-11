@@ -1,0 +1,21 @@
+Rails.application.routes.draw do
+  root "home#index"
+
+  get "components/:id", to: "components#show", as: :component
+  # A second page for the screens that navigate (title-menu, segments, fab…).
+  get "components/:id/next", to: "components#next", as: :next_component
+
+  # What the demo pages post to.
+  post "echo", to: "demo#echo", as: :echo
+  post "uploads", to: "demo#upload", as: :uploads
+  get "files/sample.pdf", to: "demo#sample_pdf", as: :sample_pdf
+  get "files/sample.ics", to: "demo#sample_ics", as: :sample_ics
+  post "sign_in", to: "demo#sign_in", as: :sign_in
+  delete "sign_in", to: "demo#sign_out"
+  post "notification_tokens", to: "demo#notification_token", as: :notification_tokens
+
+  # Hotwire Native's path configuration, loaded by both shells.
+  get "configurations/:platform", to: "configurations#show", constraints: { platform: /ios_v1|android_v1/ }, format: :json
+
+  get "up", to: proc { [ 200, {}, [ "ok" ] ] }
+end

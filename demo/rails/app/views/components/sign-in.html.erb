@@ -1,0 +1,21 @@
+<%= render "intro" %>
+<% session[:sign_in_nonce] = SecureRandom.urlsafe_base64(24) %>
+
+<% if (signed_in = session[:signed_in]) %>
+  <div class="card stack">
+    <strong>Signed in with <%= signed_in["provider"] %></strong>
+    <dl class="kv">
+      <% signed_in.each do |key, value| %><dt><%= key %></dt><dd><%= value.inspect %></dd><% end %>
+    </dl>
+    <p class="muted">The demo only decodes the token. A real app verifies it (see the docs).</p>
+    <%= button_to "Sign out", sign_in_path, method: :delete %>
+  </div>
+<% end %>
+
+<div class="card stack">
+  <%= render Bridgekit::SignIn.new(provider: :apple, url: sign_in_path, nonce: session[:sign_in_nonce],
+        label: "Sign in with Apple", class: "btn primary") %>
+  <%= render Bridgekit::SignIn.new(provider: :google, url: sign_in_path, nonce: session[:sign_in_nonce],
+        label: "Continue with Google", class: "btn") %>
+  <p class="muted" data-bridgekit-replaced-by="sign-in">In a browser both buttons are hidden: the app's own web sign-in stays.</p>
+</div>

@@ -1,0 +1,16 @@
+<%= render "intro" %>
+<% people = %w[Rita Marco Lucía] %>
+<% person = people.include?(params[:person]) ? params[:person] : nil %>
+
+<%= render Bridgekit::TitleMenu.new(action: :replace, label: "Whose agenda", class: "chips card") do |menu| %>
+  <% menu.with_item title: "Everyone", href: component_path("title-menu"), selected: person.nil? %>
+  <% people.each do |name| %>
+    <% menu.with_item title: name, href: component_path("title-menu", person: name), icon: "person", selected: name == person %>
+  <% end %>
+  <% menu.with_item title: "Sign out", click: "#sign-out", destructive: true %>
+<% end %>
+
+<div class="card">
+  <p>Showing the agenda of <strong><%= person || "everyone" %></strong>.</p>
+  <%= button_to "Sign out (demo)", echo_path, params: { pressed: "sign out" }, id: "sign-out", class: "danger" %>
+</div>

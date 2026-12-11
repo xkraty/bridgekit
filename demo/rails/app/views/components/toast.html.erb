@@ -1,0 +1,13 @@
+<%= render "intro" %>
+<div class="card stack">
+  <p>Every notice in this demo is a toast. These post a form and come back with one:</p>
+  <%= button_to "Save (notice)", echo_path, params: { saved: "yes" }, class: "primary" %>
+  <%= button_to "Fail (alert, error style)", sign_in_path, params: { provider: "nobody", id_token: "not-a-token" }, class: "danger" %>
+</div>
+<div class="card stack">
+  <p>Rendered on this page, styled as an error with a 2-second duration:</p>
+  <% if params[:show] %>
+    <%= render Bridgekit::Toast.new(message: "Shown when the page loads", style: :error, duration: 2, class: "error") %>
+  <% end %>
+  <%= link_to "Show it", component_path("toast", show: 1), class: "btn", data: { turbo_action: "replace" } %>
+</div>

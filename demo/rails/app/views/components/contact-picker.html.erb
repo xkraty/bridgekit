@@ -1,0 +1,12 @@
+<%= render "intro" %>
+<%= form_with url: echo_path, scope: :customer, class: "card" do |form| %>
+  <%= render Bridgekit::ContactPicker.new(label: "Pick from my contacts", class: "btn primary",
+        fields: { name: "#customer_name", phone: "#customer_phone", email: "#customer_email" }) %>
+  <%= form.label :name, "Name" %>
+  <%= form.text_field :name %>
+  <%= form.label :phone, "Phone" %>
+  <%= form.telephone_field :phone %>
+  <%= form.label :email, "Email" %>
+  <%= form.email_field :email %>
+  <p><%= form.submit "Save" %></p>
+<% end %>

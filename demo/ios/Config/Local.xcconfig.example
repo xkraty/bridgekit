@@ -1,0 +1,15 @@
+// Copy to Config/Local.xcconfig (git ignores it) and fill in.
+
+// Your Apple team id (Xcode › Settings › Accounts, or developer.apple.com › Membership).
+DEVELOPMENT_TEAM = ABCDE12345
+
+// A bundle id of your own if dev.bridgekit.demo is taken in your team.
+// PRODUCT_BUNDLE_IDENTIFIER = com.example.bridgekit-demo
+
+// For a phone: the Mac's name or IP on the Wi-Fi (System Settings › General › Sharing).
+// BRIDGEKIT_DEMO_URL = http:/$()/christians-mac.local:3000
+
+// GOOGLE_IOS_CLIENT_ID = 1234567890-abc.apps.googleusercontent.com
+
+// A free team can't sign Sign in with Apple or push:
+// BRIDGEKIT_DEMO_ENTITLEMENTS =
