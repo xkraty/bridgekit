@@ -26,7 +26,7 @@ struct VerifyTests {
         component.evaluate = { asked.reasons.append($0); return "verified" }
 
         component.didReceive(message: message("verify", "verify", #"{"reason":"Show your card"}"#))
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(asked.reasons == ["Show your card"])
         #expect(bridge.replies.first?.jsonData == #"{"status":"verified"}"#)

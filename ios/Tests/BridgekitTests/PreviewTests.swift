@@ -36,7 +36,7 @@ struct PreviewTests {
         let component = PreviewComponent(destination: screen, delegate: bridge)
 
         component.didReceive(message: message("preview", "open", #"{"url":"file:///etc/hosts"}"#))
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(bridge.replies.last?.jsonData == #"{"status":"failed"}"#)
     }
