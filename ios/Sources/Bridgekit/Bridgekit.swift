@@ -13,6 +13,9 @@
 //  the messages they exchange are in docs/components/ in this repository.
 //
 
+// The components copied from bridge-components, with Bridgework.observe and
+// its events, come with `import Bridgekit`.
+@_exported import Bridgework
 import HotwireNative
 import OSLog
 import UIKit
@@ -41,7 +44,13 @@ public enum Bridgekit {
         LogoComponent.self,
         LockComponent.self,
         ToolbarComponent.self,
-        SearchComponent.self
+        SearchComponent.self,
+        // From joemasilotti/bridge-components, in ios/Sources/Bridgework.
+        AlertComponent.self,
+        ButtonComponent.self,
+        ReviewPromptComponent.self,
+        ShareComponent.self,
+        ThemeComponent.self
     ]
 
     /// Where app-shipped icons are looked up before SF Symbols. The app's
