@@ -543,5 +543,22 @@ with the bare version.
 
 Not built yet, in rough order:
 
+- **Priority: `stripe-onboarding`**: Stripe Connect's account onboarding as a
+  native full-screen sheet, from the StripeConnect SDK (iOS 15+, Android). The
+  page gives a URL that returns an Account Session client secret (POSTed with
+  the page's session, a new one each time) and a URL to visit when the person
+  finishes or leaves; the server then checks the account. Locale and colours
+  from the app. Opt-in: a separate SPM product and Gradle module, so apps that
+  don't take payments don't ship Stripe's SDK. The iOS app needs
+  `NSCameraUsageDescription` for ID photos. A Stripe sign-in sheet can still
+  appear for accounts where Stripe collects requirements. In browsers the
+  page keeps its own link to Stripe-hosted onboarding. First user: Agendyo's
+  "Escudo de citas" (online payments).
+  [Docs](https://docs.stripe.com/connect/get-started-connect-embedded-components?platform=ios)
+- **Priority: `browser`**: opens a URL in the system's in-app browser sheet
+  (`SFSafariViewController`, Custom Tabs) and closes it when the flow comes
+  back to a given return URL, for pages that refuse embedded web views.
+  Stripe-hosted onboarding is one: Stripe doesn't support it in a web view.
+  Ships before `stripe-onboarding`, as its simpler fallback.
 - **authentication**: move Agendyo's signIn/signOut component in, so every
   app's shell switches tab sets the same way.
