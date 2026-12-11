@@ -173,7 +173,9 @@ final class ToastView: UIView {
 
     func dismiss(animated: Bool) {
         dismissal?.cancel()
-        guard animated, superview != nil else {
+        // Off screen there's nothing to fade, and UIKit can hold an off-window
+        // animation's completion back, which would leave the toast behind.
+        guard animated, window != nil else {
             removeFromSuperview()
             return
         }

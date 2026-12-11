@@ -146,12 +146,13 @@ struct ToolbarTests {
         #expect(screen.toolbarItems?.count == 5)
     }
 
+    @available(iOS 16.0, *) // performWithSender
     @Test func tappingAnItemRepliesWithItsIndex() async throws {
         component.didReceive(message: message("toolbar", "connect", Self.toolbar))
         let move = try #require(screen.toolbarItems?.last?.primaryAction)
 
         move.performWithSender(nil, target: nil)
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(bridge.replies.last?.event == "connect")
         #expect(bridge.replies.last?.jsonData == #"{"index":1}"#)

@@ -88,8 +88,8 @@ enum Share {
     static func item(for request: Request, onTap: @escaping () -> Void) -> UIBarButtonItem {
         let image = UIImage(systemName: "square.and.arrow.up")
         let item = UIBarButtonItem(title: nil, image: image,
-                                   primaryAction: UIAction(title: "Share", image: image) { _ in onTap() })
-        item.accessibilityLabel = "Share"
+                                   primaryAction: UIAction(title: Strings.share, image: image) { _ in onTap() })
+        item.accessibilityLabel = Strings.share
         item.tintColor = Bridgekit.tint(request.color)
         return item
     }

@@ -1,7 +1,8 @@
 // The web half of the "push" bridge component: asks for permission to send
 // push notifications, gets this install's device token and POSTs it to the
 // server with the page's session. Native halves:
-// ios/Sources/Bridgekit/PushComponent.swift (Android not yet).
+// ios/Sources/Bridgekit/PushComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/PushComponent.kt.
 // Rendered by Bridgekit::Push; contract in docs/components/push.md.
 //
 // Web → native, each answered with a reply:

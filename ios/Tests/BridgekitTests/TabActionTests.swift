@@ -141,7 +141,7 @@ struct TabActionTests {
         let tab = try #require(rig.roundTabs.first)
 
         let selects = rig.tabBar.delegate?.tabBarController?(rig.tabBar, shouldSelectTab: tab)
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(selects == false)
         #expect(rig.bridge.replies.last?.event == "connect")
@@ -204,7 +204,7 @@ struct TabActionTests {
         let tab = try #require(router.tabs.compactMap { $0 as? UISearchTab }.first)
 
         #expect(router.delegate?.tabBarController?(router, shouldSelectTab: tab) == false)
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
 
         #expect(router.routed == [URL(string: "https://example.test/assistant")!])
     }

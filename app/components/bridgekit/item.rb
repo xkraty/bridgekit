@@ -45,8 +45,20 @@ module Bridgekit
       def attributes(aria_current:, **data)
         @html_attributes.merge(
           aria: { current: (aria_current if @selected) }.merge(@html_attributes.fetch(:aria, {})),
-          data: bridge_data.merge(data).merge(@html_attributes.fetch(:data, {}))
+          data: merge_data(bridge_data.merge(data), @html_attributes.fetch(:data, {}))
         )
+      end
+
+      # The caller's data wins, except for the token lists bridgekit needs
+      # too: a caller's own controller, action or target is added to
+      # bridgekit's, not put in its place (a click: item would lose the
+      # controller that forwards its click).
+      def merge_data(own, callers)
+        callers = callers.to_h.transform_keys(&:to_sym)
+        joined = [ :controller, :action, :"#{@target}-target" ].to_h do |key|
+          [ key, DataAttributes.join(own[key], callers[key]) ]
+        end
+        own.merge(callers).merge(joined.compact)
       end
 
       def bridge_data

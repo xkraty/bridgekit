@@ -25,7 +25,7 @@ struct SearchTests {
     }
 
     private func replies() async throws -> [[String: Any]] {
-        try await Task.sleep(for: .milliseconds(50))
+        try await Task.sleep(nanoseconds: 50_000_000)
         return try bridge.replies.filter { $0.event == "connect" }.map { reply in
             try #require(JSONSerialization.jsonObject(with: Data(reply.jsonData.utf8)) as? [String: Any])
         }
