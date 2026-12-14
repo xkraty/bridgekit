@@ -1,8 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
+import { settle } from "bridgekit/helpers/swipe"
 
 // Swipe actions on any content (Bridgekit::Swipe), as iOS lists have them. The
 // content follows the finger sideways; the actions underneath grow with it.
-// Released past half of one side's actions, that side stays open; dragged
+// Released past half of one side's actions, or flicked (a quick swipe of
+// any length, as iOS lists take it), that side stays open; dragged
 // further than all of them, the content resists like a rubber band (iOS's
 // own formula). A leading action with data-full runs on a long swipe: past
 // its threshold it takes the whole width, `armed` fires (a haptic in the
@@ -31,6 +33,8 @@ const SLOP = 8
 const EDGE = 24
 // How far past all the leading actions a long swipe runs the full one.
 const FULL = 90
+// How long before the release the flick's speed is measured over (ms).
+const FLICK_WINDOW = 100
 
 export default class extends Controller {
   static targets = [ "surface", "leading", "trailing", "action" ]
@@ -41,9 +45,16 @@ export default class extends Controller {
     this.#drag = null
     this.#dragged = false
     this.#paint(0, false)
+    // WebKit starts the page's vertical scroll on a drag that drifts a
+    // little, then cancels the pointer: a sideways drag holds the page
+    // still instead. Only a non-passive touchmove can.
+    this.#touch = new AbortController()
+    this.surfaceTarget.addEventListener("touchmove", (event) => this.#holdScroll(event),
+                                        { passive: false, signal: this.#touch.signal })
   }
 
   disconnect() {
+    this.#touch?.abort()
     this.#outside?.abort()
     clearTimeout(this.#full)
     this.#drag = null
@@ -54,7 +65,8 @@ export default class extends Controller {
     this.#dragged = false
     if (event.button !== 0 || event.clientX < EDGE) return
 
-    this.#drag = { x: event.clientX, y: event.clientY, from: this.#offset, sideways: false, pointer: event.pointerId, armed: null }
+    this.#drag = { x: event.clientX, y: event.clientY, from: this.#offset, sideways: false, pointer: event.pointerId, armed: null,
+                   samples: [ { x: event.clientX, t: event.timeStamp } ] }
   }
 
   move(event) {
@@ -70,6 +82,9 @@ export default class extends Controller {
       drag.sideways = true
       this.surfaceTarget.setPointerCapture(event.pointerId)
     }
+
+    drag.samples.push({ x: event.clientX, t: event.timeStamp })
+    while (drag.samples.length > 2 && event.timeStamp - drag.samples[0].t > FLICK_WINDOW) drag.samples.shift()
 
     const offset = this.#resist(drag.from + dx)
     this.#offset = offset
@@ -97,8 +112,9 @@ export default class extends Controller {
     this.#dragged = true
     if (drag.armed === "full") return this.#runFull()
 
-    if (this.#offset > this.#width("leading") / 2) this.#open(this.#width("leading"))
-    else if (this.#offset < -this.#width("trailing") / 2) this.#open(-this.#width("trailing"))
+    const side = settle(this.#offset, this.#velocity(drag, event), this.#width("leading"), this.#width("trailing"))
+    if (side === "leading") this.#open(this.#width("leading"))
+    else if (side === "trailing") this.#open(-this.#width("trailing"))
     else this.close()
   }
 
@@ -134,6 +150,28 @@ export default class extends Controller {
   #dragged = false
   #outside = null
   #full = null
+  #touch = null
+
+  // Once the drag is sideways, or heads more sideways than down from the
+  // start, the page mustn't scroll under it.
+  #holdScroll(event) {
+    const drag = this.#drag
+    const touch = event.touches[0]
+    if (!drag || !touch || event.touches.length > 1 || !event.cancelable) return
+
+    const dx = Math.abs(touch.clientX - drag.x)
+    const dy = Math.abs(touch.clientY - drag.y)
+    if (drag.sideways || (dx > 2 && dx > dy)) event.preventDefault()
+  }
+
+  // px/ms over the drag's last moves, + to the right; 0 when the finger
+  // stopped before letting go.
+  #velocity(drag, event) {
+    const first = drag.samples[0]
+    const last = drag.samples[drag.samples.length - 1]
+    if (event.timeStamp - last.t > FLICK_WINDOW || last.t <= first.t) return 0
+    return (last.x - first.x) / (last.t - first.t)
+  }
 
   #open(offset) {
     this.#offset = offset
@@ -215,3 +253,4 @@ export default class extends Controller {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches
   }
 }
+

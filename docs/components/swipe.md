@@ -63,12 +63,15 @@ A block given to an action is its icon, above the label, `aria-hidden`.
 ## Behaviour
 
 - **Drag sideways**: the row follows the finger and the actions grow with
-  it. Let go past half of one side's actions and that side stays open;
-  otherwise it closes. Past all of them the row resists like a rubber band.
+  it. Let go past half of one side's actions, or flick (a quick swipe of
+  any length), and that side stays open; a slow release short of half, or
+  a flick back, closes it. Past all of them the row resists like a rubber band.
 - **Long swipe right** with a `full:` action: past the actions by 90 px
   the action stretches across, the haptic plays, and letting go runs it.
-- **Up and down** stays the page's scroll (`touch-action: pan-y`), and a
-  drag from the screen's left edge stays the back gesture.
+- **Up and down** stays the page's scroll (`touch-action: pan-y`); once
+  a drag heads sideways the page holds still under it (WebKit would
+  otherwise start scrolling and cancel the swipe). A drag from the
+  screen's left edge stays the back gesture.
 - **Close**: tap the row, or anywhere else; opening another row closes this
   one. A drag never counts as a tap on the row's link.
 - **Reduced motion**: nothing animates; rows jump open or shut.
