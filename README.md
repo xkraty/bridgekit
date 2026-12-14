@@ -42,7 +42,7 @@ bridgekit/
 | `keyboard` | Turns off iOS's ↑ ↓ Done bar above the keyboard on a page | The web view's accessory view removed | Nothing to do | [keyboard](docs/components/keyboard.md) |
 | `logo` | An image (light and dark) in place of the screen's title | `UIImageView` title view | `ImageView` in the toolbar | [logo](docs/components/logo.md) |
 | `lock` | Locks the app behind Face ID, a fingerprint or the passcode, on launch and after a while away; the page renders the switch | `LocalAuthentication`, a lock window over the app | `BiometricPrompt`, a lock view over the activity | [lock](docs/components/lock.md) |
-| `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A web strip, with a selection haptic per letter | A web strip, with a selection haptic per letter | [section-index](docs/components/section-index.md) |
+| `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A native index on the trailing edge, like Contacts', with a selection haptic per letter | A native strip at the end edge, with a tick per letter | [section-index](docs/components/section-index.md) |
 | `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon (or text) buttons and a FAB | [toolbar](docs/components/toolbar.md) |
 | `search` | A search bar in the navigation bar that drives the page's search form as you type | `UISearchController` in the navigation item | A `SearchView` toolbar action | [search](docs/components/search.md) |
 | `push` | Asks for push permission and POSTs the device token to the server with the page's session; the app icon's badge; opening a tapped notification's URL | `UNUserNotificationCenter`, APNs token from the app delegate | `POST_NOTIFICATIONS`, the app's FCM token | [push](docs/components/push.md) |
@@ -285,9 +285,10 @@ the lock at launch (see Install).
 <% end %>
 ```
 
-A web control everywhere, with a selection haptic per letter in the apps
-(`haptic:`). Entries without `href:` are dimmed placeholders; scrubbing
-over one lands on the nearest live entry. The app styles and places it.
+Native in the apps, with a selection haptic per letter (`haptic:`): the
+page only scrolls. Browsers get the `<nav>` as a web strip that works the
+same way, styled and placed by the app. Entries without `href:` are dimmed
+placeholders; scrubbing over one lands on the nearest live entry.
 
 ### search
 

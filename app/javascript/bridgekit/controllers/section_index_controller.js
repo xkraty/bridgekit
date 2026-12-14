@@ -1,94 +1,54 @@
-// The "section-index" component: a strip of letters down the side of a list
-// that jumps to a section on a tap and scrubs through them on a drag.
-// Rendered by Bridgekit::SectionIndex; contract in
-// docs/components/section-index.md.
+// The web half of the "section-index" bridge component: the strip of letters
+// down the side of a long list, drawn natively. Native halves:
+// ios/Sources/Bridgekit/SectionIndexComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/SectionIndexComponent.kt.
+// Rendered by Bridgekit::SectionIndex; contract in docs/components/section-index.md.
 //
-// A web control in every client, so a plain Stimulus controller, not a
-// bridge component. Each jump dispatches `bridgekit--section-index:change`
-// with { title, target }; Bridgekit::SectionIndex wires it to the haptic
-// component's play, which only the apps load.
+// Web → native:
+//   "connect"    { label, haptic?, entries: [{ title, label?, live }] }
+//                sent on connect and whenever the entries change
+//   "disconnect" the native side removes the strip
+// Native → web, as the reply to "connect", once per jump:
+//   { index }    scrolls that entry's section to the top and dispatches
+//                bridgekit--section-index:change with { title, target }
 //
-// Entries are links to their sections (they work with no JavaScript) or
-// dimmed spans; scrubbing over a span lands on the nearest link. A jump
-// doesn't add a #hash history entry, so Back still leaves the screen.
-import { Controller } from "@hotwired/stimulus"
-import { entryAt, nearestLive } from "bridgekit/helpers/section_index"
+// The native side plays the haptic itself. Inert in browsers, where
+// bridgekit--section-index-web is the strip.
+import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
+import { watchItems } from "bridgekit/helpers/items"
+import { entryPayload, sectionOf } from "bridgekit/helpers/section_index"
 
-export default class extends Controller {
+export default class extends BridgeComponent {
+  static component = "section-index"
   static targets = ["entry"]
+  static values = { haptic: String }
 
   connect() {
-    this.current = null
-    this.scrubbing = false
-    this.abort = new AbortController()
-    const options = { signal: this.abort.signal }
-    this.element.addEventListener("pointerdown", event => this.start(event), options)
-    this.element.addEventListener("pointermove", event => this.move(event), options)
-    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-      this.element.addEventListener(type, () => { this.scrubbing = false }, options)
-    }
-    this.element.addEventListener("click", event => this.click(event), options)
+    super.connect()
+    this.observer = watchItems(this.element, () => this.#show(), { attributes: ["href", "aria-label"] })
+    this.#show()
   }
 
   disconnect() {
-    this.abort.abort()
+    this.observer?.disconnect()
+    super.disconnect()
+    this.send("disconnect")
   }
 
-  start(event) {
-    if (event.pointerType === "mouse" && event.button !== 0) return
-    this.element.setPointerCapture?.(event.pointerId)
-    this.scrubbing = true
-    this.current = null
-    this.scrub(event.clientY)
+  #show() {
+    const data = {
+      label: this.element.getAttribute("aria-label"),
+      haptic: this.hapticValue || null,
+      entries: this.entryTargets.map(entryPayload)
+    }
+    this.send("connect", data, ({ data }) => this.#jump(this.entryTargets[data.index]))
   }
 
-  move(event) {
-    if (this.scrubbing) this.scrub(event.clientY)
-  }
-
-  scrub(y) {
-    const entries = this.entryTargets
-    if (entries.length === 0) return
-    const top = entries[0].getBoundingClientRect().top
-    const bottom = entries[entries.length - 1].getBoundingClientRect().bottom
-    const index = nearestLive(entryAt(y, top, bottom, entries.length), entries.map(entry => Boolean(entry.hash)))
-    if (index === null || index === this.current) return
-
-    this.current = index
-    this.jump(entries[index])
-  }
-
-  // A link's own click: a keyboard's Enter, or a tap where the pointer
-  // events above already jumped. Either way no #hash navigation.
-  click(event) {
-    const link = event.target.closest?.("a")
-    if (!link || !this.entryTargets.includes(link)) return
-
-    event.preventDefault()
-    const index = this.entryTargets.indexOf(link)
-    if (event.detail !== 0 && index === this.current) return
-
-    this.current = index
-    this.jump(link, { focus: true })
-  }
-
-  jump(entry, { focus = false } = {}) {
-    const target = this.sectionOf(entry)
+  #jump(entry) {
+    const target = sectionOf(entry)
     if (!target) return
 
     target.scrollIntoView({ block: "start" })
-    if (focus) {
-      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1")
-      target.focus({ preventScroll: true })
-    }
     this.dispatch("change", { detail: { title: entry.textContent.trim(), target } })
-  }
-
-  sectionOf(entry) {
-    try {
-      return document.getElementById(decodeURIComponent(entry.hash.slice(1)))
-    } catch {
-      return null
-    }
   }
 }

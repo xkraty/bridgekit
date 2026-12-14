@@ -16,10 +16,13 @@ module Bridgekit
   # Nothing renders when no entry is live. The look and the placement are the
   # app's, through class: (bridgekit only stops the strip scrolling the page).
   #
-  # It is a web control in every client: there is nothing native to draw in
-  # a list the page renders. The apps add the haptic (haptic: nil for none).
+  # In the apps the strip is native (a narrow index on the trailing edge, as
+  # in Contacts) and the page only scrolls; browsers, and app builds without
+  # the component, get this <nav> as a web strip. Each jump plays haptic:
+  # (nil for none): natively, or through the haptic component for the web strip.
   class SectionIndex < ViewComponent::Base
     CONTROLLER = "bridgekit--section-index"
+    WEB_CONTROLLER = "bridgekit--section-index-web"
 
     # Each entry: a link to its section, or a dimmed placeholder. label: is
     # its accessible name ("Other" for "#"); the title is read otherwise.
@@ -61,8 +64,9 @@ module Bridgekit
 
     private
       def data
-        data = DataAttributes.merge(@html_attributes[:data], controller: CONTROLLER)
-        @haptic ? Haptic.data(@haptic, on: "#{CONTROLLER}:change", data:) : data
+        data = DataAttributes.merge(@html_attributes[:data], controller: WEB_CONTROLLER)
+        data = DataAttributes.merge(data, controller: CONTROLLER, haptic: @haptic&.to_s)
+        @haptic ? Haptic.data(@haptic, on: "#{WEB_CONTROLLER}:change", data:) : data
       end
   end
 end

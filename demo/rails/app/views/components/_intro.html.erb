@@ -2,9 +2,7 @@
 <h1><%= @component.name %></h1>
 <p><%= @component.summary %></p>
 <p class="env">
-  <% if @component.web_only %>
-    <span class="badge ok">web</span><span>The same web control in the app and in browsers, with no native half to register<%= ". The app adds a haptic per letter" if native_platform %>.</span>
-  <% elsif native_platform.nil? %>
+  <% if native_platform.nil? %>
     <span class="badge">browser</span><span>You see the web fallback.</span>
   <% elsif native_components.include?(@component.slug) %>
     <span class="badge ok"><%= native_platform %>: registered</span>

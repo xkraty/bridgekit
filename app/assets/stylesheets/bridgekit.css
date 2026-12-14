@@ -16,6 +16,7 @@
   [data-bridge-components~="toast"] [data-controller~="bridgekit--toast"],
   [data-bridge-components~="toolbar"] [data-controller~="bridgekit--toolbar"],
   [data-bridge-components~="search"] [data-controller~="bridgekit--search"],
+  [data-bridge-components~="section-index"] [data-controller~="bridgekit--section-index"],
   [data-bridge-components~="menu"] [data-controller~="bridgekit--menu"] > [data-bridgekit--menu-target~="list"] {
     display: none !important;
   }
@@ -47,9 +48,9 @@
     display: contents;
   }
 
-  /* section-index: a finger on the strip scrubs it, so it must not scroll
+  /* section-index's web strip: a finger on it scrubs it, so it must not scroll
      the page, select the letters or open iOS's link callout. */
-  [data-controller~="bridgekit--section-index"] {
+  [data-controller~="bridgekit--section-index-web"] {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -105,7 +106,8 @@
   :root:not([data-bridge-components~="verify"]) [data-bridgekit-requires~="verify"],
   :root:not([data-bridge-components~="date-picker"]) [data-bridgekit-requires~="date-picker"],
   :root:not([data-bridge-components~="shortcuts"]) [data-bridgekit-requires~="shortcuts"],
-  :root:not([data-bridge-components~="app-update"]) [data-bridgekit-requires~="app-update"] {
+  :root:not([data-bridge-components~="app-update"]) [data-bridgekit-requires~="app-update"],
+  :root:not([data-bridge-components~="section-index"]) [data-bridgekit-requires~="section-index"] {
     display: none !important;
   }
 }

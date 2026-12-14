@@ -28,7 +28,7 @@ struct IconTests {
             "toast", "haptic", "menu", "nav-button", "fab", "tab-action", "review", "keyboard", "logo", "lock", "toolbar", "search",
             "share", "theme", "push", "permissions", "scan", "sign-in", "verify", "date-picker", "add-contact", "save-contact",
             "document-scan", "location", "maps", "preview", "shortcuts", "app-update",
-            "calendar-event", "subtitle", "tab-badge"
+            "calendar-event", "subtitle", "tab-badge", "section-index"
         ])
     }
 }

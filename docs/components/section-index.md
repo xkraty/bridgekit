@@ -2,18 +2,21 @@
 
 The strip of letters down the side of a long list, like the one in iOS
 Contacts: tap a letter to jump to its section, drag along the strip to scrub
-through them. In the apps each letter plays a selection haptic.
+through them. In the apps the strip is native and each letter plays a
+selection haptic; the page only scrolls.
 
 | Half | File |
 |---|---|
 | Rails | `Bridgekit::SectionIndex` (`app/components/bridgekit/section_index.rb`) |
 | Web | `bridgekit--section-index` (`app/javascript/bridgekit/controllers/section_index_controller.js`) |
-| iOS | Nothing of its own: the [haptic](haptic.md) component plays the tick |
-| Android | Nothing of its own: the [haptic](haptic.md) component plays the tick |
+| Web strip | `bridgekit--section-index-web` (`app/javascript/bridgekit/controllers/section_index_web_controller.js`) |
+| iOS | `SectionIndexComponent` (`ios/Sources/Bridgekit/SectionIndexComponent.swift`) |
+| Android | `SectionIndexComponent` (`android/bridgekit/src/main/java/dev/bridgekit/SectionIndexComponent.kt`) |
 
-It is a web control in every client, browsers included. The list is the
-page's own HTML, so there is no native list to put an index on. What the
-apps add is the haptic.
+The list stays the page's own HTML; the strip beside it is native. Where the
+app registered the component, bridgekit.css hides the `<nav>` and the native
+strip stands in for it. Browsers, and app builds without the component, keep
+the `<nav>` as a web strip that works the same way.
 
 ## Markup
 
@@ -35,7 +38,7 @@ apps add is the haptic.
 | Option | Default | Meaning |
 |---|---|---|
 | `label:` | required | The `<nav>`'s `aria-label`. |
-| `haptic:` | `:selection` | The [haptic](haptic.md) type each jump plays in the apps, or `nil` for none. |
+| `haptic:` | `:selection` | The [haptic](haptic.md) type each jump plays in the apps, or `nil` for none. The native strip plays it itself; the web strip through the haptic component. |
 | `class:`, `data:`, `aria:`, … | | Passed to the `<nav>`. A `data: { controller: }` is added to bridgekit's, not replaced. |
 
 `with_entry` options:
@@ -67,13 +70,30 @@ live one (the closest before it, else after).
   letters. Render the strip after the list, so the rows come first.
 - **No JavaScript**: the links still jump, as plain anchors.
 
-Each jump dispatches `bridgekit--section-index:change` on the `<nav>`, with
-`{ title, target }` (the section element). The component wires it to the
-haptic; an app can listen too.
+Each jump, from either strip, dispatches `bridgekit--section-index:change`
+on the `<nav>`, with `{ title, target }` (the section element), for the app
+to listen to.
 
-## Styling
+## Native rendering
 
-The look and the placement are the app's. bridgekit only sets
+- **iOS:** a 20 pt strip on the trailing edge of the screen, centred between
+  the navigation bar and the tab bar, drawn like `UITableView`'s index: live
+  letters in the tint colour, empty ones in `tertiaryLabel`. A touch shows a
+  faint capsule behind it while the finger is down. The letters shrink when
+  the screen is too short for all of them. VoiceOver reads one adjustable
+  element (the `label:`, then the current letter): swipe up or down to move
+  through the live letters.
+- **Android:** a 24 dp strip at the end edge of the screen, above the bottom
+  navigation, live letters in `colorPrimary`, empty ones dimmed. TalkBack
+  reads one control that scrolls forward and backward through the live
+  letters. Like the FAB, it doesn't outlive the page that sent it.
+
+A morph that changes the entries (a filtered list) updates the strip in
+place, so a finger on it isn't interrupted. No live entry removes it.
+
+## Styling the web strip
+
+The web strip's look and placement are the app's. bridgekit only sets
 `touch-action: none` and turns off text selection and iOS's link callout on
 the strip, so a drag scrubs instead of scrolling the page. Something like:
 
@@ -99,5 +119,18 @@ enough not to need it.
 
 ## Messages
 
-None of its own. In the apps the haptic component sends
-`play { type: "selection" }` on each jump.
+Web → native:
+
+| Event | Data |
+|---|---|
+| `connect` | `{ label: string \| null, haptic: string \| null, entries: [{ title, label?, live }] }`, sent on connect and whenever the entries change |
+| `disconnect` | `{}` |
+
+`live` is whether the entry has an `href:`; `label` is its accessible name
+when it has one. `haptic` is the `haptic:` type, null for none.
+
+Native → web:
+
+| Reply to | Data | The web then |
+|---|---|---|
+| `connect` | `{ index: number }`, once per jump | Scrolls that entry's section to the top and dispatches `change`. |

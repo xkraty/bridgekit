@@ -29,6 +29,7 @@ import SaveContactController from "bridgekit/controllers/save_contact_controller
 import ScanController from "bridgekit/controllers/scan_controller"
 import SearchController from "bridgekit/controllers/search_controller"
 import SectionIndexController from "bridgekit/controllers/section_index_controller"
+import SectionIndexWebController from "bridgekit/controllers/section_index_web_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
 import ShareController from "bridgekit/controllers/share_controller"
 import ShortcutsController from "bridgekit/controllers/shortcuts_controller"
@@ -70,6 +71,7 @@ export const controllers = {
   "bridgekit--scan": ScanController,
   "bridgekit--search": SearchController,
   "bridgekit--section-index": SectionIndexController,
+  "bridgekit--section-index-web": SectionIndexWebController,
   "bridgekit--segments": SegmentsController,
   "bridgekit--share": ShareController,
   "bridgekit--shortcuts": ShortcutsController,

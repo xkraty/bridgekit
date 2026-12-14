@@ -5,10 +5,7 @@
 # release that isn't merged yet (0.11.0's calendar-event, subtitle and
 # tab-badge) is listed as "coming" until that class exists, so this demo
 # works on either side of the merge.
-#
-# web_only: marks a component with no native half (section-index): the same
-# web control in every client, so the page doesn't call it unregistered.
-class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setup, :constant, :web_only)
+class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setup, :constant)
   GROUPS = [
     "Navigation bar and screen",
     "Feedback",
@@ -19,7 +16,7 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
   ].freeze
 
   def self.all
-    @all ||= CATALOGUE.map { |attributes| new(**{ setup: nil, constant: nil, web_only: false }.merge(attributes)) }
+    @all ||= CATALOGUE.map { |attributes| new(**{ setup: nil, constant: nil }.merge(attributes)) }
   end
 
   def self.find(slug)
@@ -78,9 +75,9 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
     { slug: "menu", name: "Menu", group: "Navigation bar and screen",
       summary: "A native menu on any element: a pill, a card.",
       checks: [ "The ⋯ pill opens a native menu from itself.", "A long press on the card opens its menu; a tap follows its link." ] },
-    { slug: "section-index", name: "Section index", group: "Navigation bar and screen", web_only: true,
+    { slug: "section-index", name: "Section index", group: "Navigation bar and screen",
       summary: "An A–Z strip beside a long list.",
-      checks: [ "Tap a letter to jump; drag along the strip to scrub.", "A selection haptic per letter in the apps." ] },
+      checks: [ "In the apps the strip is native, on the right edge: tap a letter to jump, drag to scrub.", "A selection haptic per letter; empty letters are dimmed and land on the nearest one.", "VoiceOver or TalkBack: one control, swipe up or down through the letters." ] },
 
     # Feedback
     { slug: "confirm", name: "Confirm", group: "Feedback",
