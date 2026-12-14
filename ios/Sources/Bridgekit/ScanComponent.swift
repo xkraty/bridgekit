@@ -20,7 +20,9 @@
 //
 //  A fixed viewfinder frame in the middle (square, or wide when only
 //  barcodes are asked for) shows where to aim, the camera around it dimmed;
-//  only codes inside it are read (the scanner's regionOfInterest).
+//  only codes inside it are read (the scanner's regionOfInterest). The page
+//  can shape it (viewfinder: { aspect, width, radius, color, dim, hint }) or
+//  turn it off (viewfinder: false), when codes read anywhere.
 //  The code being read is outlined on its four corners as the camera finds
 //  it, following it as it moves (VisionKit's own highlight is off: it is a
 //  box). Once read, the outline turns solid for a moment with a success
@@ -77,11 +79,13 @@ public final class ScanComponent: BridgeComponent {
             self?.answer(message, reply)
         }
         scanner.delegate = session
-        let viewfinder = Scan.Viewfinder(wide: Scan.isLinearOnly(request.formats))
-        viewfinder.onLayout = { [weak scanner] frame in scanner?.regionOfInterest = frame }
-        viewfinder.frame = scanner.overlayContainerView.bounds
-        viewfinder.autoresizingMask = [ .flexibleWidth, .flexibleHeight ]
-        scanner.overlayContainerView.addSubview(viewfinder)
+        if let options = request.viewfinder {
+            let viewfinder = Scan.Viewfinder(options: options, wide: Scan.isLinearOnly(request.formats))
+            viewfinder.onLayout = { [weak scanner] frame in scanner?.regionOfInterest = frame }
+            viewfinder.frame = scanner.overlayContainerView.bounds
+            viewfinder.autoresizingMask = [ .flexibleWidth, .flexibleHeight ]
+            scanner.overlayContainerView.addSubview(viewfinder)
+        }
         session.outline.attach(to: scanner.overlayContainerView)
         self.session = session
 
@@ -128,15 +132,52 @@ enum Camera {
 enum Scan {
     struct Request: Decodable {
         let formats: [String]
+        /// The frame to aim with; nil for none (viewfinder: false).
+        let viewfinder: ViewfinderOptions?
 
-        init(formats: [String]) { self.formats = formats }
+        init(formats: [String], viewfinder: ViewfinderOptions? = ViewfinderOptions()) {
+            self.formats = formats
+            self.viewfinder = viewfinder
+        }
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             formats = try container.decodeIfPresent([String].self, forKey: .formats) ?? []
+            if (try? container.decode(Bool.self, forKey: .viewfinder)) == false {
+                viewfinder = nil
+            } else {
+                viewfinder = (try? container.decodeIfPresent(ViewfinderOptions.self, forKey: .viewfinder)) ?? ViewfinderOptions()
+            }
         }
 
-        private enum CodingKeys: String, CodingKey { case formats }
+        private enum CodingKeys: String, CodingKey { case formats, viewfinder }
+    }
+
+    /// The page's say over the viewfinder; nil fields are bridgekit's own.
+    struct ViewfinderOptions: Decodable, Equatable {
+        var aspect: Double?
+        var width: Double?
+        var radius: Double?
+        var color: String?
+        var dim: Double?
+        var hint: String?
+
+        init(aspect: Double? = nil, width: Double? = nil, radius: Double? = nil, color: String? = nil,
+             dim: Double? = nil, hint: String? = nil) {
+            (self.aspect, self.width, self.radius, self.color, self.dim, self.hint) = (aspect, width, radius, color, dim, hint)
+        }
+
+        /// The corner marks' colour: #rgb or #rrggbb, else white.
+        var strokeColor: UIColor {
+            guard var hex = color?.dropFirst().description, color?.first == "#" else { return .white }
+            if hex.count == 3 { hex = hex.map { "\($0)\($0)" }.joined() }
+            guard hex.count == 6, let value = UInt32(hex, radix: 16) else { return .white }
+            return UIColor(red: CGFloat(value >> 16 & 0xff) / 255, green: CGFloat(value >> 8 & 0xff) / 255,
+                           blue: CGFloat(value & 0xff) / 255, alpha: 1)
+        }
+
+        var cornerRadius: CGFloat { CGFloat(min(max(radius ?? 18, 0), 40)) }
+        var dimAlpha: CGFloat { CGFloat(min(max(dim ?? 0.45, 0), 1)) }
     }
 
     struct Reply: Encodable, Equatable {
@@ -170,10 +211,16 @@ enum Scan {
     }
 
     /// The viewfinder's frame in a view of this size: centred a little above
-    /// the middle, a square for 2D codes or a wide band for barcodes.
-    nonisolated static func viewfinderFrame(in bounds: CGRect, wide: Bool) -> CGRect {
-        let width = min(bounds.width - 64, wide ? 340 : 260).rounded()
-        let height = (wide ? min(width * 0.5, 170) : width).rounded()
+    /// the middle, a square for 2D codes or a wide band for barcodes, unless
+    /// the page gave an aspect (width / height) or a width.
+    nonisolated static func viewfinderFrame(in bounds: CGRect, wide: Bool,
+                                            aspect: Double? = nil, preferredWidth: Double? = nil) -> CGRect {
+        let ratio = CGFloat(min(max(aspect ?? (wide ? 2 : 1), 0.2), 5))
+        let wanted = preferredWidth.map { CGFloat(min(max($0, 80), 400)) } ?? (ratio > 1.2 ? 340 : 260)
+        // As wide as asked, inside the screen's sides, and not so tall it
+        // runs off the screen either.
+        let width = min(bounds.width - 64, wanted, bounds.height * 0.6 * ratio).rounded()
+        let height = (width / ratio).rounded()
         return CGRect(x: (bounds.midX - width / 2).rounded(), y: (bounds.midY - height / 2 - bounds.height * 0.05).rounded(),
                       width: width, height: height)
     }
@@ -222,35 +269,53 @@ enum Scan {
     @MainActor
     final class Viewfinder: UIView {
         let wide: Bool
+        let options: ViewfinderOptions
         var onLayout: ((CGRect) -> Void)?
         private let dim = CAShapeLayer()
         private let marks = CAShapeLayer()
+        let hint = UILabel()
         private var laidOut: CGRect = .null
 
-        init(wide: Bool) {
+        init(options: ViewfinderOptions = ViewfinderOptions(), wide: Bool) {
             self.wide = wide
+            self.options = options
             super.init(frame: .zero)
             isUserInteractionEnabled = false
             dim.fillRule = .evenOdd
-            dim.fillColor = UIColor.black.withAlphaComponent(0.45).cgColor
-            marks.strokeColor = UIColor.white.cgColor
+            dim.fillColor = UIColor.black.withAlphaComponent(options.dimAlpha).cgColor
+            marks.strokeColor = options.strokeColor.cgColor
             marks.fillColor = nil
             marks.lineWidth = 4
             marks.lineCap = .round
             marks.lineJoin = .round
             layer.addSublayer(dim)
             layer.addSublayer(marks)
+
+            hint.text = options.hint
+            hint.isHidden = (options.hint ?? "").isEmpty
+            hint.font = .preferredFont(forTextStyle: .headline)
+            hint.adjustsFontForContentSizeCategory = true
+            hint.textColor = .white
+            hint.textAlignment = .center
+            hint.numberOfLines = 2
+            hint.layer.shadowColor = UIColor.black.cgColor
+            hint.layer.shadowOpacity = 0.5
+            hint.layer.shadowRadius = 3
+            hint.layer.shadowOffset = .zero
+            addSubview(hint)
         }
 
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            let frame = Scan.viewfinderFrame(in: bounds, wide: wide)
+            let frame = Scan.viewfinderFrame(in: bounds, wide: wide, aspect: options.aspect, preferredWidth: options.width)
             guard frame != laidOut else { return }
             laidOut = frame
 
-            let radius: CGFloat = 18
+            let radius = min(options.cornerRadius, min(frame.width, frame.height) / 2)
+            let size = hint.sizeThatFits(CGSize(width: bounds.width - 64, height: .greatestFiniteMagnitude))
+            hint.frame = CGRect(x: 32, y: frame.maxY + 20, width: bounds.width - 64, height: size.height)
             let hole = UIBezierPath(rect: bounds)
             hole.append(UIBezierPath(roundedRect: frame, cornerRadius: radius))
             dim.frame = bounds

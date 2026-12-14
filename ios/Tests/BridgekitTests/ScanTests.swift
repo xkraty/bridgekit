@@ -97,4 +97,40 @@ struct ScanTests {
         #expect(region == Scan.viewfinderFrame(in: viewfinder.bounds, wide: false))
         #expect(!viewfinder.isUserInteractionEnabled)
     }
+
+    @Test func thePageShapesTheViewfinder() throws {
+        let json = ##"{"formats":["qr"],"viewfinder":{"aspect":1.5,"width":300,"radius":8,"color":"#0a0","dim":0.7,"hint":"Point at the ticket"}}"##
+        let request = try #require(message("scan", "scan", json).data() as Scan.Request?)
+        let options = try #require(request.viewfinder)
+        #expect(options.hint == "Point at the ticket")
+        #expect(options.cornerRadius == 8)
+        #expect(options.dimAlpha == 0.7)
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        options.strokeColor.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        #expect(red == 0 && abs(green - 0.667) < 0.01 && blue == 0)
+
+        let frame = Scan.viewfinderFrame(in: CGRect(x: 0, y: 0, width: 393, height: 800), wide: false,
+                                         aspect: options.aspect, preferredWidth: options.width)
+        #expect(frame.width == 300 && frame.height == 200)
+    }
+
+    @Test func viewfinderFalseReadsAnywhere() throws {
+        let off = try #require(message("scan", "scan", #"{"formats":[],"viewfinder":false}"#).data() as Scan.Request?)
+        #expect(off.viewfinder == nil)
+        let plain = try #require(message("scan", "scan", #"{"formats":[]}"#).data() as Scan.Request?)
+        #expect(plain.viewfinder == Scan.ViewfinderOptions())
+    }
+
+    @Test func aBadColourIsWhite() {
+        #expect(Scan.ViewfinderOptions(color: "green").strokeColor == .white)
+        #expect(Scan.ViewfinderOptions(color: "#12345").strokeColor == .white)
+    }
+
+    @Test func theHintShowsUnderTheFrame() {
+        let viewfinder = Scan.Viewfinder(options: Scan.ViewfinderOptions(hint: "Point at the code"), wide: false)
+        viewfinder.frame = CGRect(x: 0, y: 0, width: 393, height: 800)
+        viewfinder.layoutIfNeeded()
+        #expect(!viewfinder.hint.isHidden)
+        #expect(viewfinder.hint.frame.minY > Scan.viewfinderFrame(in: viewfinder.bounds, wide: false).maxY)
+    }
 }

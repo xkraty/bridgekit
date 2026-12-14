@@ -34,5 +34,22 @@ module Bridgekit
     test "refuses formats it can't read" do
       assert_raises(ArgumentError) { Scan.new(label: "x", formats: %i[qr vhs]) }
     end
+
+    test "viewfinder: shapes the frame, or turns it off" do
+      render_inline Scan.new(label: "Scan", viewfinder: { aspect: 2, color: "#34c759", hint: "Point at the barcode" })
+      assert_equal({ "aspect" => 2, "color" => "#34c759", "hint" => "Point at the barcode" },
+                   JSON.parse(page.find("button")["data-bridgekit--scan-viewfinder-value"]))
+
+      render_inline Scan.new(label: "Scan", viewfinder: false)
+      assert_equal "false", page.find("button")["data-bridgekit--scan-viewfinder-value"]
+
+      render_inline Scan.new(label: "Scan")
+      assert_nil page.find("button")["data-bridgekit--scan-viewfinder-value"]
+    end
+
+    test "viewfinder: refuses what it doesn't know" do
+      assert_raises(ArgumentError) { Scan.new(label: "Scan", viewfinder: { size: 3 }) }
+      assert_raises(ArgumentError) { Scan.new(label: "Scan", viewfinder: { color: "green" }) }
+    end
   end
 end
