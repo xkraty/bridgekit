@@ -12,7 +12,7 @@ module Bridgekit
   # to the code's URL when it is on the app's own origin. A block is the
   # button's content, instead of label:.
   #
-  # viewfinder: shapes the frame the camera shows to aim with (iOS):
+  # viewfinder: shapes the frame the camera shows to aim with:
   # { aspect: 2, width: 300, radius: 12, color: "#34c759", dim: 0.6,
   # hint: "Point at the ticket's QR code" }, any of them; false for no frame
   # (codes read anywhere). See VIEWFINDER for what each takes.
@@ -23,8 +23,8 @@ module Bridgekit
     FORMATS = %i[qr aztec datamatrix pdf417 ean13 ean8 upce code128 code39 code93 codabar itf].freeze
     CONTROLLER = "bridgekit--scan"
     # The viewfinder's options: aspect (width / height, 0.2–5; square for
-    # 2D codes and wide for barcodes when left out), width (points, 80–400),
-    # radius (points, 0–40), color (#rgb or #rrggbb, the corner marks),
+    # 2D codes and wide for barcodes when left out), width (points or dp, 80–400),
+    # radius (points or dp, 0–40), color (#rgb or #rrggbb, the corner marks),
     # dim (0–1, how dark the camera around it is), hint (a line under it).
     VIEWFINDER = %i[aspect width radius color dim hint].freeze
 
