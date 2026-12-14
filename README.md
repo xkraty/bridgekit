@@ -403,6 +403,29 @@ link to the `.ics` file, which browsers download.
 A line under the native title (iOS 26+ and Android), and a badge on the
 app's second tab (`0`/`nil` clears it).
 
+## App size
+
+What bridgekit adds to an app, measured on the demo apps (0.12.0, release
+builds), against the same app with Hotwire Native alone:
+
+| | Without | With | Added |
+|---|---|---|---|
+| iOS, arm64 binary | 2.5 MB | 3.3 MB | 0.8 MB, about 0.2 MB to download |
+| Android, R8-shrunk APK | 6.3 MB | 9.2 MB | 2.9 MB on the phone, about 1 MB to download |
+
+On iOS bridgekit is only its own code: the frameworks it uses (VisionKit,
+Contacts, LocalAuthentication, …) are the system's. No component is heavy;
+the largest (sign-in, lock, push, section-index, toolbar) are 25–35 KB
+each.
+
+On Android most of it is Google's libraries, not bridgekit's 160 KB of
+code: ML Kit's code and document scanners (about 0.65 MB of code with their
+shared ML Kit parts), sign-in's Credential Manager and Google ID (about
+0.45 MB), and the Play services base those two share (about 0.27 MB). The
+scanners' models download through Play services, so they aren't in the
+app. R8 keeps only what the app reaches, so the numbers fall when an app
+registers only some components.
+
 ## Install
 
 The examples use the tag `0.11.0`. Tags carry no `v`, so the JitPack version,
