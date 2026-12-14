@@ -49,9 +49,10 @@ class MainActivity : HotwireActivity() {
         navigatorReady = true
         // A pushed page hides the bottom navigation; a tab's own first page keeps it.
         navigator.host.navController.addOnDestinationChangedListener { _, _, _ -> updateTabBar() }
+        // The start page's fragment is only attached now; route once it has its view.
         pendingUrl?.let { url ->
             pendingUrl = null
-            navigator.route(url)
+            window.decorView.post { tabs.route(url) }
         }
     }
 
