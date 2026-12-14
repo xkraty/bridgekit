@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
+import androidx.navigation.fragment.NavHostFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import dev.bridgekit.Bridgekit
 import dev.bridgekit.BridgekitEvent
@@ -33,6 +34,7 @@ class MainActivity : HotwireActivity() {
 
         tabs = HotwireBottomNavigationController(this, findViewById<BottomNavigationView>(R.id.bottom_nav))
         tabs.load(demoTabs)
+        tabs.setOnTabSelectedListener { _, _ -> updateTabBar() }
 
         // push: a tapped notification's "url" (FCM puts the data in the extras).
         notificationTaps = Bridgekit.observe(BridgekitEvent.NotificationUrl, replay = true, ::open)
@@ -45,6 +47,8 @@ class MainActivity : HotwireActivity() {
     override fun onNavigatorReady(navigator: Navigator) {
         super.onNavigatorReady(navigator)
         navigatorReady = true
+        // A pushed page hides the bottom navigation; a tab's own first page keeps it.
+        navigator.host.navController.addOnDestinationChangedListener { _, _, _ -> updateTabBar() }
         pendingUrl?.let { url ->
             pendingUrl = null
             navigator.route(url)
@@ -60,6 +64,15 @@ class MainActivity : HotwireActivity() {
     override fun onDestroy() {
         notificationTaps.cancel()
         super.onDestroy()
+    }
+
+    /** The bottom navigation shows on a tab's first page only, as on iOS. */
+    private fun updateTabBar() {
+        val host = supportFragmentManager.findFragmentById(tabs.currentTab.configuration.navigatorHostId) as? NavHostFragment
+        val pushed = host?.navController?.previousBackStackEntry != null
+        val visibility = if (pushed) HotwireBottomNavigationController.Visibility.HIDDEN
+            else HotwireBottomNavigationController.Visibility.DEFAULT
+        if (tabs.visibility != visibility) tabs.visibility = visibility
     }
 
     private fun open(url: String) {
