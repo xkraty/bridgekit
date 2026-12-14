@@ -19,17 +19,21 @@ import dev.hotwire.navigation.destinations.HotwireDestination
  * Bridgekit::NavButtons); contract in docs/components/nav-button.md.
  *
  * Web → native:
- *   "connect"    { buttons: [{ title, androidIcon?, side: "left" | "right", enabled }] }
+ *   "connect"    { buttons: [{ title, androidIcon?, side: "left" | "right", enabled,
+ *                  items?: [{ title, androidIcon?, destructive? }] }] }
  *   "disconnect" remove the buttons
  * Native → web, as the reply to "connect":
- *   { index }    the tapped button; the web clicks its element
+ *   { index }       the tapped button; the web clicks its element
+ *   { index, item } a menu button's chosen item; the web clicks the item's element
  *
  * Toolbar menu items in their own group, in the page's order: an icon
  * (tinted like the toolbar's, shown if there's room) with the title as its
  * label, or the title as text (always shown). Android's toolbar has one
  * slot on the left, the navigation icon: a left button with an icon takes
  * it where there is no up arrow (a root screen); otherwise a left button
- * joins the others on the right. Showing the same buttons twice is a no-op,
+ * joins the others on the right. A menu button is a sub-menu, which the
+ * toolbar opens as a popup from the button, destructive items in the
+ * theme's colorError; it never takes the navigation slot. Showing the same buttons twice is a no-op,
  * and they don't outlive the page that sent them (see [ShownPage]).
  */
 class NavButtonComponent(
@@ -83,15 +87,31 @@ class NavButtonComponent(
             val title: CharSequence = color?.let {
                 SpannableString(button.title).apply { setSpan(ForegroundColorSpan(it), 0, length, 0) }
             } ?: button.title
-            toolbar.menu.add(GROUP, index, order, title).apply {
+            val item = if (button.isMenu) {
+                toolbar.menu.addSubMenu(GROUP, index, order, title).also { menu ->
+                    button.items.forEachIndexed { position, choice ->
+                        menu.add(GROUP, position, position, menuTitle(toolbar, choice.title, choice.destructive)).apply {
+                            icon = Bridgekit.icon(toolbar.context, choice.androidIcon)
+                            setOnMenuItemClickListener {
+                                replyTo("connect", NavButtons.choice(index, position))
+                                true
+                            }
+                        }
+                    }
+                }.item
+            } else {
+                toolbar.menu.add(GROUP, index, order, title).apply {
+                    setOnMenuItemClickListener {
+                        reply(index)
+                        true
+                    }
+                }
+            }
+            item.apply {
                 val icon = tinted(Bridgekit.icon(toolbar.context, button.androidIcon), color ?: tint)
                 this.icon = icon
                 setShowAsAction(if (icon != null) MenuItem.SHOW_AS_ACTION_IF_ROOM else MenuItem.SHOW_AS_ACTION_ALWAYS)
                 isEnabled = button.enabled
-                setOnMenuItemClickListener {
-                    reply(index)
-                    true
-                }
             }
         }
 
@@ -146,7 +166,7 @@ class NavButtonComponent(
 internal data class NavButtonPlacement(val navigation: Int?, val menu: List<Int>) {
     companion object {
         fun of(buttons: List<NavButtons.Button>, hasUpArrow: Boolean, hasIcon: (NavButtons.Button) -> Boolean): NavButtonPlacement {
-            val navigation = if (hasUpArrow) null else buttons.indexOfFirst { it.isLeft && hasIcon(it) }.takeIf { it >= 0 }
+            val navigation = if (hasUpArrow) null else buttons.indexOfFirst { it.isLeft && !it.isMenu && hasIcon(it) }.takeIf { it >= 0 }
             val rest = buttons.indices.filter { it != navigation }
             // Left buttons that didn't get the slot come first, so they read
             // before the right ones.

@@ -3,7 +3,10 @@
 <%= render Bridgekit::NavButtons.new(label: "Form actions", class: "row card") do |bar| %>
   <% bar.with_button title: "Cancel", href: root_path, side: :left %>
   <% bar.with_button title: "Save", form: "nav_button_form" %>
-  <% bar.with_button title: "Delete", icon: "trash", click: "#nav-delete", color: "#d33" %>
+  <% bar.with_menu title: "More actions" do |menu| %>
+    <% menu.with_item title: "Duplicate", click: "#nav-duplicate", icon: "doc.on.doc" %>
+    <% menu.with_item title: "Delete", click: "#nav-delete", icon: "trash", destructive: true %>
+  <% end %>
 <% end %>
 
 <%= form_with url: echo_path, id: "nav_button_form", class: "card" do |form| %>
@@ -11,6 +14,9 @@
   <%= form.text_field :name, value: "Rita" %>
   <p class="row"><%= form.submit "Save", class: "primary", data: { bridgekit_replaced_by: "nav-button" } %></p>
 <% end %>
+
+<%= button_to "Duplicate", echo_path, params: { pressed: "duplicate" }, id: "nav-duplicate",
+      form: { data: { bridgekit_replaced_by: "nav-button" } } %>
 
 <%= button_to "Delete", echo_path, params: { pressed: "delete" }, id: "nav-delete", class: "danger",
       form: { data: { turbo_confirm: "Delete Rita?", turbo_confirm_button: "Delete", turbo_confirm_destructive: true, bridgekit_replaced_by: "nav-button" } } %>
