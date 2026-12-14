@@ -18,6 +18,11 @@
 //  time. "unavailable" on older systems and devices, "denied" when the
 //  camera is off for the app.
 //
+//  The code being read is outlined on its four corners as the camera finds
+//  it, following it as it moves (VisionKit's own highlight is off: it is a
+//  box). Once read, the outline turns solid for a moment with a success
+//  haptic, so the person sees what was read, and the sheet closes.
+//
 //  UPC-A reads as EAN-13 with a leading 0, as it does everywhere on iOS.
 //
 
@@ -62,13 +67,14 @@ public final class ScanComponent: BridgeComponent {
             qualityLevel: .balanced,
             recognizesMultipleItems: false,
             isHighFrameRateTrackingEnabled: false,
-            isHighlightingEnabled: true
+            isHighlightingEnabled: false
         )
         let session = Scan.Session { [weak self] reply in
             self?.session = nil
             self?.answer(message, reply)
         }
         scanner.delegate = session
+        session.outline.attach(to: scanner.overlayContainerView)
         self.session = session
 
         let sheet = UINavigationController(rootViewController: scanner)
@@ -158,10 +164,16 @@ enum Scan {
         formats.first { $0.symbologies.contains(symbology) }?.name
     }
 
+    /// How long (ns) the outline stays on a read code before the sheet closes.
+    static let hold: UInt64 = 450_000_000
+
     /// The sheet's delegate: the first barcode with text ends it.
     @MainActor
     final class Session: NSObject, UIAdaptivePresentationControllerDelegate {
         private var onFinish: ((Reply) -> Void)?
+        /// Set once a code is read: the outline holds on it, nothing else is read.
+        var read = false
+        let outline = Outline()
 
         init(onFinish: @escaping (Reply) -> Void) {
             self.onFinish = onFinish
@@ -179,6 +191,77 @@ enum Scan {
             finish(Reply(status: "cancelled"))
         }
     }
+
+    /// The outline on the code being read: a rounded quadrilateral through
+    /// its four corners, in the scanner's overlay.
+    @MainActor
+    final class Outline {
+        let layer = CAShapeLayer()
+
+        init() {
+            layer.strokeColor = UIColor.systemYellow.cgColor
+            layer.fillColor = UIColor.systemYellow.withAlphaComponent(0.18).cgColor
+            layer.lineWidth = 3
+            layer.lineJoin = .round
+            layer.shadowColor = UIColor.black.cgColor
+            layer.shadowOpacity = 0.35
+            layer.shadowRadius = 3
+            layer.shadowOffset = .zero
+            layer.opacity = 0
+        }
+
+        func attach(to view: UIView) {
+            // The path is in the view's points; the layer doesn't clip, so
+            // its own frame needn't follow the view's.
+            layer.frame = view.bounds
+            view.layer.addSublayer(layer)
+        }
+
+        /// Moves to these corners (top left, top right, bottom right, bottom
+        /// left), animating from where it was; solid once the code is read.
+        func show(_ corners: [CGPoint], read: Bool = false) {
+            let path = Outline.path(through: corners)
+            if UIAccessibility.isReduceMotionEnabled || layer.opacity == 0 {
+                CATransaction.begin()
+                CATransaction.setDisableActions(true)
+                layer.path = path
+                CATransaction.commit()
+            } else {
+                let move = CABasicAnimation(keyPath: "path")
+                move.fromValue = layer.presentation()?.path ?? layer.path
+                move.duration = 0.12
+                layer.path = path
+                layer.add(move, forKey: "path")
+            }
+            layer.opacity = 1
+            if read {
+                layer.fillColor = UIColor.systemYellow.withAlphaComponent(0.4).cgColor
+                layer.lineWidth = 4
+            }
+        }
+
+        func hide() {
+            layer.opacity = 0
+        }
+
+        /// A closed path through the corners, its corners rounded by up to
+        /// 6 points (less on a small code, so it keeps its shape).
+        nonisolated static func path(through corners: [CGPoint]) -> CGPath {
+            let path = CGMutablePath()
+            guard corners.count == 4 else { return path }
+
+            let shortest = zip(corners, corners.dropFirst() + [ corners[0] ])
+                .map { hypot($0.x - $1.x, $0.y - $1.y) }.min() ?? 0
+            let radius = min(6, shortest / 4)
+            let start = CGPoint(x: (corners[0].x + corners[1].x) / 2, y: (corners[0].y + corners[1].y) / 2)
+            path.move(to: start)
+            for index in 1...4 {
+                path.addArc(tangent1End: corners[index % 4], tangent2End: corners[(index + 1) % 4], radius: radius)
+            }
+            path.closeSubpath()
+            return path
+        }
+    }
 }
 
 @available(iOS 16.0, *)
@@ -187,18 +270,42 @@ extension Scan.Session: DataScannerViewControllerDelegate {
         read(addedItems, in: scanner)
     }
 
+    func dataScanner(_ scanner: DataScannerViewController, didUpdate updatedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+        guard !read, let item = updatedItems.first else { return }
+        outline.show(item.corners)
+    }
+
+    func dataScanner(_ scanner: DataScannerViewController, didRemove removedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+        if !read, allItems.isEmpty { outline.hide() }
+    }
+
     func dataScanner(_ scanner: DataScannerViewController, didTapOn item: RecognizedItem) {
         read([item], in: scanner)
     }
 
     private func read(_ items: [RecognizedItem], in scanner: DataScannerViewController) {
-        for case let .barcode(barcode) in items {
-            guard let value = barcode.payloadStringValue, !value.isEmpty else { continue }
+        guard !read else { return }
+        for item in items {
+            guard case let .barcode(barcode) = item, let value = barcode.payloadStringValue, !value.isEmpty else { continue }
+            read = true
             scanner.stopScanning()
+            outline.show(item.corners, read: true)
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            scanner.dismiss(animated: true)
-            finish(Scan.Reply(status: "scanned", value: value, format: Scan.format(of: barcode.observation.symbology)))
+            let reply = Scan.Reply(status: "scanned", value: value, format: Scan.format(of: barcode.observation.symbology))
+            Task { [weak self, weak scanner] in
+                try? await Task.sleep(nanoseconds: Scan.hold)
+                scanner?.dismiss(animated: true)
+                self?.finish(reply)
+            }
             return
         }
+    }
+}
+
+@available(iOS 16.0, *)
+private extension RecognizedItem {
+    /// Its corners in the scanner's view, clockwise from the top left.
+    var corners: [CGPoint] {
+        [ bounds.topLeft, bounds.topRight, bounds.bottomRight, bounds.bottomLeft ]
     }
 }

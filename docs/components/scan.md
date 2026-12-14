@@ -59,7 +59,10 @@ Native → web, the reply:
 ## Native rendering
 
 - **iOS:** VisionKit's `DataScannerViewController` (iOS 16+, A12 chip or
-  later) in a sheet with Cancel; the first code read closes it with a
-  success haptic. The app's `Info.plist` needs `NSCameraUsageDescription`;
+  later) in a sheet with Cancel. The code the camera finds is outlined on
+  its own four corners (a tilted or curved code keeps its shape), and the
+  outline follows it as it moves. The first code read turns the outline
+  solid with a success haptic for a moment, so the person sees what was
+  read, then the sheet closes. The app's `Info.plist` needs `NSCameraUsageDescription`;
   iOS asks the first time.
-- **Android:** Google's code scanner (ML Kit through Play services): its own camera screen, so no `CAMERA` permission. Its module downloads with Play services the first time; until it has, and on phones without Play services, the reply is `unavailable`.
+- **Android:** Google's code scanner (ML Kit through Play services): its own camera screen, with its own guide and highlight, so no `CAMERA` permission. bridgekit can't draw on that screen; an outline of its own would need a camera screen of bridgekit's, the `CAMERA` permission and the ML Kit model in the app. Its module downloads with Play services the first time; until it has, and on phones without Play services, the reply is `unavailable`.

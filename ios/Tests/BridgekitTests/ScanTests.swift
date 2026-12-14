@@ -47,4 +47,26 @@ struct ScanTests {
         session.finish(Scan.Reply(status: "cancelled"))
         #expect(replies == [Scan.Reply(status: "scanned", value: "42", format: "qr")])
     }
+
+    @Test func theOutlineGoesThroughTheCodesCorners() {
+        // A tilted code: the outline keeps its shape, not a box around it.
+        let corners = [CGPoint(x: 100, y: 80), CGPoint(x: 220, y: 110), CGPoint(x: 190, y: 230), CGPoint(x: 70, y: 200)]
+        let path = Scan.Outline.path(through: corners)
+        let box = path.boundingBoxOfPath
+        #expect(box.minX > 70 && box.minX < 76)
+        #expect(box.maxX < 220 && box.maxX > 214)
+        #expect(path.contains(CGPoint(x: 145, y: 155)))
+        #expect(!path.contains(CGPoint(x: 75, y: 85)))
+    }
+
+    @Test func anOutlineNeedsFourCorners() {
+        #expect(Scan.Outline.path(through: [.zero, CGPoint(x: 1, y: 1)]).isEmpty)
+    }
+
+    @Test func aReadCodeIsNotReadAgain() {
+        let session = Scan.Session { _ in }
+        #expect(!session.read)
+        session.read = true
+        #expect(session.read)
+    }
 }
