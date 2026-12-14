@@ -8,6 +8,8 @@
     <!-- location -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- scan: bridgekit's own camera screen (viewfinder, outline) -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <!-- push, Android 13+ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 

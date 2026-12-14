@@ -33,6 +33,48 @@ class ScanTest {
     fun theReplyLeavesOutWhatItLacks() {
         assertEquals("""{"status":"cancelled"}""", Scan.Reply("cancelled").toJson())
     }
+
+    private fun request(json: String) = Messages.json.decodeFromString(ScanRequest.serializer(), json)
+
+    @Test
+    fun theViewfinderIsOnUnlessThePageTurnsItOff() {
+        assertEquals(Scan.ViewfinderOptions(), request("""{"formats":["qr"]}""").viewfinderOptions())
+        assertNull(request("""{"formats":[],"viewfinder":false}""").viewfinderOptions())
+        assertEquals(
+            Scan.ViewfinderOptions(aspect = 1.5, color = "#34c759", hint = "Aim"),
+            request("""{"viewfinder":{"aspect":1.5,"color":"#34c759","hint":"Aim","shape":"star"}}""").viewfinderOptions()
+        )
+    }
+
+    @Test
+    fun theViewfinderOptionsAreClampedAndColoursChecked() {
+        val options = Scan.ViewfinderOptions(radius = 99.0, dim = -1.0, color = "#0f0")
+        assertEquals(40f, options.cornerRadius)
+        assertEquals(0f, options.dimAlpha)
+        assertEquals(0xFF00FF00.toInt(), options.strokeColor)
+        assertEquals(-1, Scan.ViewfinderOptions(color = "green").strokeColor)
+        assertEquals(-1, Scan.ViewfinderOptions(color = "#00ff0080").strokeColor)
+        assertNull(Scan.ViewfinderOptions(hint = "  ").hintText)
+    }
+
+    @Test
+    fun barcodesOnlyGetAWideFrame() {
+        assertTrue(Scan.isLinearOnly(listOf("ean13", "code128")))
+        assertFalse(Scan.isLinearOnly(listOf("ean13", "qr")))
+        assertFalse(Scan.isLinearOnly(emptyList()))
+    }
+
+    @Test
+    fun theFrameIsCentredALittleHigh() {
+        val square = Scan.viewfinderFrame(400f, 800f, wide = false)
+        assertEquals(Scan.Frame(70f, 230f, 260f, 260f), square)
+        val wide = Scan.viewfinderFrame(400f, 800f, wide = true)
+        assertEquals(Scan.Frame(32f, 276f, 336f, 168f), wide)
+        // Never wider than the screen less 32 a side, whatever the page asks.
+        assertEquals(256f, Scan.viewfinderFrame(320f, 800f, wide = false, preferredWidth = 400.0).width)
+        assertTrue(Scan.Frame(0f, 0f, 10f, 10f).contains(5f, 5f))
+        assertFalse(Scan.Frame(0f, 0f, 10f, 10f).contains(11f, 5f))
+    }
 }
 
 class SignInTest {
