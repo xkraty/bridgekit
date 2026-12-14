@@ -18,6 +18,9 @@
 //  time. "unavailable" on older systems and devices, "denied" when the
 //  camera is off for the app.
 //
+//  A fixed viewfinder frame in the middle (square, or wide when only
+//  barcodes are asked for) shows where to aim, the camera around it dimmed;
+//  only codes inside it are read (the scanner's regionOfInterest).
 //  The code being read is outlined on its four corners as the camera finds
 //  it, following it as it moves (VisionKit's own highlight is off: it is a
 //  box). Once read, the outline turns solid for a moment with a success
@@ -74,6 +77,11 @@ public final class ScanComponent: BridgeComponent {
             self?.answer(message, reply)
         }
         scanner.delegate = session
+        let viewfinder = Scan.Viewfinder(wide: Scan.isLinearOnly(request.formats))
+        viewfinder.onLayout = { [weak scanner] frame in scanner?.regionOfInterest = frame }
+        viewfinder.frame = scanner.overlayContainerView.bounds
+        viewfinder.autoresizingMask = [ .flexibleWidth, .flexibleHeight ]
+        scanner.overlayContainerView.addSubview(viewfinder)
         session.outline.attach(to: scanner.overlayContainerView)
         self.session = session
 
@@ -153,6 +161,23 @@ enum Scan {
         ("itf", [.itf14, .i2of5, .i2of5Checksum])
     ]
 
+    /// Formats read along one line, for which the viewfinder is wide.
+    static let linear: Set<String> = [ "ean13", "ean8", "upce", "code128", "code39", "code93", "codabar", "itf" ]
+
+    /// Whether every format asked for is a one-line barcode (none asked: no).
+    static func isLinearOnly(_ names: [String]) -> Bool {
+        !names.isEmpty && names.allSatisfy(linear.contains)
+    }
+
+    /// The viewfinder's frame in a view of this size: centred a little above
+    /// the middle, a square for 2D codes or a wide band for barcodes.
+    nonisolated static func viewfinderFrame(in bounds: CGRect, wide: Bool) -> CGRect {
+        let width = min(bounds.width - 64, wide ? 340 : 260).rounded()
+        let height = (wide ? min(width * 0.5, 170) : width).rounded()
+        return CGRect(x: (bounds.midX - width / 2).rounded(), y: (bounds.midY - height / 2 - bounds.height * 0.05).rounded(),
+                      width: width, height: height)
+    }
+
     /// What to read for the formats asked for; every one for none.
     static func symbologies(for names: [String]) -> [VNBarcodeSymbology] {
         let wanted = formats.filter { names.isEmpty || names.contains($0.name) }
@@ -189,6 +214,75 @@ enum Scan {
         // Swiped down.
         func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
             finish(Reply(status: "cancelled"))
+        }
+    }
+
+    /// The fixed frame to aim with: the camera dimmed around it, white
+    /// corner marks on it. Touches go through to the scanner.
+    @MainActor
+    final class Viewfinder: UIView {
+        let wide: Bool
+        var onLayout: ((CGRect) -> Void)?
+        private let dim = CAShapeLayer()
+        private let marks = CAShapeLayer()
+        private var laidOut: CGRect = .null
+
+        init(wide: Bool) {
+            self.wide = wide
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+            dim.fillRule = .evenOdd
+            dim.fillColor = UIColor.black.withAlphaComponent(0.45).cgColor
+            marks.strokeColor = UIColor.white.cgColor
+            marks.fillColor = nil
+            marks.lineWidth = 4
+            marks.lineCap = .round
+            marks.lineJoin = .round
+            layer.addSublayer(dim)
+            layer.addSublayer(marks)
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            let frame = Scan.viewfinderFrame(in: bounds, wide: wide)
+            guard frame != laidOut else { return }
+            laidOut = frame
+
+            let radius: CGFloat = 18
+            let hole = UIBezierPath(rect: bounds)
+            hole.append(UIBezierPath(roundedRect: frame, cornerRadius: radius))
+            dim.frame = bounds
+            dim.path = hole.cgPath
+            marks.frame = bounds
+            marks.path = Viewfinder.corners(of: frame, radius: radius, length: min(frame.width, frame.height) / 5).cgPath
+            onLayout?(frame)
+        }
+
+        /// The four corner marks: each a rounded corner with a short arm both ways.
+        static func corners(of frame: CGRect, radius: CGFloat, length: CGFloat) -> UIBezierPath {
+            let path = UIBezierPath()
+            let arm = radius + length
+            // Top left, top right, bottom right, bottom left: start on the
+            // vertical arm, round the corner, end on the horizontal one.
+            path.move(to: CGPoint(x: frame.minX, y: frame.minY + arm))
+            path.addArc(withCenter: CGPoint(x: frame.minX + radius, y: frame.minY + radius), radius: radius,
+                        startAngle: .pi, endAngle: .pi * 1.5, clockwise: true)
+            path.addLine(to: CGPoint(x: frame.minX + arm, y: frame.minY))
+            path.move(to: CGPoint(x: frame.maxX - arm, y: frame.minY))
+            path.addArc(withCenter: CGPoint(x: frame.maxX - radius, y: frame.minY + radius), radius: radius,
+                        startAngle: .pi * 1.5, endAngle: 0, clockwise: true)
+            path.addLine(to: CGPoint(x: frame.maxX, y: frame.minY + arm))
+            path.move(to: CGPoint(x: frame.maxX, y: frame.maxY - arm))
+            path.addArc(withCenter: CGPoint(x: frame.maxX - radius, y: frame.maxY - radius), radius: radius,
+                        startAngle: 0, endAngle: .pi * 0.5, clockwise: true)
+            path.addLine(to: CGPoint(x: frame.maxX - arm, y: frame.maxY))
+            path.move(to: CGPoint(x: frame.minX + arm, y: frame.maxY))
+            path.addArc(withCenter: CGPoint(x: frame.minX + radius, y: frame.maxY - radius), radius: radius,
+                        startAngle: .pi * 0.5, endAngle: .pi, clockwise: true)
+            path.addLine(to: CGPoint(x: frame.minX, y: frame.maxY - arm))
+            return path
         }
     }
 

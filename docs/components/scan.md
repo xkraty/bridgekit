@@ -59,7 +59,10 @@ Native → web, the reply:
 ## Native rendering
 
 - **iOS:** VisionKit's `DataScannerViewController` (iOS 16+, A12 chip or
-  later) in a sheet with Cancel. The code the camera finds is outlined on
+  later) in a sheet with Cancel. A fixed viewfinder frame in the middle
+  shows where to aim, the camera around it dimmed: a square, or a wide band
+  when `formats:` are only barcodes (EAN, UPC, Code 128, …). Only codes
+  inside the frame are read. The code the camera finds is outlined on
   its own four corners (a tilted or curved code keeps its shape), and the
   outline follows it as it moves. The first code read turns the outline
   solid with a success haptic for a moment, so the person sees what was

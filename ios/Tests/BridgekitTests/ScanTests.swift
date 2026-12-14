@@ -69,4 +69,32 @@ struct ScanTests {
         session.read = true
         #expect(session.read)
     }
+
+    @Test func theViewfinderIsSquareForCodesAndWideForBarcodes() {
+        let screen = CGRect(x: 0, y: 0, width: 393, height: 800)
+        let square = Scan.viewfinderFrame(in: screen, wide: false)
+        #expect(square.width == 260 && square.height == 260)
+        #expect(abs(square.midX - screen.midX) < 1)
+        #expect(square.midY < screen.midY)
+
+        let wide = Scan.viewfinderFrame(in: screen, wide: true)
+        #expect(wide.width > wide.height)
+        #expect(wide.width <= screen.width - 64)
+    }
+
+    @Test func onlyBarcodesMakeItWide() {
+        #expect(Scan.isLinearOnly(["ean13", "code128"]))
+        #expect(!Scan.isLinearOnly(["ean13", "qr"]))
+        #expect(!Scan.isLinearOnly([]))
+    }
+
+    @Test func theViewfinderReadsOnlyInsideIt() {
+        let viewfinder = Scan.Viewfinder(wide: false)
+        var region: CGRect?
+        viewfinder.onLayout = { region = $0 }
+        viewfinder.frame = CGRect(x: 0, y: 0, width: 393, height: 800)
+        viewfinder.layoutIfNeeded()
+        #expect(region == Scan.viewfinderFrame(in: viewfinder.bounds, wide: false))
+        #expect(!viewfinder.isUserInteractionEnabled)
+    }
 }
