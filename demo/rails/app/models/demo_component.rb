@@ -5,7 +5,10 @@
 # release that isn't merged yet (0.11.0's calendar-event, subtitle and
 # tab-badge) is listed as "coming" until that class exists, so this demo
 # works on either side of the merge.
-class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setup, :constant)
+#
+# web: is for a component the page draws itself, with no native half of its
+# own (swipe): what the apps add, shown in place of "registered".
+class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setup, :constant, :web)
   GROUPS = [
     "Navigation bar and screen",
     "Feedback",
@@ -16,7 +19,7 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
   ].freeze
 
   def self.all
-    @all ||= CATALOGUE.map { |attributes| new(**{ setup: nil, constant: nil }.merge(attributes)) }
+    @all ||= CATALOGUE.map { |attributes| new(**{ setup: nil, constant: nil, web: nil }.merge(attributes)) }
   end
 
   def self.find(slug)
@@ -42,7 +45,7 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
                 "Picking one replaces the screen (no back step).", "“Sign out” is red and clicks a button on the page." ] },
     { slug: "segments", name: "Segments", group: "Navigation bar and screen",
       summary: "Up to three segmented buttons as the title.",
-      checks: [ "Day / Week / Month in the navigation bar.", "Switching replaces the screen; back leaves the page." ] },
+      checks: [ "Day / Week / Month in the navigation bar.", "Switching loads only the content below, in a Turbo Frame: the screen and its segments stay put.", "Pull to refresh keeps the segment you picked; back leaves the page." ] },
     { slug: "nav-button", name: "Nav buttons", group: "Navigation bar and screen",
       summary: "Buttons on both sides of the navigation bar.",
       checks: [ "Cancel on the left, Save and a red trash icon on the right.", "Save submits the form and greys out while it does.",
@@ -77,7 +80,11 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
       checks: [ "The ⋯ pill opens a native menu from itself.", "A long press on the card opens its menu; a tap follows its link." ] },
     { slug: "section-index", name: "Section index", group: "Navigation bar and screen",
       summary: "An A–Z strip beside a long list.",
-      checks: [ "Tap a letter to jump; drag along the strip to scrub.", "A selection haptic per letter in the apps." ] },
+      checks: [ "In the apps the strip is native, on the right edge: tap a letter to jump, drag to scrub.", "A selection haptic per letter; empty letters are dimmed and land on the nearest one.", "VoiceOver or TalkBack: one control, swipe up or down through the letters." ] },
+    { slug: "swipe", name: "Swipe actions", group: "Navigation bar and screen", constant: "Swipe",
+      web: "Drawn by the page, so rows and actions change without an app release. The app adds the haptic and the native confirm.",
+      summary: "Actions under a list row, shown by dragging it sideways.",
+      checks: [ "Swipe a row left for Call and Delete; right for Pin. Up and down still scrolls.", "A tick as a swipe arms an action; a long swipe right runs Pin.", "Delete asks with the native confirm dialog, in red.", "Opening one row closes the other; a tap anywhere closes it." ] },
 
     # Feedback
     { slug: "confirm", name: "Confirm", group: "Feedback",
@@ -176,6 +183,8 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
       checks: [ "Long press the app icon: “Scan a code” and “Date picker”.", "Tapping one opens that page." ] },
     { slug: "app-update", name: "App update", group: "App",
       summary: "The app's version for the page, and an update banner below a minimum.",
-      checks: [ "The app's version and build show.", "With minimum 99.0 the update banner shows." ] }
+      checks: [ "The app's version and build show.", "With minimum 99.0 the update banner shows.",
+                "With the alert, a native alert asks Update or Later; after Later it doesn't ask again until the app relaunches.",
+                "Required has no Later and asks on every page." ] }
   ].freeze
 end

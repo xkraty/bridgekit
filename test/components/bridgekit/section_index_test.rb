@@ -25,26 +25,34 @@ module Bridgekit
       assert_no_selector "nav > a[href='#people-a'][aria-label]"
     end
 
-    test "each jump plays a selection haptic in the apps, or another type, or none" do
+    test "the native strip and the web one share the nav" do
+      render_index
+      assert_equal "bridgekit--haptic bridgekit--section-index bridgekit--section-index-web", page.find("nav")["data-controller"]
+    end
+
+    test "each jump plays a selection haptic, or another type, or none" do
       render_index
       nav = page.find("nav")
-      assert_equal "bridgekit--haptic bridgekit--section-index", nav["data-controller"]
-      assert_equal "bridgekit--section-index:change->bridgekit--haptic#play", nav["data-action"]
+      # The native strip plays it itself; the web strip through the haptic component.
+      assert_equal "selection", nav["data-bridgekit--section-index-haptic-value"]
+      assert_equal "bridgekit--section-index-web:change->bridgekit--haptic#play", nav["data-action"]
       assert_equal "selection", nav["data-bridgekit--haptic-type-value"]
 
       render_index(haptic: :light)
       assert_equal "light", page.find("nav")["data-bridgekit--haptic-type-value"]
+      assert_equal "light", page.find("nav")["data-bridgekit--section-index-haptic-value"]
 
       render_index(haptic: nil)
-      assert_equal "bridgekit--section-index", page.find("nav")["data-controller"]
+      assert_equal "bridgekit--section-index bridgekit--section-index-web", page.find("nav")["data-controller"]
       assert_nil page.find("nav")["data-action"]
+      assert_nil page.find("nav")["data-bridgekit--section-index-haptic-value"]
     end
 
     test "the caller's class and data are kept beside bridgekit's" do
       render_index(class: "letters", data: { controller: "app", test: "index" })
       nav = page.find("nav.letters")
 
-      assert_equal "bridgekit--haptic bridgekit--section-index app", nav["data-controller"]
+      assert_equal "bridgekit--haptic bridgekit--section-index bridgekit--section-index-web app", nav["data-controller"]
       assert_equal "index", nav["data-test"]
     end
 

@@ -1,0 +1,17 @@
+<%= render "intro" %>
+
+<ul class="list swipe-list">
+  <% [ [ "Rita", "Haircut, today at 10:30", "600111222" ], [ "Javi", "Colour, tomorrow at 17:00", "600333444" ], [ "Lucía", "No visit booked", nil ] ].each do |name, meta, phone| %>
+    <li>
+      <%= render Bridgekit::Swipe.new do |swipe| %>
+        <% swipe.with_leading_action label: "Pin", href: echo_path(pinned: name), method: :post, tone: :warning, full: true do %>📌<% end %>
+        <% if phone %>
+          <% swipe.with_trailing_action label: "Call", href: "tel:#{phone}", tone: :info do %>📞<% end %>
+        <% end %>
+        <% swipe.with_trailing_action label: "Delete", href: echo_path(deleted: name), method: :post, tone: :danger,
+                                      confirm: "Delete #{name}?" do %>🗑<% end %>
+        <span style="display:block;padding:.9rem 1rem"><%= name %><small><%= meta %></small></span>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

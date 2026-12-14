@@ -1,7 +1,7 @@
 // node --test test/javascript/ — the scan controller's helpers.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { scanReply, scanRequest, visitableURL } from "../../app/javascript/bridgekit/helpers/scan.js"
+import { scanReply, scanRequest, viewfinderOptions, visitableURL } from "../../app/javascript/bridgekit/helpers/scan.js"
 
 test("asks for the known formats in a fixed order, any case", () => {
   assert.deepEqual(scanRequest(["EAN13", "qr", "vhs"]), { formats: ["qr", "ean13"] })
@@ -36,4 +36,13 @@ test("visits only absolute URLs on the page's own origin", () => {
   assert.equal(visitableURL("/tickets/42", origin), null)
   assert.equal(visitableURL("javascript:alert(1)", origin), null)
   assert.equal(visitableURL("TICKET-42", origin), null)
+})
+
+test("the viewfinder options are checked and clamped", () => {
+  assert.deepEqual(scanRequest(["qr"], JSON.stringify({ aspect: 9, width: 20, radius: 8, color: "#0a0", dim: 2, hint: " Aim ", extra: 1 })),
+                   { formats: ["qr"], viewfinder: { aspect: 5, width: 80, radius: 8, color: "#0a0", dim: 1, hint: "Aim" } })
+  assert.deepEqual(scanRequest(["qr"], "false"), { formats: ["qr"], viewfinder: false })
+  assert.deepEqual(scanRequest(["qr"], ""), { formats: ["qr"] })
+  assert.equal(viewfinderOptions("nope"), null)
+  assert.deepEqual(viewfinderOptions({ color: "green" }), {})
 })

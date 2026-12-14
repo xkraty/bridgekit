@@ -18,7 +18,7 @@
           <span><%= component.name %><small><%= component.summary %></small></span>
           <% if !component.available? %>
             <span class="badge coming">0.11.0</span>
-          <% elsif native_platform && !native_components.include?(component.slug) %>
+          <% elsif native_platform && !component.web && !native_components.include?(component.slug) %>
             <span class="badge missing">not in app</span>
           <% end %>
         <% end %>

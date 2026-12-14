@@ -6,7 +6,8 @@
 // Rendered by Bridgekit::Scan; contract in docs/components/scan.md.
 //
 // Web → native:
-//   "scan"  { formats: ["qr", "ean13", …] }  none: every format
+//   "scan"  { formats: ["qr", "ean13", …], viewfinder? }  no formats: every format;
+//           viewfinder: false (no frame) or { aspect, width, radius, color, dim, hint }
 // Native → web, the reply:
 //   { status: "scanned" | "cancelled" | "denied" | "unavailable", value?, format? }
 //
@@ -22,11 +23,11 @@ import { scanReply, scanRequest, visitableURL } from "bridgekit/helpers/scan"
 
 export default class extends BridgeComponent {
   static component = "scan"
-  static values = { field: String, formats: Array, submit: Boolean, visit: Boolean }
+  static values = { field: String, formats: Array, submit: Boolean, visit: Boolean, viewfinder: String }
 
   scan(event) {
     event?.preventDefault()
-    this.send("scan", scanRequest(this.formatsValue), ({ data }) => this.#apply(scanReply(data)))
+    this.send("scan", scanRequest(this.formatsValue, this.viewfinderValue), ({ data }) => this.#apply(scanReply(data)))
   }
 
   #apply(reply) {

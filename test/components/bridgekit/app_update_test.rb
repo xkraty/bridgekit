@@ -21,5 +21,27 @@ module Bridgekit
       assert_equal({ action: "click->bridgekit--app-update#update" }, AppUpdate.update_data)
       assert_equal({ action: "click->bridgekit--app-update#update click->x#y" }, AppUpdate.update_data(data: { action: "click->x#y" }))
     end
+
+    test "alert: true asks natively with the default words" do
+      render_inline AppUpdate.new(minimum: "1.4.0", alert: true)
+
+      alert = JSON.parse(page.find("div", visible: :all)["data-bridgekit--app-update-alert-value"])
+      assert_equal %w[Update Later], alert.values_at("update", "later")
+      assert_equal false, alert["required"]
+    end
+
+    test "alert: takes its own words, and nothing else" do
+      render_inline AppUpdate.new(minimum: "1.4.0", alert: { title: "Nueva versión", later: "Luego", required: true, color: "red" })
+
+      alert = JSON.parse(page.find("div", visible: :all)["data-bridgekit--app-update-alert-value"])
+      assert_equal [ "Nueva versión", "Luego", true ], alert.values_at("title", "later", "required")
+      assert_not alert.key?("color")
+    end
+
+    test "no alert without alert:" do
+      render_inline AppUpdate.new(minimum: "1.4.0")
+
+      assert_nil page.find("div", visible: :all)["data-bridgekit--app-update-alert-value"]
+    end
   end
 end

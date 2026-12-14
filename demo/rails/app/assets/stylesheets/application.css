@@ -69,3 +69,7 @@ details.menu nav { display: grid; gap: .25rem; margin-top: .4rem; }
 dl.kv { display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; margin: 0; font-size: .9rem; }
 dl.kv dt { color: var(--muted); }
 dl.kv dd { margin: 0; word-break: break-all; }
+.swipe-list { --bridgekit-swipe-surface: var(--card); }
+/* The card's rounded corners, which the rows' own clip has to follow. */
+.swipe-list li:first-child { --bridgekit-swipe-top: 14px; }
+.swipe-list li:last-child { --bridgekit-swipe-bottom: 14px; }

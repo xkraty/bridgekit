@@ -51,6 +51,29 @@ struct ShortcutsAppUpdateTests {
         #expect(AppVersion.storeURL(appStoreID: "com.example") == nil)
         #expect(AppVersion.storeURL(appStoreID: nil) == nil)
     }
+
+    @Test func decodesTheAlert() throws {
+        let json = #"{"title":"Update available","update":"Update","later":"Later","required":true,"appStoreId":"6450000000"}"#
+        let alert = try JSONDecoder().decode(AppVersion.Alert.self, from: Data(json.utf8))
+        #expect(alert.title == "Update available")
+        #expect(alert.message == "")
+        #expect(alert.required)
+        #expect(alert.appStoreId == "6450000000")
+    }
+
+    @Test func laterHoldsTheAlertOffUnlessRequired() {
+        defer { AppVersion.Asking.postponed = false; AppVersion.Asking.showing = false }
+        AppVersion.Asking.postponed = false
+        AppVersion.Asking.showing = false
+        #expect(AppVersion.Asking.shouldAsk(required: false))
+
+        AppVersion.Asking.postponed = true
+        #expect(!AppVersion.Asking.shouldAsk(required: false))
+        #expect(AppVersion.Asking.shouldAsk(required: true))
+
+        AppVersion.Asking.showing = true
+        #expect(!AppVersion.Asking.shouldAsk(required: true))
+    }
 }
 
 @MainActor

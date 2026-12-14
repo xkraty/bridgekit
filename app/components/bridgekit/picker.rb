@@ -8,7 +8,7 @@ module Bridgekit
   class Picker < ViewComponent::Base
     # A block given to with_item becomes the item's content (its web label).
     renders_many :items, ->(action: nil, **options) do
-      Item.new(target: self.class.bridge_controller, action: item_action(action), **options)
+      Item.new(target: self.class.bridge_controller, action: item_action(action), **item_options(options))
     end
 
     # The Stimulus identifier of the bridge controller.
@@ -45,6 +45,10 @@ module Bridgekit
 
       def item_action(requested)
         requested
+      end
+
+      def item_options(options)
+        options
       end
   end
 end

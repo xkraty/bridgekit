@@ -1,10 +1,12 @@
 <%= render "intro" %>
 <% view = %w[day week month].include?(params[:view]) ? params[:view] : "day" %>
 
-<%= render Bridgekit::Segments.new(label: "View", class: "chips card") do |segments| %>
+<%= render Bridgekit::Segments.new(label: "View", frame: "segments-view", class: "chips card") do |segments| %>
   <% %w[day week month].each do |name| %>
     <% segments.with_item title: name.capitalize, href: component_path("segments", view: name), selected: name == view %>
   <% end %>
 <% end %>
 
-<div class="card"><p>The <strong><%= view %></strong> view.</p></div>
+<%= turbo_frame_tag "segments-view" do %>
+  <div class="card"><p>The <strong><%= view %></strong> view.</p></div>
+<% end %>

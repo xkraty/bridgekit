@@ -2,7 +2,9 @@
 <h1><%= @component.name %></h1>
 <p><%= @component.summary %></p>
 <p class="env">
-  <% if native_platform.nil? %>
+  <% if @component.web %>
+    <span class="badge ok">web</span><span><%= @component.web %></span>
+  <% elsif native_platform.nil? %>
     <span class="badge">browser</span><span>You see the web fallback.</span>
   <% elsif native_components.include?(@component.slug) %>
     <span class="badge ok"><%= native_platform %>: registered</span>

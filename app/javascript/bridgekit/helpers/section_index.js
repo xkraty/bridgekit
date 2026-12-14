@@ -19,3 +19,22 @@ export function nearestLive(index, live) {
   for (let i = index + 1; i < live.length; i++) if (live[i]) return i
   return null
 }
+
+// The section an entry links to (its #hash's element in `root`), or null for
+// a placeholder or a hash that doesn't decode.
+export function sectionOf(entry, root = document) {
+  if (!entry?.hash) return null
+  try {
+    return root.getElementById(decodeURIComponent(entry.hash.slice(1)))
+  } catch {
+    return null
+  }
+}
+
+// What the native strip gets for one entry element.
+export function entryPayload(element) {
+  const entry = { title: element.textContent.trim(), live: Boolean(element.hash) }
+  const label = element.getAttribute("aria-label")
+  if (label) entry.label = label
+  return entry
+}

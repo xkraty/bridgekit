@@ -8,6 +8,8 @@
   <p class="row">
     <%= render Bridgekit::Scan.new(label: "Scan ticket", field: "#check_in_code", submit: true, class: "btn primary") %>
     <%= render Bridgekit::Scan.new(label: "Scan a barcode", field: "#check_in_code", formats: %i[ean13 ean8 upce code128], class: "btn") %>
+    <%= render Bridgekit::Scan.new(label: "Custom frame", field: "#check_in_code", formats: %i[qr], class: "btn",
+          viewfinder: { radius: 4, color: "#34c759", dim: 0.65, hint: "Point at the ticket's QR code" }) %>
   </p>
 <% end %>
 

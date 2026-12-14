@@ -17,6 +17,16 @@ module Bridgekit
       assert_selector "a[data-turbo-action='replace']"
     end
 
+    test "frame: loads only that frame, without a Turbo action" do
+      render_inline(Segments.new(frame: "calendar")) do |segments|
+        segments.with_item title: "Day", href: "/day"
+      end
+
+      assert_selector "nav[data-controller='bridgekit--segments bridgekit--frame-segments']"
+      assert_selector "a[data-turbo-frame='calendar'][data-action='bridgekit--frame-segments#select']"
+      assert_no_selector "a[data-turbo-action]"
+    end
+
     test "marks the selected segment" do
       render_segments
 

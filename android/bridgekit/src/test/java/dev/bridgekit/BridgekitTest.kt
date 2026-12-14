@@ -21,7 +21,7 @@ class BridgekitTest {
                 "share", "theme",
                 "push", "permissions", "scan", "sign-in", "verify", "date-picker", "add-contact", "save-contact",
                 "document-scan", "location", "maps", "preview", "shortcuts", "app-update",
-                "calendar-event", "subtitle", "tab-badge"
+                "calendar-event", "subtitle", "tab-badge", "section-index"
             ),
             Bridgekit.components.map { it.name }
         )

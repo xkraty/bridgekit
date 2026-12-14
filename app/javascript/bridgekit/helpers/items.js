@@ -44,3 +44,15 @@ export function watchItems(element, callback, { schedule = queueMicrotask, attri
   observer.observe(element, { subtree: true, childList: true, attributes: true, attributeFilter: attributes })
   return observer
 }
+
+// Marks `chosen` as the selected item and clears the rest, as the server
+// would have rendered them: data-bridge-selected (which resends the native
+// control) and aria-current (`current`, "page" for links).
+export function selectItem(items, chosen, current = "page") {
+  for (const item of items) {
+    const selected = item === chosen
+    item.setAttribute("data-bridge-selected", String(selected))
+    if (selected) item.setAttribute("aria-current", current)
+    else item.removeAttribute("aria-current")
+  }
+}

@@ -16,6 +16,7 @@
   [data-bridge-components~="toast"] [data-controller~="bridgekit--toast"],
   [data-bridge-components~="toolbar"] [data-controller~="bridgekit--toolbar"],
   [data-bridge-components~="search"] [data-controller~="bridgekit--search"],
+  [data-bridge-components~="section-index"] [data-controller~="bridgekit--section-index"],
   [data-bridge-components~="menu"] [data-controller~="bridgekit--menu"] > [data-bridgekit--menu-target~="list"] {
     display: none !important;
   }
@@ -47,9 +48,9 @@
     display: contents;
   }
 
-  /* section-index: a finger on the strip scrubs it, so it must not scroll
+  /* section-index's web strip: a finger on it scrubs it, so it must not scroll
      the page, select the letters or open iOS's link callout. */
-  [data-controller~="bridgekit--section-index"] {
+  [data-controller~="bridgekit--section-index-web"] {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -105,7 +106,76 @@
   :root:not([data-bridge-components~="verify"]) [data-bridgekit-requires~="verify"],
   :root:not([data-bridge-components~="date-picker"]) [data-bridgekit-requires~="date-picker"],
   :root:not([data-bridge-components~="shortcuts"]) [data-bridgekit-requires~="shortcuts"],
-  :root:not([data-bridge-components~="app-update"]) [data-bridgekit-requires~="app-update"] {
+  :root:not([data-bridge-components~="app-update"]) [data-bridgekit-requires~="app-update"],
+  :root:not([data-bridge-components~="section-index"]) [data-bridgekit-requires~="section-index"],
+  :root:not([data-bridge-components~="swipe-gesture"]) [data-bridgekit-requires~="swipe-gesture"] {
     display: none !important;
   }
+}
+
+/* swipe: actions under a row, shown by dragging it sideways
+   (docs/components/swipe.md). Override the custom properties to match the
+   app: --bridgekit-swipe-surface (the row's own background, which hides
+   the actions), --bridgekit-swipe-<tone> (an action's fill),
+   --bridgekit-swipe-action-width, and --bridgekit-swipe-top /
+   --bridgekit-swipe-bottom to round the clip in a rounded card's first or
+   last row (WebKit doesn't round an overflow clip around content that
+   moves on its own layer, so the card's own clip isn't enough).
+
+   Outside the bridgekit layer, unlike the rest: the actions are links and
+   buttons, and an app's own a { } and button { } rules would otherwise win
+   over their colours. A class of the app's still overrides these. */
+.bridgekit-swipe {
+  position: relative;
+  overflow: hidden;
+  clip-path: inset(0 round var(--bridgekit-swipe-top, 0) var(--bridgekit-swipe-top, 0) var(--bridgekit-swipe-bottom, 0) var(--bridgekit-swipe-bottom, 0));
+}
+.bridgekit-swipe__surface {
+  position: relative;
+  z-index: 1;
+  background: var(--bridgekit-swipe-surface, Canvas);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.bridgekit-swipe__side {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  width: 0;
+  overflow: hidden;
+}
+.bridgekit-swipe__side--leading { inset-inline-start: 0; }
+.bridgekit-swipe__side--trailing { inset-inline-end: 0; justify-content: flex-end; }
+.bridgekit-swipe .bridgekit-swipe__form { display: contents; }
+.bridgekit-swipe .bridgekit-swipe__action {
+  display: flex;
+  flex: 1 1 0;
+  min-width: var(--bridgekit-swipe-action-width, 72px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: var(--bridgekit-swipe-default, #8e8e93);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: flex-grow 200ms;
+}
+.bridgekit-swipe .bridgekit-swipe__action--accent { background: var(--bridgekit-swipe-accent, #5856d6); }
+.bridgekit-swipe .bridgekit-swipe__action--info { background: var(--bridgekit-swipe-info, #007aff); }
+.bridgekit-swipe .bridgekit-swipe__action--success { background: var(--bridgekit-swipe-success, #34c759); }
+.bridgekit-swipe .bridgekit-swipe__action--warning { background: var(--bridgekit-swipe-warning, #ff9500); }
+.bridgekit-swipe .bridgekit-swipe__action--danger { background: var(--bridgekit-swipe-danger, #ff3b30); }
+.bridgekit-swipe .bridgekit-swipe__icon { display: flex; }
+@media (prefers-reduced-motion: reduce) {
+  .bridgekit-swipe .bridgekit-swipe__action { transition: none; }
 }

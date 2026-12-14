@@ -1,7 +1,7 @@
 // node --test test/javascript/ — section-index's finger-to-entry math.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { entryAt, nearestLive } from "../../app/javascript/bridgekit/helpers/section_index.js"
+import { entryAt, entryPayload, nearestLive, sectionOf } from "../../app/javascript/bridgekit/helpers/section_index.js"
 
 test("entryAt spreads the entries evenly over the strip", () => {
   assert.equal(entryAt(0, 0, 270, 27), 0)
@@ -33,4 +33,20 @@ test("nearestLive lands on the entry itself, else the closest before, else after
 test("nearestLive has nothing when no entry is live or no index is given", () => {
   assert.equal(nearestLive(2, [ false, false, false ]), null)
   assert.equal(nearestLive(null, [ true ]), null)
+})
+
+const link = (textContent, hash, label = null) => ({ textContent, hash, getAttribute: name => (name === "aria-label" ? label : null) })
+
+test("entryPayload sends the title, whether it is live, and a label only when set", () => {
+  assert.deepEqual(entryPayload(link(" A ", "#people-a")), { title: "A", live: true })
+  assert.deepEqual(entryPayload(link("B", undefined)), { title: "B", live: false })
+  assert.deepEqual(entryPayload(link("#", "#people-other", "Other")), { title: "#", live: true, label: "Other" })
+})
+
+test("sectionOf finds the decoded #id, and nothing for a placeholder or a bad hash", () => {
+  const root = { getElementById: id => (id === "people-á" ? "section" : null) }
+
+  assert.equal(sectionOf(link("Á", "#people-%C3%A1"), root), "section")
+  assert.equal(sectionOf(link("B", undefined), root), null)
+  assert.equal(sectionOf(link("C", "#%E0%A4%A"), root), null)
 })

@@ -7,6 +7,7 @@ import AddContactController from "bridgekit/controllers/add_contact_controller"
 import AppUpdateController from "bridgekit/controllers/app_update_controller"
 import CalendarEventController from "bridgekit/controllers/calendar_event_controller"
 import ClickController from "bridgekit/controllers/click_controller"
+import FrameSegmentsController from "bridgekit/controllers/frame_segments_controller"
 import ContactPickerController from "bridgekit/controllers/contact_picker_controller"
 import ContactsController from "bridgekit/controllers/contacts_controller"
 import DatePickerController from "bridgekit/controllers/date_picker_controller"
@@ -28,6 +29,9 @@ import SaveContactController from "bridgekit/controllers/save_contact_controller
 import ScanController from "bridgekit/controllers/scan_controller"
 import SearchController from "bridgekit/controllers/search_controller"
 import SectionIndexController from "bridgekit/controllers/section_index_controller"
+import SectionIndexWebController from "bridgekit/controllers/section_index_web_controller"
+import SwipeController from "bridgekit/controllers/swipe_controller"
+import SwipeGestureController from "bridgekit/controllers/swipe_gesture_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
 import ShareController from "bridgekit/controllers/share_controller"
 import ShortcutsController from "bridgekit/controllers/shortcuts_controller"
@@ -47,6 +51,7 @@ export const controllers = {
   "bridgekit--app-update": AppUpdateController,
   "bridgekit--calendar-event": CalendarEventController,
   "bridgekit--click": ClickController,
+  "bridgekit--frame-segments": FrameSegmentsController,
   "bridgekit--contact-picker": ContactPickerController,
   "bridgekit--contacts": ContactsController,
   "bridgekit--date-picker": DatePickerController,
@@ -68,6 +73,9 @@ export const controllers = {
   "bridgekit--scan": ScanController,
   "bridgekit--search": SearchController,
   "bridgekit--section-index": SectionIndexController,
+  "bridgekit--section-index-web": SectionIndexWebController,
+  "bridgekit--swipe": SwipeController,
+  "bridgekit--swipe-gesture": SwipeGestureController,
   "bridgekit--segments": SegmentsController,
   "bridgekit--share": ShareController,
   "bridgekit--shortcuts": ShortcutsController,
