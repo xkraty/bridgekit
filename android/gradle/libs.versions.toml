@@ -18,7 +18,13 @@ lifecycle = "2.8.7"
 firebaseMessaging = "24.1.0"
 # Google's code scanner and ML Kit's document scanner, for "scan" and
 # "document-scan": Play services' own camera screens, no CAMERA permission.
+# scan falls back to the code scanner in apps that don't declare CAMERA.
 codeScanner = "16.1.0"
+# scan's own camera screen (viewfinder, outline): CameraX's core alone
+# (camera-view would bring camera-video, media3 and Guava, about 3 MB), and
+# ML Kit's barcode reader through Play services, whose model Play downloads.
+camerax = "1.7.0"
+mlkitBarcode = "18.3.1"
 documentScanner = "16.0.0"
 # Credential Manager and Sign in with Google, for "sign-in".
 credentials = "1.6.0"
@@ -38,6 +44,9 @@ androidx-lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-p
 hotwire-navigation-fragments = { group = "dev.hotwire", name = "navigation-fragments", version.ref = "hotwire" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
 code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
+camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
+camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
+mlkit-barcode = { group = "com.google.android.gms", name = "play-services-mlkit-barcode-scanning", version.ref = "mlkitBarcode" }
 document-scanner = { group = "com.google.android.gms", name = "play-services-mlkit-document-scanner", version.ref = "documentScanner" }
 credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 credentials-play-services = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }

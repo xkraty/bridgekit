@@ -12,4 +12,10 @@
     <string name="bridgekit_open_in_maps">Open in</string>
     <!-- The search button's label (TalkBack), when the page's field has no placeholder. -->
     <string name="bridgekit_search">Search</string>
+    <!-- The scanner's close button (TalkBack). -->
+    <string name="bridgekit_scan_close">Close</string>
+    <!-- The scanner's torch button (TalkBack). -->
+    <string name="bridgekit_scan_torch">Flashlight</string>
+    <!-- Read by TalkBack when the scanner opens, when the page gave no hint. -->
+    <string name="bridgekit_scan_description">Camera. Point at a code to scan it.</string>
 </resources>

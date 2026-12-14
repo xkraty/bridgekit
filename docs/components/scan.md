@@ -29,7 +29,7 @@ the door, a product's barcode, a QR code that links into the app.
 | `formats:` | every format | Any of `qr`, `aztec`, `datamatrix`, `pdf417`, `ean13`, `ean8`, `upce`, `code128`, `code39`, `code93`, `codabar`, `itf`. Fewer formats read faster and misread less. An unknown one raises. |
 | `submit:` | `false` | Submits the button's form after filling (`requestSubmit`, so Turbo and validations run). |
 | `visit:` | `false` | Visits the value when it is an `http(s)` URL on the page's own origin (a code can't send the person to another site). |
-| `viewfinder:` | the default frame | The frame to aim with (iOS): a hash of the options below, or `false` for no frame, when codes read anywhere in the camera. |
+| `viewfinder:` | the default frame | The frame to aim with: a hash of the options below, or `false` for no frame, when codes read anywhere in the camera. |
 | `class:`, `data:`, … | | Passed to the `<button>`; `data:` merges with bridgekit's. |
 
 `viewfinder:` options, any of them; the rest keep bridgekit's own:
@@ -37,8 +37,8 @@ the door, a product's barcode, a QR code that links into the app.
 | Option | Default | Meaning |
 |---|---|---|
 | `aspect:` | `1`, or `2` when `formats:` are only barcodes | Width over height, 0.2 to 5. |
-| `width:` | 260, or 340 when wider than tall | In points, 80 to 400; never wider than the screen less 32 points a side. |
-| `radius:` | `18` | The frame's corner radius, in points, 0 to 40. |
+| `width:` | 260, or 340 when wider than tall | In points (dp on Android), 80 to 400; never wider than the screen less 32 a side. |
+| `radius:` | `18` | The frame's corner radius, in points (dp), 0 to 40. |
 | `color:` | white | The corner marks, `#rgb` or `#rrggbb`. |
 | `dim:` | `0.45` | How dark the camera around the frame is, 0 (not at all) to 1 (black). |
 | `hint:` | none | A line under the frame, such as "Point at the ticket's QR code". |
@@ -89,4 +89,19 @@ Native → web, the reply:
   solid with a success haptic for a moment, so the person sees what was
   read, then the sheet closes. The app's `Info.plist` needs `NSCameraUsageDescription`;
   iOS asks the first time.
-- **Android:** Google's code scanner (ML Kit through Play services): its own camera screen, with its own guide and highlight, so no `CAMERA` permission; `viewfinder:` doesn't apply there. bridgekit can't draw on that screen; an outline of its own would need a camera screen of bridgekit's, the `CAMERA` permission and the ML Kit model in the app. Its module downloads with Play services the first time; until it has, and on phones without Play services, the reply is `unavailable`.
+- **Android:** bridgekit's own camera screen, the same as iOS's: the
+  camera full screen (CameraX), a close button and a torch when the phone
+  has one, the viewfinder frame with the camera dimmed around it, and only
+  codes inside it read. The code found is outlined on its four corners,
+  follows it, and turns solid on the read with a success haptic a moment
+  before the screen closes. Tap to focus, pinch to zoom; Back cancels. ML
+  Kit reads the codes through Play services (`play-services-mlkit-barcode-scanning`),
+  so the model isn't in the app: Play services downloads it the first time
+  (bridgekit asks for it then), and the camera shows meanwhile. The app
+  declares `<uses-permission android:name="android.permission.CAMERA" />`;
+  Android asks the first time, and a refusal is `denied`.
+
+  An app that doesn't declare `CAMERA` gets Google's code scanner instead,
+  as before 0.13: Play services' own screen, with its own guide and
+  highlight, no permission, and no `viewfinder:`. Without Play services the
+  reply is `unavailable` either way.

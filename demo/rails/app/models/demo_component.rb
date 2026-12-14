@@ -122,9 +122,11 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
     # Device
     { slug: "scan", name: "Scan", group: "Device",
       summary: "Reads a QR code or a barcode.",
-      checks: [ "The camera opens and reads the QR code shown on another screen.", "The value fills the field and submits.",
-                "“Scan and visit” opens the page the QR code points to." ],
-      setup: "A real phone (no camera in the simulator). iOS: NSCameraUsageDescription (set in the demo)." },
+      checks: [ "The camera opens with a frame to aim with, the camera around it dimmed.",
+                "The QR code shown on another screen is outlined, turns solid with a haptic, and is read.",
+                "The value fills the field and submits.", "“Scan and visit” opens the page the QR code points to." ],
+      setup: "A real phone (no camera in the simulator). iOS: NSCameraUsageDescription (set in the demo). " \
+             "Android: CAMERA (declared in the demo)." },
     { slug: "document-scan", name: "Document scan", group: "Device",
       summary: "Scans pages into a file input as a PDF.",
       checks: [ "The document scanner opens and finds the page's edges.", "Upload shows the PDF's name and size." ],

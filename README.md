@@ -50,7 +50,7 @@ bridgekit/
 | `permissions` | What the person allowed (notifications, contacts, camera, location) for CSS, and a button to the app's Settings | `UNUserNotificationCenter`, `CNContactStore`, `AVCaptureDevice`, `CLLocationManager` | `checkSelfPermission`, app settings | [permissions](docs/components/permissions.md) |
 | `share` | A share button for the page (or a URL) in the navigation bar, or the share sheet from the page's button | `UIActivityViewController` | `ACTION_SEND` chooser | [share](docs/components/share.md) |
 | `theme` | Forces light or dark mode from the page | `overrideUserInterfaceStyle` on the windows | `AppCompatDelegate.setDefaultNightMode` | [theme](docs/components/theme.md) |
-| `scan` | A button that reads a QR code or barcode into a field, a submit or a visit | VisionKit `DataScannerViewController` | Google's code scanner, no camera permission | [scan](docs/components/scan.md) |
+| `scan` | A button that reads a QR code or barcode into a field, a submit or a visit | VisionKit `DataScannerViewController`, a viewfinder and an outline on the code | CameraX and ML Kit, the same viewfinder and outline (Google's code scanner without `CAMERA`) | [scan](docs/components/scan.md) |
 | `sign-in` | Sign in with Apple and Google natively; the id token is posted to the server | `ASAuthorizationController`; Google's OAuth in `ASWebAuthenticationSession` | Credential Manager, Sign in with Google | [sign-in](docs/components/sign-in.md) |
 | `verify` | Face ID, Touch ID or the passcode before a click or submit goes ahead | `LAContext` | `BiometricPrompt` with the screen lock | [verify](docs/components/verify.md) |
 | `date-picker` | Date and time fields that open a native picker with a minute step | `UIDatePicker` in a sheet | Material date and time pickers | [date-picker](docs/components/date-picker.md) |
@@ -348,7 +348,8 @@ text instead of the icon on iOS, text beside it on Android.
 
 Buttons with no web version: hidden in browsers, so keep the field, the file
 input or the address typeable. They need `NSCameraUsageDescription` and
-`NSLocationWhenInUseUsageDescription` on iOS.
+`NSLocationWhenInUseUsageDescription` on iOS; `scan` needs `CAMERA` on
+Android for its viewfinder.
 
 ### sign-in
 
@@ -411,7 +412,7 @@ builds), against the same app with Hotwire Native alone:
 | | Without | With | Added |
 |---|---|---|---|
 | iOS, arm64 binary | 2.5 MB | 3.3 MB | 0.8 MB, about 0.2 MB to download |
-| Android, R8-shrunk APK | 6.3 MB | 9.2 MB | 2.9 MB on the phone, about 1 MB to download |
+| Android, R8-shrunk APK | 6.3 MB | 10.6 MB | 4.3 MB on the phone, about 1.6 MB to download |
 
 On iOS bridgekit is only its own code: the frameworks it uses (VisionKit,
 Contacts, LocalAuthentication, …) are the system's. No component is heavy;
@@ -421,9 +422,13 @@ each.
 On Android most of it is Google's libraries, not bridgekit's 160 KB of
 code: ML Kit's code and document scanners (about 0.65 MB of code with their
 shared ML Kit parts), sign-in's Credential Manager and Google ID (about
-0.45 MB), and the Play services base those two share (about 0.27 MB). The
-scanners' models download through Play services, so they aren't in the
-app. R8 keeps only what the app reaches, so the numbers fall when an app
+0.45 MB), and the Play services base those two share (about 0.27 MB).
+scan's own camera screen adds 1.4 MB of the total (0.6 MB to download):
+CameraX's core (about 0.7 MB of code, and a 30–50 KB native library per
+CPU type) and ML Kit's barcode client. It uses CameraX without
+`camera-view`, which would bring CameraX's video, media3 and Guava, about
+3 MB more. The scanners' models download through Play services, so they
+aren't in the app. R8 keeps only what the app reaches, so the numbers fall when an app
 registers only some components.
 
 ## Install
@@ -537,14 +542,16 @@ app's manifest, and asks for it at runtime. `lock` needs
 library brings `androidx.biometric` and `androidx.lifecycle:lifecycle-process`. bridgekit parses its own messages,
 so it doesn't mind which `Hotwire.config.jsonConverter` the app uses.
 
-`scan` and `document-scan` use Play services' own scanner screens (no
-`CAMERA` permission). `location` needs `ACCESS_FINE_LOCATION` and
+`scan` draws its own camera screen (viewfinder, outline) and needs
+`<uses-permission android:name="android.permission.CAMERA" />`; without it,
+it falls back to Google's code scanner, which needs none. `document-scan`
+uses Play services' own screen (no permission). `location` needs `ACCESS_FINE_LOCATION` and
 `ACCESS_COARSE_LOCATION` in the manifest. `sign-in` needs the web OAuth
 client id (`SignInComponent.googleServerClientId` or the string
 `bridgekit_google_client_id`). `shortcuts` needs one line in the launcher
 activity to route a tapped shortcut, and `preview` brings its own
-`FileProvider` in the library's manifest. The library brings ML Kit's code
-and document scanners, `androidx.credentials` with Google ID, and Play's
+`FileProvider` in the library's manifest. The library brings CameraX, ML Kit's barcode
+reader and its code and document scanners, `androidx.credentials` with Google ID, and Play's
 in-app updates.
 
 ## Local development
