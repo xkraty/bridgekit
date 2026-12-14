@@ -7,6 +7,7 @@ import AddContactController from "bridgekit/controllers/add_contact_controller"
 import AppUpdateController from "bridgekit/controllers/app_update_controller"
 import CalendarEventController from "bridgekit/controllers/calendar_event_controller"
 import ClickController from "bridgekit/controllers/click_controller"
+import FrameSegmentsController from "bridgekit/controllers/frame_segments_controller"
 import ContactPickerController from "bridgekit/controllers/contact_picker_controller"
 import ContactsController from "bridgekit/controllers/contacts_controller"
 import DatePickerController from "bridgekit/controllers/date_picker_controller"
@@ -47,6 +48,7 @@ export const controllers = {
   "bridgekit--app-update": AppUpdateController,
   "bridgekit--calendar-event": CalendarEventController,
   "bridgekit--click": ClickController,
+  "bridgekit--frame-segments": FrameSegmentsController,
   "bridgekit--contact-picker": ContactPickerController,
   "bridgekit--contacts": ContactsController,
   "bridgekit--date-picker": DatePickerController,

@@ -1,7 +1,7 @@
 // node --test test/javascript/ — the pure helpers the picker controllers share.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { itemPayload, watchItems, ITEM_ATTRIBUTES } from "../../app/javascript/bridgekit/helpers/items.js"
+import { itemPayload, selectItem, watchItems, ITEM_ATTRIBUTES } from "../../app/javascript/bridgekit/helpers/items.js"
 
 const element = (dataset, textContent = "") => ({ dataset, textContent })
 
@@ -53,4 +53,24 @@ test("itemPayload carries a colour only when the item has one", () => {
   assert.equal(itemPayload(element({ bridgeTitle: "Save", bridgeColor: "BrandGreen" })).color, "BrandGreen")
   assert.equal("color" in itemPayload(element({ bridgeTitle: "Save", bridgeColor: "  " })), false)
   assert.ok(ITEM_ATTRIBUTES.includes("data-bridge-color"))
+})
+
+test("selectItem selects the chosen item and clears the others", () => {
+  const item = () => {
+    const attributes = new Map()
+    return {
+      attributes,
+      setAttribute: (name, value) => attributes.set(name, value),
+      removeAttribute: name => attributes.delete(name)
+    }
+  }
+  const [day, week] = [item(), item()]
+  day.setAttribute("aria-current", "page")
+
+  selectItem([day, week], week)
+
+  assert.equal(day.attributes.get("data-bridge-selected"), "false")
+  assert.equal(day.attributes.has("aria-current"), false)
+  assert.equal(week.attributes.get("data-bridge-selected"), "true")
+  assert.equal(week.attributes.get("aria-current"), "page")
 })

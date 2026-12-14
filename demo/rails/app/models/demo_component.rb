@@ -42,7 +42,7 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
                 "Picking one replaces the screen (no back step).", "“Sign out” is red and clicks a button on the page." ] },
     { slug: "segments", name: "Segments", group: "Navigation bar and screen",
       summary: "Up to three segmented buttons as the title.",
-      checks: [ "Day / Week / Month in the navigation bar.", "Switching replaces the screen; back leaves the page." ] },
+      checks: [ "Day / Week / Month in the navigation bar.", "Switching loads only the content below, in a Turbo Frame: the screen and its segments stay put.", "Pull to refresh keeps the segment you picked; back leaves the page." ] },
     { slug: "nav-button", name: "Nav buttons", group: "Navigation bar and screen",
       summary: "Buttons on both sides of the navigation bar.",
       checks: [ "Cancel on the left, Save and a red trash icon on the right.", "Save submits the form and greys out while it does.",

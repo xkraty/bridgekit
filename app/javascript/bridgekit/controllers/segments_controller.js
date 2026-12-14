@@ -12,6 +12,9 @@
 //                renders every href item with data-turbo-action="replace", so
 //                switching never stacks a back step.
 //
+// With Bridgekit::Segments.new(frame:) the items load a Turbo Frame instead,
+// and bridgekit--frame-segments (a plain controller) selects the tapped one.
+//
 // Inert in browsers, like title-menu.
 import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
 import { itemPayload, watchItems } from "bridgekit/helpers/items"

@@ -32,11 +32,29 @@ Same options as [title-menu](title-menu.md), except:
 - **No `action:`.** Every `href:` item is rendered with
   `data-turbo-action="replace"`: switching replaces the history entry, so the
   back button leaves the screen instead of walking back through the segments.
+- **`frame:`** names a `<turbo-frame>` on the page. Switching then loads only
+  that frame from the item's `href:`, so the screen, its scroll position and
+  the native control stay put. In the app, a full visit would replace the
+  screen. The items get `data-turbo-frame` and no Turbo action, because a
+  Turbo action would promote the frame load to a full visit. The web half
+  selects the tapped item and replaces the URL with its `href:` itself, so a
+  refresh or a return to the screen shows the same segment.
 - **No `destructive:`** (it is not sent).
 - **At most 3 items.** A fourth raises `ArgumentError` when rendering; the web
   half sends only the first three, and the native halves show only three.
 - `title:` (default: the selected item's) is the control's accessibility
   label, and on Android the toolbar title kept for TalkBack while hidden.
+
+```erb
+<%= render Bridgekit::Segments.new(label: "View", frame: "calendar") do |segments| %>
+  <% segments.with_item title: "Day", href: calendar_path(view: "day"), selected: @view == "day" %>
+  <% segments.with_item title: "Week", href: calendar_path(view: "week"), selected: @view == "week" %>
+<% end %>
+
+<%= turbo_frame_tag "calendar" do %>
+  <%= render "calendar/#{@view}" %>
+<% end %>
+```
 
 ## Messages
 
@@ -68,4 +86,5 @@ the same check as [title-menu's](title-menu.md#messages), looking for a
   meanwhile. Needs a Material Components or Material 3 app theme.
 
 The tapped segment shows as selected at once; the visit that follows renders
-the new screen with its own segments.
+the new screen with its own segments. With `frame:` there is no new screen:
+the web half marks the tapped item selected and resends the control.
