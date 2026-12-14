@@ -7,7 +7,7 @@ class StylesheetTest < ActiveSupport::TestCase
   ROOT = File.expand_path("..", __dir__)
   CSS = File.read(File.join(ROOT, "app/assets/stylesheets/bridgekit.css"))
   # Web-only controllers: there is no native half to require.
-  WEB_ONLY = %w[click frame-segments section-index-web].freeze
+  WEB_ONLY = %w[click frame-segments section-index-web swipe].freeze
 
   def self.native_components
     index = File.read(File.join(ROOT, "app/javascript/bridgekit/index.js"))

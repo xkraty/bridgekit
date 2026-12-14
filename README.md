@@ -43,6 +43,7 @@ bridgekit/
 | `logo` | An image (light and dark) in place of the screen's title | `UIImageView` title view | `ImageView` in the toolbar | [logo](docs/components/logo.md) |
 | `lock` | Locks the app behind Face ID, a fingerprint or the passcode, on launch and after a while away; the page renders the switch | `LocalAuthentication`, a lock window over the app | `BiometricPrompt`, a lock view over the activity | [lock](docs/components/lock.md) |
 | `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A native index on the trailing edge, like Contacts', with a selection haptic per letter | A native strip at the end edge, with a tick per letter | [section-index](docs/components/section-index.md) |
+| `swipe` | Actions under a list row, shown by dragging it sideways; a long swipe runs one | The page's own row, with a selection haptic, the native confirm, and iOS 26's back swipe kept off the row | The page's own row, with a tick and the native confirm | [swipe](docs/components/swipe.md) |
 | `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon (or text) buttons and a FAB | [toolbar](docs/components/toolbar.md) |
 | `search` | A search bar in the navigation bar that drives the page's search form as you type | `UISearchController` in the navigation item | A `SearchView` toolbar action | [search](docs/components/search.md) |
 | `push` | Asks for push permission and POSTs the device token to the server with the page's session; the app icon's badge; opening a tapped notification's URL | `UNUserNotificationCenter`, APNs token from the app delegate | `POST_NOTIFICATIONS`, the app's FCM token | [push](docs/components/push.md) |
@@ -289,6 +290,22 @@ Native in the apps, with a selection haptic per letter (`haptic:`): the
 page only scrolls. Browsers get the `<nav>` as a web strip that works the
 same way, styled and placed by the app. Entries without `href:` are dimmed
 placeholders; scrubbing over one lands on the nearest live entry.
+
+### swipe
+
+```erb
+<%= render Bridgekit::Swipe.new do |swipe| %>
+  <% swipe.with_leading_action label: "Book", href: new_booking_path(person: person), tone: :accent, full: true %>
+  <% swipe.with_trailing_action label: "Delete", href: person_path(person), method: :delete, tone: :danger,
+                                confirm: "Delete #{person.name}?" %>
+  <%= link_to person.name, person %>
+<% end %>
+```
+
+The row and its actions stay the server's, so they change without an app
+release. The apps add a selection haptic as a swipe arms an action, the
+native confirm, and on iOS 26 a swipe right that opens the row instead of
+going back. A `full:` leading action runs on a long swipe.
 
 ### search
 

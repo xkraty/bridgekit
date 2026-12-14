@@ -5,7 +5,10 @@
 # release that isn't merged yet (0.11.0's calendar-event, subtitle and
 # tab-badge) is listed as "coming" until that class exists, so this demo
 # works on either side of the merge.
-class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setup, :constant)
+#
+# web: is for a component the page draws itself, with no native half of its
+# own (swipe): what the apps add, shown in place of "registered".
+class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setup, :constant, :web)
   GROUPS = [
     "Navigation bar and screen",
     "Feedback",
@@ -16,7 +19,7 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
   ].freeze
 
   def self.all
-    @all ||= CATALOGUE.map { |attributes| new(**{ setup: nil, constant: nil }.merge(attributes)) }
+    @all ||= CATALOGUE.map { |attributes| new(**{ setup: nil, constant: nil, web: nil }.merge(attributes)) }
   end
 
   def self.find(slug)
@@ -78,6 +81,10 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
     { slug: "section-index", name: "Section index", group: "Navigation bar and screen",
       summary: "An A–Z strip beside a long list.",
       checks: [ "In the apps the strip is native, on the right edge: tap a letter to jump, drag to scrub.", "A selection haptic per letter; empty letters are dimmed and land on the nearest one.", "VoiceOver or TalkBack: one control, swipe up or down through the letters." ] },
+    { slug: "swipe", name: "Swipe actions", group: "Navigation bar and screen", constant: "Swipe",
+      web: "Drawn by the page, so rows and actions change without an app release. The app adds the haptic and the native confirm.",
+      summary: "Actions under a list row, shown by dragging it sideways.",
+      checks: [ "Swipe a row left for Call and Delete; right for Pin. Up and down still scrolls.", "A tick as a swipe arms an action; a long swipe right runs Pin.", "Delete asks with the native confirm dialog, in red.", "Opening one row closes the other; a tap anywhere closes it." ] },
 
     # Feedback
     { slug: "confirm", name: "Confirm", group: "Feedback",

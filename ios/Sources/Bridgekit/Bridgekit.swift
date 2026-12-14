@@ -61,7 +61,8 @@ public enum Bridgekit {
         CalendarEventComponent.self,
         SubtitleComponent.self,
         TabBadgeComponent.self,
-        SectionIndexComponent.self
+        SectionIndexComponent.self,
+        SwipeGestureComponent.self
     ]
 
     /// Where app-shipped icons are looked up before SF Symbols. The app's

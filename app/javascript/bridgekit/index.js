@@ -30,6 +30,8 @@ import ScanController from "bridgekit/controllers/scan_controller"
 import SearchController from "bridgekit/controllers/search_controller"
 import SectionIndexController from "bridgekit/controllers/section_index_controller"
 import SectionIndexWebController from "bridgekit/controllers/section_index_web_controller"
+import SwipeController from "bridgekit/controllers/swipe_controller"
+import SwipeGestureController from "bridgekit/controllers/swipe_gesture_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
 import ShareController from "bridgekit/controllers/share_controller"
 import ShortcutsController from "bridgekit/controllers/shortcuts_controller"
@@ -72,6 +74,8 @@ export const controllers = {
   "bridgekit--search": SearchController,
   "bridgekit--section-index": SectionIndexController,
   "bridgekit--section-index-web": SectionIndexWebController,
+  "bridgekit--swipe": SwipeController,
+  "bridgekit--swipe-gesture": SwipeGestureController,
   "bridgekit--segments": SegmentsController,
   "bridgekit--share": ShareController,
   "bridgekit--shortcuts": ShortcutsController,
