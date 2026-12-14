@@ -1,7 +1,7 @@
 // node --test test/javascript/ — the shortcuts and app-update helpers.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { appUpdateStatus, compareVersions, minimumFor, shortcutItems } from "../../app/javascript/bridgekit/helpers/app.js"
+import { alertPayload, appUpdateStatus, compareVersions, minimumFor, shortcutItems } from "../../app/javascript/bridgekit/helpers/app.js"
 
 const base = "https://app.example.com/agenda"
 
@@ -41,4 +41,14 @@ test("outdated when this build is older than the minimum", () => {
   assert.equal(appUpdateStatus({ platform: "ios", version: "1.4.0" }, "1.4").outdated, false)
   assert.equal(appUpdateStatus({ platform: "android", version: "1.0" }, { ios: "2.0" }).outdated, false)
   assert.equal(appUpdateStatus(undefined, "1.0").outdated, false)
+})
+
+test("the alert payload is checked, and carries the App Store id", () => {
+  const alert = JSON.stringify({ title: " Update available ", message: "New", update: "Update", later: "Later", required: false, extra: 1 })
+  assert.deepEqual(alertPayload(alert, "645"),
+                   { title: "Update available", message: "New", update: "Update", later: "Later", required: false, appStoreId: "645" })
+  assert.equal(alertPayload(JSON.stringify({ title: "T", update: "U" })), null)
+  assert.deepEqual(alertPayload({ title: "T", update: "U", required: true }), { title: "T", message: "", update: "U", later: "", required: true })
+  assert.equal(alertPayload(""), null)
+  assert.equal(alertPayload("nope"), null)
 })

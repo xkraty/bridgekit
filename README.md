@@ -61,7 +61,7 @@ bridgekit/
 | `maps` | A place opens in Apple Maps, Google Maps or Waze, with directions | The installed apps, an action sheet to choose | A `geo:` intent through the chooser | [maps](docs/components/maps.md) |
 | `preview` | A file link opens in the system viewer, with share, using the page's session | `WKWebView.startDownload` + Quick Look | Download with the WebView's cookies, `ACTION_VIEW` via a `FileProvider` | [preview](docs/components/preview.md) |
 | `shortcuts` | The app icon's quick actions, set by the page | `UIApplicationShortcutItem`s | `ShortcutManagerCompat` dynamic shortcuts | [shortcuts](docs/components/shortcuts.md) |
-| `app-update` | The app's version for the page, an update banner below a minimum, the store | Bundle version, App Store link | Play's in-app update | [app-update](docs/components/app-update.md) |
+| `app-update` | The app's version for the page, an update banner below a minimum, an optional Update / Later alert, the store | Bundle version, App Store link, `UIAlertController` | Play's in-app update, a Material dialog | [app-update](docs/components/app-update.md) |
 | `calendar-event` | A button that adds an event to the phone's calendar, prefilled; the person checks it and taps Add | `EKEventEditViewController` (no permission on iOS 17+) | `ACTION_INSERT` on `CalendarContract.Events` | [calendar-event](docs/components/calendar-event.md) |
 | `subtitle` | A line under the screen's title: the day, a count | `UINavigationItem.subtitle` (iOS 26+) | `Toolbar.subtitle` | [subtitle](docs/components/subtitle.md) |
 | `tab-badge` | A badge on one of the app's tabs, from any page | `UITab` / tab bar item `badgeValue` | Material badge on the bottom navigation | [tab-badge](docs/components/tab-badge.md) |

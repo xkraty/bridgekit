@@ -46,3 +46,20 @@ export function appUpdateStatus(data, minimum) {
   const required = minimumFor(minimum, platform)
   return { platform, version, build, outdated: Boolean(version && required && compareVersions(version, required) < 0) }
 }
+
+// The alert: option, checked: its words trimmed, required a boolean; null
+// without a title and an Update button (or a Later one, when not required).
+export function alertPayload(alert, appStoreId) {
+  let parsed = alert
+  if (typeof alert === "string") {
+    try { parsed = JSON.parse(alert) } catch { return null }
+  }
+  if (!parsed || typeof parsed !== "object") return null
+
+  const word = key => typeof parsed[key] === "string" ? parsed[key].trim() : ""
+  const payload = { title: word("title"), message: word("message"), update: word("update"), later: word("later"),
+                    required: parsed.required === true }
+  if (!payload.title || !payload.update || (!payload.required && !payload.later)) return null
+  if (appStoreId) payload.appStoreId = appStoreId
+  return payload
+}

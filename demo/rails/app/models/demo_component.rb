@@ -183,6 +183,8 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
       checks: [ "Long press the app icon: “Scan a code” and “Date picker”.", "Tapping one opens that page." ] },
     { slug: "app-update", name: "App update", group: "App",
       summary: "The app's version for the page, and an update banner below a minimum.",
-      checks: [ "The app's version and build show.", "With minimum 99.0 the update banner shows." ] }
+      checks: [ "The app's version and build show.", "With minimum 99.0 the update banner shows.",
+                "With the alert, a native alert asks Update or Later; after Later it doesn't ask again until the app relaunches.",
+                "Required has no Later and asks on every page." ] }
   ].freeze
 end

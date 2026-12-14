@@ -1,14 +1,17 @@
 <%= render "intro" %>
 <% minimum = params[:minimum].presence %>
-<div class="card stack" data-controller="log" data-log-events-value="bridgekit--app-update:status">
-  <%= render Bridgekit::AppUpdate.new(minimum:, app_store_id: "6450000000", class: "banner stack") do %>
+<% alert = case params[:alert] when "required" then { required: true } when "1" then true end %>
+<div class="card stack" data-controller="log" data-log-events-value="bridgekit--app-update:status bridgekit--app-update:alert">
+  <%= render Bridgekit::AppUpdate.new(minimum:, alert:, app_store_id: "6450000000", class: "banner stack") do %>
     <p>This version of the app is out of date.</p>
     <%= button_tag "Update", type: :button, data: Bridgekit::AppUpdate.update_data %>
   <% end %>
-  <p>Minimum: <strong><%= minimum || "none" %></strong></p>
+  <p>Minimum: <strong><%= minimum || "none" %></strong>; alert: <strong><%= params[:alert] == "required" ? "required" : (alert ? "Update / Later" : "none") %></strong></p>
   <p class="chips">
     <%= link_to "No minimum", component_path("app-update"), data: { turbo_action: "replace" } %>
     <%= link_to "Minimum 99.0", component_path("app-update", minimum: "99.0"), data: { turbo_action: "replace" } %>
+    <%= link_to "99.0 with alert", component_path("app-update", minimum: "99.0", alert: "1"), data: { turbo_action: "replace" } %>
+    <%= link_to "99.0, required", component_path("app-update", minimum: "99.0", alert: "required"), data: { turbo_action: "replace" } %>
   </p>
   <p class="muted">The app's version arrives as the event below. The Update button opens the App Store id 6450000000 (a placeholder) on iOS and Play's update on Android.</p>
   <ul class="log" data-log-target="output" hidden></ul>
