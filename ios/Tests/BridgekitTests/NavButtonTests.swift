@@ -82,4 +82,33 @@ struct NavButtonTests {
         #expect(bridge.replies.last?.event == "connect")
         #expect(bridge.replies.last?.jsonData == #"{"index":2}"#)
     }
+
+    @Test func aMenuButtonOpensAMenuOfItsItems() throws {
+        component.didReceive(message: message("nav-button", "connect", """
+        {"buttons":[{"title":"Actions","iosIcon":"ellipsis","items":[
+          {"title":"Share","iosIcon":"square.and.arrow.up"},{"title":"Delete","destructive":true}
+        ]}]}
+        """))
+        let actions = try #require(screen.navigationItem.rightBarButtonItems?.first)
+        let menu = try #require(actions.menu)
+
+        #expect(actions.accessibilityLabel == "Actions")
+        #expect(actions.primaryAction == nil)
+        #expect(menu.children.map(\.title) == ["Share", "Delete"])
+        let delete = try #require(menu.children.last as? UIAction)
+        #expect(delete.attributes.contains(.destructive))
+    }
+
+    @Test func choosingAMenuItemRepliesWithTheButtonAndTheItem() throws {
+        var chosen: Int?
+        let button = NavButtons.Button(title: "Actions", items: [.init(title: "Share"), .init(title: "Delete", destructive: true)])
+        let item = NavButtons.item(for: button, onTap: {}, onChoose: { chosen = $0 })
+        let delete = try #require(item.menu?.children.last as? UIAction)
+
+        delete.performWithSender(nil, target: nil)
+
+        #expect(chosen == 1)
+        let reply = try JSONEncoder().encode(NavButtons.Choice(index: 2, item: 1))
+        #expect(String(decoding: reply, as: UTF8.self) == #"{"index":2,"item":1}"#)
+    }
 }

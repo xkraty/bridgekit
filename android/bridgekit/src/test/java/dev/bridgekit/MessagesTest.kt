@@ -54,6 +54,19 @@ class MessagesTest {
         assertEquals(listOf(true, false, false), buttons.map { it.isLeft })
         assertEquals(listOf(true, false, true), buttons.map { it.enabled })
         assertEquals("add", buttons[2].androidIcon)
+        assertFalse(buttons[0].isMenu)
+    }
+
+    @Test
+    fun decodesAMenuNavButtonAndItsChoice() {
+        val button = NavButtons.decode(
+            """{"buttons":[{"title":"Actions","androidIcon":"bridgekit_more_vert","items":[{"title":"Share","androidIcon":"share"},{"title":"Delete","destructive":true}]}]}"""
+        )!!.buttons.single()
+
+        assertTrue(button.isMenu)
+        assertEquals(listOf("Share", "Delete"), button.items.map { it.title })
+        assertEquals(listOf(false, true), button.items.map { it.destructive })
+        assertEquals("""{"index":2,"item":1}""", NavButtons.choice(2, 1))
     }
 
     @Test

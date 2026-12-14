@@ -14,15 +14,23 @@ module Bridgekit
   # the icon, with title: as its accessibility label. The native button is
   # disabled while its element (or click: target) is disabled.
   #
+  # with_menu adds a button that opens a native menu instead:
+  #
+  #   <% bar.with_menu title: "Actions" do |menu| %>
+  #     <% menu.with_item title: "Share", click: "#share", icon: "square.and.arrow.up" %>
+  #     <% menu.with_item title: "Delete", click: "#delete", destructive: true %>
+  #   <% end %>
+  #
   # The <nav> is the web fallback, hidden where the app draws the buttons.
   class NavButtons < ViewComponent::Base
     CONTROLLER = "bridgekit--nav-button"
     SIDES = %i[left right].freeze
     LIMIT = 2
 
-    renders_many :buttons, ->(side: :right, form: nil, **options) do
+    renders_many :buttons, ->(side: :right, form: nil, menu: false, **options) do
       raise ArgumentError, "Unknown nav button side: #{side.inspect} (known: #{SIDES.join(", ")})" unless SIDES.include?(side.to_sym)
       raise ArgumentError, "NavButtons takes up to #{LIMIT} buttons a side" if (sides[side.to_sym] += 1) > LIMIT
+      next Menu.new(target: CONTROLLER, side: side, **options) if menu
 
       if form
         raise ArgumentError, "#{options[:title].inspect} takes form: instead of href: or click:, not with them" if options[:href] || options[:click]
@@ -39,6 +47,14 @@ module Bridgekit
       raise ArgumentError, "form: takes a form's id, not #{form.inspect}" unless id.match?(/\A[A-Za-z][\w-]*\z/)
 
       "form##{id} [type=submit], [type=submit][form=#{id}]"
+    end
+
+    # A button that opens a native menu: takes title:, side:, icon: (an
+    # ellipsis by default) and color:, and the items in its block
+    # (menu.with_item, an item's options plus destructive:). It counts
+    # toward its side's two.
+    def with_menu(title:, **options, &block)
+      with_button(title: title, **options, menu: true, &block)
     end
 
     def initialize(label: nil, **html_attributes)

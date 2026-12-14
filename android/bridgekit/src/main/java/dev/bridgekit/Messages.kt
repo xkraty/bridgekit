@@ -75,13 +75,26 @@ internal data class NavButtons(val buttons: List<Button> = emptyList()) {
         val androidIcon: String? = null,
         val side: String = "right",
         val enabled: Boolean = true,
-        val color: String? = null
+        val color: String? = null,
+        /** A menu button's items; empty for a plain button. */
+        val items: List<MenuItem> = emptyList()
     ) {
         val isLeft: Boolean get() = side == "left"
+        val isMenu: Boolean get() = items.isNotEmpty()
     }
+
+    @Serializable
+    data class MenuItem(
+        val title: String,
+        val androidIcon: String? = null,
+        val destructive: Boolean = false
+    )
 
     companion object {
         fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "nav-button")
+
+        /** The reply to "connect" for a menu button's chosen item. */
+        fun choice(index: Int, item: Int): String = """{"index":$index,"item":$item}"""
     }
 }
 

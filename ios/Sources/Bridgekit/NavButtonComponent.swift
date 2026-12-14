@@ -7,16 +7,19 @@
 //  Bridgekit::NavButtons); contract in docs/components/nav-button.md.
 //
 //  Web → native:
-//    "connect"    { buttons: [{ title, iosIcon?, side: "left" | "right", enabled }] }
+//    "connect"    { buttons: [{ title, iosIcon?, side: "left" | "right", enabled,
+//                   items?: [{ title, iosIcon?, destructive? }] }] }
 //    "disconnect" remove the buttons
 //  Native → web, as the reply to "connect":
-//    { index }    the tapped button; the web clicks its element
+//    { index }       the tapped button; the web clicks its element
+//    { index, item } a menu button's chosen item; the web clicks the item's element
 //
 //  UIBarButtonItems: the icon (Bridgekit.icon(named:)) with the title as
 //  its VoiceOver label, or the title as text. Buttons read left to right in
 //  the page's order on both sides. Left buttons sit beside the back button
 //  (leftItemsSupplementBackButton). Items other code put in the bar stay;
-//  disconnect removes only this component's. Showing the same buttons
+//  disconnect removes only this component's. A button with items opens a
+//  UIMenu of them from itself (destructive ones in red). Showing the same buttons
 //  twice is a no-op.
 //
 
@@ -51,9 +54,11 @@ public final class NavButtonComponent: BridgeComponent {
         remove()
 
         let items = buttons.buttons.enumerated().map { index, button in
-            NavButtons.item(for: button) { [weak self] in
+            NavButtons.item(for: button, onTap: { [weak self] in
                 self?.reply(to: "connect", with: Selection(index: index))
-            }
+            }, onChoose: { [weak self] item in
+                self?.reply(to: "connect", with: NavButtons.Choice(index: index, item: item))
+            })
         }
         let left = zip(buttons.buttons, items).filter { $0.0.side == .left }.map(\.1)
         let right = zip(buttons.buttons, items).filter { $0.0.side == .right }.map(\.1)
@@ -92,13 +97,17 @@ struct NavButtons: Decodable, Equatable {
         var side: Side = .right
         var enabled = true
         var color: String?
+        /// A menu button's items; empty for a plain button.
+        var items: [MenuItem] = []
 
-        init(title: String, iosIcon: String? = nil, side: Side = .right, enabled: Bool = true, color: String? = nil) {
+        init(title: String, iosIcon: String? = nil, side: Side = .right, enabled: Bool = true, color: String? = nil,
+             items: [MenuItem] = []) {
             self.title = title
             self.iosIcon = iosIcon
             self.side = side
             self.enabled = enabled
             self.color = color
+            self.items = items
         }
 
         init(from decoder: any Decoder) throws {
@@ -108,20 +117,60 @@ struct NavButtons: Decodable, Equatable {
             side = (try? container.decodeIfPresent(Side.self, forKey: .side)) ?? .right
             enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
             color = try? container.decodeIfPresent(String.self, forKey: .color)
+            items = (try? container.decodeIfPresent([MenuItem].self, forKey: .items)) ?? []
         }
 
         private enum CodingKeys: String, CodingKey {
-            case title, iosIcon, side, enabled, color
+            case title, iosIcon, side, enabled, color, items
         }
+    }
+
+    struct MenuItem: Decodable, Equatable {
+        let title: String
+        var iosIcon: String?
+        var destructive = false
+
+        init(title: String, iosIcon: String? = nil, destructive: Bool = false) {
+            self.title = title
+            self.iosIcon = iosIcon
+            self.destructive = destructive
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            title = try container.decode(String.self, forKey: .title)
+            iosIcon = try container.decodeIfPresent(String.self, forKey: .iosIcon)
+            destructive = try container.decodeIfPresent(Bool.self, forKey: .destructive) ?? false
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case title, iosIcon, destructive
+        }
+    }
+
+    /// The reply to "connect" for a menu button's chosen item.
+    struct Choice: Encodable, Equatable {
+        let index: Int
+        let item: Int
     }
 
     let buttons: [Button]
 
     @MainActor
-    static func item(for button: Button, onTap: @escaping () -> Void) -> UIBarButtonItem {
+    static func item(for button: Button, onTap: @escaping () -> Void,
+                     onChoose: @escaping (Int) -> Void = { _ in }) -> UIBarButtonItem {
         let image = Bridgekit.icon(named: button.iosIcon)
-        let item = UIBarButtonItem(title: image == nil ? button.title : nil, image: image,
+        let item: UIBarButtonItem
+        if button.items.isEmpty {
+            item = UIBarButtonItem(title: image == nil ? button.title : nil, image: image,
                                    primaryAction: UIAction(title: button.title, image: image) { _ in onTap() })
+        } else {
+            let actions = button.items.enumerated().map { position, choice in
+                UIAction(title: choice.title, image: Bridgekit.icon(named: choice.iosIcon),
+                         attributes: choice.destructive ? .destructive : []) { _ in onChoose(position) }
+            }
+            item = UIBarButtonItem(title: image == nil ? button.title : nil, image: image, menu: UIMenu(children: actions))
+        }
         item.isEnabled = button.enabled
         item.accessibilityLabel = button.title
         item.tintColor = Bridgekit.tint(button.color)
