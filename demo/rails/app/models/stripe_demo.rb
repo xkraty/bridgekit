@@ -35,8 +35,12 @@ module StripeDemo
 
     request.basic_auth(secret_key, "")
     request["Content-Type"] = "application/x-www-form-urlencoded"
-    response = Net::HTTP.start(request.uri.host, request.uri.port, use_ssl: true, open_timeout: 5, read_timeout: 15) do |http|
-      http.request(request)
+    response = begin
+      Net::HTTP.start(request.uri.host, request.uri.port, use_ssl: true, open_timeout: 5, read_timeout: 15) do |http|
+        http.request(request)
+      end
+    rescue SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError => error
+      raise Error, "Couldn't reach Stripe: #{error.message}"
     end
     body = JSON.parse(response.body)
     raise Error, body.dig("error", "message") || "Stripe answered #{response.code}" unless response.is_a?(Net::HTTPSuccess)
