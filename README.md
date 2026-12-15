@@ -35,7 +35,7 @@ bridgekit/
 | `toast` | A short message, like a flash; optional error style | A capsule under the navigation bar | Material `Snackbar` | [toast](docs/components/toast.md) |
 | `haptic` | A haptic on a tap, an event or a page: success, warning, error, selection, light/medium/heavy | `UIFeedbackGenerator`s | `performHapticFeedback` | [haptic](docs/components/haptic.md) |
 | `menu` | A native menu on any element: a pill, a row, a card; tap or long press | `UIMenu` from the element (iOS 17.4+), an action sheet before | `PopupMenu` anchored to the element | [menu](docs/components/menu.md) |
-| `nav-button` | Up to two buttons a side in the navigation bar: Cancel, Save, + | `UIBarButtonItem`s | Toolbar menu items (the navigation icon on a root screen) | [nav-button](docs/components/nav-button.md) |
+| `nav-button` | Up to two buttons a side in the navigation bar: Cancel, Save, +, a ⋯ menu | `UIBarButtonItem`s | Toolbar menu items (the navigation icon on a root screen) | [nav-button](docs/components/nav-button.md) |
 | `fab` | The page's primary action as a floating button above the tab bar | A Liquid Glass (iOS 26) or filled button | Material FAB (extended with a title) | [fab](docs/components/fab.md) |
 | `tab-action` | The app's one special action as the round button beside iOS 26's tab bar | A `UISearchTab` drawn apart, never selected; the fab before iOS 26 | Material FAB | [tab-action](docs/components/tab-action.md) |
 | `review` | Asks for the store's rating prompt, which the OS may show | `AppStore.requestReview` | Play In-App Review | [review](docs/components/review.md) |
@@ -209,7 +209,8 @@ attaches the menu to an element of the page's instead, and
 Up to two buttons a side, each with item options plus `side:`. `form:` (a
 form's id) makes a submit button: it clicks that form's submit, and greys
 out while Turbo submits. A button is disabled with its element or its
-`click:` target.
+`click:` target. `bar.with_menu title: "More actions" { |menu| menu.with_item … }`
+adds a ⋯ that opens a native menu of items (`destructive:` shows one in red).
 `data-bridgekit-replaced-by="<component>"` hides an element of the app's
 where the shell draws that component.
 
@@ -654,5 +655,22 @@ with the bare version.
 
 Not built yet, in rough order:
 
+- **Priority: `stripe-onboarding`**: Stripe Connect's account onboarding as a
+  native full-screen sheet, from the StripeConnect SDK (iOS 15+, Android). The
+  page gives a URL that returns an Account Session client secret (POSTed with
+  the page's session, a new one each time) and a URL to visit when the person
+  finishes or leaves; the server then checks the account. Locale and colours
+  from the app. Opt-in: a separate SPM product and Gradle module, so apps that
+  don't take payments don't ship Stripe's SDK. The iOS app needs
+  `NSCameraUsageDescription` for ID photos. A Stripe sign-in sheet can still
+  appear for accounts where Stripe collects requirements. In browsers the
+  page keeps its own link to Stripe-hosted onboarding. First user: Agendyo's
+  "Escudo de citas" (online payments).
+  [Docs](https://docs.stripe.com/connect/get-started-connect-embedded-components?platform=ios)
+- **Priority: `browser`**: opens a URL in the system's in-app browser sheet
+  (`SFSafariViewController`, Custom Tabs) and closes it when the flow comes
+  back to a given return URL, for pages that refuse embedded web views.
+  Stripe-hosted onboarding is one: Stripe doesn't support it in a web view.
+  Ships before `stripe-onboarding`, as its simpler fallback.
 - **authentication**: move Agendyo's signIn/signOut component in, so every
   app's shell switches tab sets the same way.

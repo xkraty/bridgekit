@@ -86,5 +86,44 @@ module Bridgekit
           bar.with_button title: "Save", click: "#save"
         end
       end
+      test "a menu is a details disclosure the nav-button controller treats as a button" do
+      render_inline(NavButtons.new) do |bar|
+        bar.with_menu title: "Actions" do |menu|
+          menu.with_item title: "Share", click: "#share"
+          menu.with_item title: "Delete", href: "/delete", destructive: true
+        end
+      end
+
+      assert_selector "details[data-bridgekit--nav-button-target='item'][data-bridge-menu='true'][data-bridge-side='right']" \
+                      "[data-bridge-title='Actions'][data-bridge-ios-icon='ellipsis'][data-bridge-android-icon='bridgekit_more_vert']"
+      assert_selector "details summary", text: "Actions"
+      assert_selector "details button[data-bridgekit--nav-button-menu-target='item'][data-bridgekit--click-selector-value='#share']", text: "Share", visible: :all
+      assert_selector "details a[href='/delete'][data-bridge-destructive='true']", text: "Delete", visible: :all
+      assert_no_selector "details [data-bridgekit--nav-button-target]", visible: :all
+    end
+
+    test "a menu takes its own icon and side" do
+      render_inline(NavButtons.new) do |bar|
+        bar.with_menu title: "Filter", icon: "line.3.horizontal.decrease", side: :left do |menu|
+          menu.with_item title: "Today", href: "/today"
+        end
+      end
+
+      assert_selector "details[data-bridge-side='left'][data-bridge-ios-icon='line.3.horizontal.decrease']"
+    end
+
+    test "a menu counts toward its side's two" do
+      assert_raises(ArgumentError) do
+        render_inline(NavButtons.new) do |bar|
+          bar.with_button title: "Save", click: "#save"
+          bar.with_button title: "New", href: "/new"
+          bar.with_menu(title: "More") { |menu| menu.with_item title: "Share", click: "#share" }
+        end
+      end
+    end
+
+    test "a menu needs items" do
+      assert_raises(ArgumentError) { render_inline(NavButtons.new) { |bar| bar.with_menu(title: "More") { } } }
+    end
   end
 end

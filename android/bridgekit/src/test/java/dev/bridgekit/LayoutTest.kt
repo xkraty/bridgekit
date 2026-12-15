@@ -26,6 +26,16 @@ class LayoutTest {
     private val add = NavButtons.Button("New", androidIcon = "add")
 
     @Test
+    fun aLeftMenuButtonNeverTakesTheNavigationSlot() {
+        val filter = NavButtons.Button("Filter", androidIcon = "filter_list", side = "left",
+            items = listOf(NavButtons.MenuItem("Today")))
+        val placement = NavButtonPlacement.of(listOf(filter, save), hasUpArrow = false) { it.androidIcon != null }
+
+        assertNull(placement.navigation)
+        assertEquals(listOf(0, 1), placement.menu)
+    }
+
+    @Test
     fun onARootScreenALeftIconButtonTakesTheNavigationSlot() {
         val placement = NavButtonPlacement.of(listOf(back, save, add), hasUpArrow = false) { it.androidIcon != null }
 
