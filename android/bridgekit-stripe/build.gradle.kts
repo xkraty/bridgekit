@@ -12,7 +12,7 @@ version = rootProject.file("../VERSION").readText().trim()
 
 android {
     namespace = "dev.bridgekit.stripe"
-    compileSdk = 36
+    compileSdk = 37 // Stripe 24.2 (paymentsheet, connect) needs 37
 
     defaultConfig {
         minSdk = 28
