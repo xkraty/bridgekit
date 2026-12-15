@@ -63,7 +63,9 @@ class StripeOnboardingComponent(
     }
 
     private fun present(message: Message) {
-        fun answer(reply: StripeReply) = replyWith(message.replacing(jsonData = reply.toJson()))
+        fun answer(reply: StripeReply) {
+            replyWith(message.replacing(jsonData = reply.toJson()))
+        }
         if (session != null) return
         val activity = bridgeDelegate.destination.fragment.activity ?: return
         val request = StripeMessages.onboarding(message.jsonData) ?: return answer(StripeReply("failed", "unreadable request"))
