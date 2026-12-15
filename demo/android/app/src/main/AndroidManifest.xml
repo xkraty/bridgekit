@@ -35,6 +35,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- stripe-link: Stripe's return page redirects here, which closes the tab. -->
+        <activity
+            android:name="dev.bridgekit.StripeLinkReturnActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bridgekit-demo" android:host="stripe-link" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

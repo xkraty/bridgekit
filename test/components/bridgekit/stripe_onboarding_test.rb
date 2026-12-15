@@ -33,5 +33,25 @@ module Bridgekit
       assert_raises(ArgumentError) { StripeOnboarding.session(publishable_key: "pk", account_session: "s", collect: :all) }
       assert_raises(ArgumentError) { StripeOnboarding.session(publishable_key: "pk", account_session: "s", only: [ "a" ], exclude: [ "b" ]) }
     end
+
+    test "link: true renders the link mode, which needs no Stripe SDK" do
+      render_inline StripeOnboarding.new(url: "/stripe/account_link", link: true, label: "Get paid")
+
+      assert_selector "form[data-controller='bridgekit--stripe-link'][data-bridgekit-requires='stripe-link']"
+      assert_selector "form[data-action='submit->bridgekit--stripe-link#open']"
+    end
+
+    test "link: the JSON the apps read, from an Account Link or its url" do
+      account_link = Struct.new(:url).new("https://connect.stripe.com/setup/e/acct_1/abc")
+
+      assert_equal({ "link" => account_link.url, "callbackScheme" => "myapp" }, StripeOnboarding.link(account_link, callback_scheme: "myapp"))
+      assert_equal({ "link" => "https://x.test/a", "callbackScheme" => "my-app" }, StripeOnboarding.link({ "url" => "https://x.test/a" }, callback_scheme: "my-app://"))
+    end
+
+    test "link: refuses what isn't a page or a scheme" do
+      assert_raises(ArgumentError) { StripeOnboarding.link("javascript:alert(1)", callback_scheme: "myapp") }
+      assert_raises(ArgumentError) { StripeOnboarding.link("https://x.test", callback_scheme: "https") }
+      assert_raises(ArgumentError) { StripeOnboarding.link("https://x.test", callback_scheme: "") }
+    end
   end
 end

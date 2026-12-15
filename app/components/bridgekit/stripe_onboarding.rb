@@ -14,6 +14,14 @@ module Bridgekit
   # onboarding, the page visits return_url: (or reloads), where the server
   # reads the account's state.
   #
+  # Link mode (link: true) needs no Stripe SDK in the app: the server answers
+  # with an Account Link (Bridgekit::StripeOnboarding.link), the app opens
+  # Stripe's hosted onboarding in its secure browser sheet, and the sheet
+  # closes when Stripe's return_url (a page of the app's server) redirects
+  # to the app's callback scheme. Best when Stripe carries the connected
+  # accounts' losses, since Stripe then runs onboarding in its own browser
+  # either way.
+  #
   # Hidden in browsers and app builds without the native half, unless
   # fallback: true: then the form posts as an ordinary form, and the same
   # action can redirect to a Stripe-hosted Account Link for the web.
@@ -21,6 +29,7 @@ module Bridgekit
     include StripeSupport::Form
 
     NAME = "stripe-onboarding"
+    LINK = "stripe-link"
     FIELDS = %w[currently_due eventually_due].freeze
     FUTURE = %w[omit include].freeze
 
@@ -53,13 +62,30 @@ module Bridgekit
       )
     end
 
-    def initialize(url:, label: nil, return_url: nil, params: {}, fallback: false, form: {}, **html_attributes)
-      @url, @label, @return_url, @params, @fallback, @form = url, label, return_url, params, fallback, form.to_h
+    # Link mode's JSON answer:
+    #
+    #   link = Stripe::AccountLink.create(account: current_user.stripe_account_id, type: "account_onboarding",
+    #     refresh_url: stripe_onboarding_refresh_url, return_url: stripe_onboarding_return_url(app: 1))
+    #   render json: Bridgekit::StripeOnboarding.link(link, callback_scheme: "myapp")
+    #
+    # The return_url's page redirects to "myapp://stripe-link" when app: is
+    # set (and to the page otherwise), which closes the sheet.
+    def self.link(account_link, callback_scheme:)
+      url = account_link.respond_to?(:url) ? account_link.url : (account_link.is_a?(Hash) ? (account_link[:url] || account_link["url"]) : account_link)
+      raise ArgumentError, "account_link: give the Account Link or its url" unless url.is_a?(String) && url.match?(%r{\Ahttps?://})
+      scheme = callback_scheme.to_s.delete_suffix("://")
+      raise ArgumentError, "callback_scheme: is the app's URL scheme, like \"myapp\"" unless scheme.match?(/\A[a-z][a-z0-9+.-]*\z/i) && !%w[http https].include?(scheme.downcase)
+
+      { "link" => url, "callbackScheme" => scheme }
+    end
+
+    def initialize(url:, label: nil, return_url: nil, params: {}, fallback: false, link: false, form: {}, **html_attributes)
+      @url, @label, @return_url, @params, @fallback, @link, @form = url, label, return_url, params, fallback, link, form.to_h
       @html_attributes = html_attributes
     end
 
     def call
-      stripe_form(NAME, "open", { return_url: @return_url }, fallback: @fallback)
+      stripe_form(@link ? LINK : NAME, "open", { return_url: @return_url }, fallback: @fallback)
     end
   end
 end

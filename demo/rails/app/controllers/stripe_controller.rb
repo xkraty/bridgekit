@@ -4,6 +4,8 @@
 # fallback: true) with a redirect to Stripe's hosted page.
 class StripeController < ApplicationController
   PRICE = 1200 # €12.00
+  # The demo apps' URL scheme (iOS Info.plist, Android manifest).
+  CALLBACK_SCHEME = "bridgekit-demo"
 
   rescue_from StripeDemo::Error do |error|
     respond_to do |format|
@@ -56,10 +58,7 @@ class StripeController < ApplicationController
   # the session.
   def account_session
     risk = ACCOUNTS.key?(params[:risk]) ? params[:risk] : "stripe"
-    accounts = session[:stripe_accounts] ||= {}
-    account = accounts[risk] ||= StripeDemo.post("/v1/accounts",
-      country: "ES", email: "demo@example.com", controller: ACCOUNTS[risk],
-      capabilities: { card_payments: { requested: true }, transfers: { requested: true } })["id"]
+    account = connected_account(risk)
     onboarding = { enabled: true }
     onboarding[:features] = { disable_stripe_user_authentication: true } if risk == "platform"
 
@@ -82,9 +81,49 @@ class StripeController < ApplicationController
     end
   end
 
+  # stripe-onboarding's url: in link mode, for the Stripe-risk account: the
+  # app opens Stripe's hosted onboarding (an Account Link) in its secure
+  # browser sheet, with no Stripe SDK. A browser goes to the same link.
+  def account_link
+    respond_to do |format|
+      format.json { render json: Bridgekit::StripeOnboarding.link(new_account_link(app: true), callback_scheme: CALLBACK_SCHEME) }
+      format.html { redirect_to new_account_link(app: false)["url"], allow_other_host: true }
+    end
+  end
+
+  # The Account Link's refresh_url: links are single-use and expire within
+  # minutes, so Stripe sends the person here for a new one.
+  def refresh_account_link
+    redirect_to new_account_link(app: params[:app].present?)["url"], allow_other_host: true
+  end
+
+  # The Account Link's return_url. In the app's sheet it redirects to the
+  # app's scheme, which closes the sheet; the page then reloads itself.
+  def return_from_account_link
+    if params[:app].present?
+      redirect_to "#{CALLBACK_SCHEME}://stripe-link", allow_other_host: true
+    else
+      redirect_to component_path("stripe-onboarding")
+    end
+  end
+
   # Forgets the demo's connected accounts, to onboard new ones.
   def reset_account
     session.delete(:stripe_accounts)
     redirect_to component_path("stripe-onboarding"), notice: "A new account will be made next time"
   end
+
+  private
+    def connected_account(risk)
+      accounts = session[:stripe_accounts] ||= {}
+      accounts[risk] ||= StripeDemo.post("/v1/accounts",
+        country: "ES", email: "demo@example.com", controller: ACCOUNTS[risk],
+        capabilities: { card_payments: { requested: true }, transfers: { requested: true } })["id"]
+    end
+
+    def new_account_link(app:)
+      back = app ? { app: 1 } : {}
+      StripeDemo.post("/v1/account_links", account: connected_account("stripe"), type: "account_onboarding",
+                      refresh_url: stripe_account_link_refresh_url(back), return_url: stripe_account_link_return_url(back))
+    end
 end

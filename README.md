@@ -67,6 +67,7 @@ bridgekit/
 | `tab-badge` | A badge on one of the app's tabs, from any page | `UITab` / tab bar item `badgeValue` | Material badge on the bottom navigation | [tab-badge](docs/components/tab-badge.md) |
 | `stripe-payment` | Stripe's payment sheet, configured by the server at tap time (separate install) | `PaymentSheet` (StripePaymentSheet) | `PaymentSheet` (com.stripe:paymentsheet) | [stripe-payment](docs/components/stripe-payment.md) |
 | `stripe-onboarding` | Stripe Connect's account onboarding, full screen (separate install) | Connect embedded `AccountOnboardingController` | Connect embedded `AccountOnboardingController` | [stripe-onboarding](docs/components/stripe-onboarding.md) |
+| `stripe-link` | stripe-onboarding's link mode: Stripe-hosted onboarding in a secure browser sheet, no Stripe SDK | `ASWebAuthenticationSession` | Custom Tab | [stripe-onboarding](docs/components/stripe-onboarding.md#link-mode) |
 
 `share` and `theme` are based on Joe Masilotti's
 [bridge-components](https://github.com/joemasilotti/bridge-components)
@@ -422,6 +423,13 @@ screen with it. Nothing about Stripe is in the app but the SDK. They ship
 apart from the rest, as the SPM product `BridgekitStripe` and the Gradle
 module `bridgekit-stripe`, so only apps that take payments link Stripe.
 
+`link: true` is onboarding without the SDK: the server answers with an
+Account Link (`Bridgekit::StripeOnboarding.link(…)`) and the core
+library's `stripe-link` opens Stripe's hosted onboarding in a secure
+browser sheet that closes when Stripe sends the person back. Use it when
+Stripe carries the connected accounts' losses: Stripe then runs onboarding
+on its own site even inside the SDK.
+
 ## App size
 
 What bridgekit adds to an app, measured on the demo apps (0.12.0, release
@@ -658,8 +666,7 @@ Not built yet, in rough order:
 - **Priority: `browser`**: opens a URL in the system's in-app browser sheet
   (`SFSafariViewController`, Custom Tabs) and closes it when the flow comes
   back to a given return URL, for pages that refuse embedded web views.
-  Stripe-hosted onboarding is one: Stripe doesn't support it in a web view,
-  so it would carry `stripe-onboarding`'s Account Link fallback in app
-  builds without the Stripe module.
+  `stripe-link` already does this for Stripe-hosted onboarding; a general
+  version would serve other providers' pages.
 - **authentication**: move Agendyo's signIn/signOut component in, so every
   app's shell switches tab sets the same way.

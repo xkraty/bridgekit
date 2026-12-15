@@ -1,7 +1,7 @@
 // node --test test/javascript/ — the payloads of "stripe-payment" and "stripe-onboarding".
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { nextVisit, onboardingReply, onboardingSession, paymentReply, paymentSheet, redirectOf, requestJSON }
+import { linkReply, nextVisit, onboardingLink, onboardingReply, onboardingSession, paymentReply, paymentSheet, redirectOf, requestJSON }
   from "../../app/javascript/bridgekit/helpers/stripe.js"
 
 test("paymentSheet keeps what the apps read", () => {
@@ -69,4 +69,18 @@ test("requestJSON posts with the token and reads JSON or the server's error", as
 
   await assert.rejects(requestJSON("/pay", null, { fetch: fake(422, { error: "Sold out" }) }), /Sold out/)
   await assert.rejects(requestJSON("/pay", null, { fetch: fake(200, null, "text/html") }), /HTTP 200/)
+})
+
+test("onboardingLink needs a web page and the app's scheme", () => {
+  assert.deepEqual(onboardingLink({ link: "https://connect.stripe.com/setup/e/x", callbackScheme: "myapp", extra: 1 }),
+    { url: "https://connect.stripe.com/setup/e/x", callbackScheme: "myapp" })
+  assert.equal(onboardingLink({ link: "javascript:alert(1)", callbackScheme: "myapp" }).error, "no link")
+  assert.equal(onboardingLink({ link: "https://x.test" }).error, "no callback scheme")
+  assert.equal(onboardingLink(null).error, "no link")
+})
+
+test("linkReply reads the link mode's statuses", () => {
+  assert.deepEqual(linkReply({ status: "returned", error: null }), { status: "returned" })
+  assert.deepEqual(linkReply({ status: "closed" }), { status: "closed" })
+  assert.deepEqual(linkReply({ status: "exited" }), { status: "failed" })
 })

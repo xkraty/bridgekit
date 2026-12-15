@@ -67,7 +67,8 @@ object Bridgekit {
         BridgeComponentFactory("calendar-event", ::CalendarEventComponent),
         BridgeComponentFactory("subtitle", ::SubtitleComponent),
         BridgeComponentFactory("tab-badge", ::TabBadgeComponent),
-        BridgeComponentFactory("section-index", ::SectionIndexComponent)
+        BridgeComponentFactory("section-index", ::SectionIndexComponent),
+        BridgeComponentFactory("stripe-link", ::StripeLinkComponent)
     )
 
     /** The channel between the app's native code and the components: docs/events.md. */
