@@ -18,8 +18,13 @@ import kotlinx.serialization.json.Json
 internal data class Picker(
     /** The native control's label; null to keep the screen's own title. */
     val title: String? = null,
-    val items: List<Item> = emptyList()
+    val items: List<Item> = emptyList(),
+    /** Where title-menu draws its control: "center" (the default) or "leading". Segments ignores it. */
+    val placement: String = "center"
 ) {
+    /** On the leading side of the bar; anything but "leading" is centred. */
+    val leading: Boolean get() = placement == "leading"
+
     @Serializable
     data class Item(
         val title: String,

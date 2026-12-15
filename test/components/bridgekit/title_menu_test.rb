@@ -23,6 +23,32 @@ module Bridgekit
       assert_selector "nav[data-bridge-title='Team'][aria-label='Team']"
     end
 
+    test "centres the native control by default" do
+      render_menu
+
+      assert_selector "nav[data-bridge-placement='center']"
+    end
+
+    test "placement: :leading moves the native control to the bar's leading side" do
+      render_inline(TitleMenu.new(placement: :leading)) do |menu|
+        menu.with_item title: "María del Carmen", href: "/agenda?person=maria", selected: true
+      end
+
+      assert_selector "nav[data-bridge-placement='leading'][data-bridge-title='María del Carmen']"
+    end
+
+    test "placement: leaves the web fallback alone" do
+      render_inline(TitleMenu.new(placement: :leading, class: "chips")) do |menu|
+        menu.with_item title: "Rita", href: "/agenda?person=rita"
+      end
+
+      assert_selector "nav.chips[data-controller='bridgekit--title-menu'] a[href='/agenda?person=rita']"
+    end
+
+    test "rejects an unknown placement" do
+      assert_raises(ArgumentError) { TitleMenu.new(placement: :trailing) }
+    end
+
     test "writes what the native side reads on each item" do
       render_menu
 

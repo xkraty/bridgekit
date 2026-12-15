@@ -29,8 +29,8 @@ Taken in a real app (in Spanish), on the iOS simulator and the Android emulator.
 
 Same options as [title-menu](title-menu.md), except:
 
-- **No `action:`.** Every `href:` item is rendered with
-  `data-turbo-action="replace"`: switching replaces the history entry, so the
+- **No `action:` or `placement:`.** Segments are always the title. Every
+  `href:` item is rendered with `data-turbo-action="replace"`: switching replaces the history entry, so the
   back button leaves the screen instead of walking back through the segments.
 - **`frame:`** names a `<turbo-frame>` on the page. Switching then loads only
   that frame from the item's `href:`, so the screen, its scroll position and

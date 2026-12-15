@@ -7,15 +7,22 @@
 //  Bridgekit::TitleMenu); contract in docs/components/title-menu.md.
 //
 //  Web → native:
-//    "connect"    { title?, items: [{ title, iosIcon?, selected, destructive? }] }
+//    "connect"    { title?, placement?: "center" | "leading",
+//                   items: [{ title, iosIcon?, selected, destructive? }] }
 //    "disconnect" put the plain title back
 //  Native → web, as the reply to "connect":
 //    { index }    the chosen item; the web clicks its element
 //
-//  Drawn as a button in the navigation item's title view that opens a
-//  UIMenu: one code path from iOS 15 to 26, whatever the navigation item's
-//  style (UINavigationItem.titleMenuProvider, iOS 16+, was left out for
-//  that). The selected item gets a checkmark, destructive ones are red,
+//  Drawn as a button (the title and a chevron) in the navigation item's
+//  title view that opens a UIMenu: one code path from iOS 15 to 26, whatever
+//  the navigation item's style (UINavigationItem.titleMenuProvider, iOS 16+,
+//  was left out for that). Centred, the button is the title view. Leading,
+//  the title view is a LeadingTitle that fills the bar between its left and
+//  right items, with the button against its leading edge: right after the
+//  back button, and a long title truncates with an ellipsis before the
+//  right items while the chevron stays. (A left bar button item would not:
+//  the bar moves a custom item that doesn't fit into its overflow menu
+//  whole.) The selected item gets a checkmark, destructive ones are red,
 //  icons follow Bridgekit.icon(named:).
 //
 //  The page resends "connect" on every load and every change to the items,
@@ -29,7 +36,7 @@ public final class TitleMenuComponent: BridgeComponent {
     override public nonisolated class var name: String { "title-menu" }
 
     private var shown: Picker?
-    private weak var button: UIButton?
+    private weak var titleView: UIView?
 
     private var viewController: UIViewController? {
         delegate?.destination as? UIViewController
@@ -50,23 +57,62 @@ public final class TitleMenuComponent: BridgeComponent {
     private func show(_ picker: Picker) {
         guard let viewController else { return }
         let navigationItem = viewController.navigationItem
-        if picker == shown, let button, navigationItem.titleView === button { return }
+        if picker == shown, let titleView, navigationItem.titleView === titleView { return }
 
         let menu = TitleMenu.menu(for: picker.items) { [weak self] index in
             self?.reply(to: "connect", with: Selection(index: index))
         }
         let button = TitleMenu.button(title: picker.title ?? viewController.title ?? "", menu: menu)
-        navigationItem.titleView = button
-        self.button = button
+        let titleView: UIView = switch picker.placement {
+        case .center: button
+        case .leading: LeadingTitle(button: button)
+        }
+        navigationItem.titleView = titleView
+        self.titleView = titleView
         shown = picker
     }
 
     private func remove() {
-        if let button, viewController?.navigationItem.titleView === button {
+        if let titleView, viewController?.navigationItem.titleView === titleView {
             viewController?.navigationItem.titleView = nil
         }
-        button = nil
+        titleView = nil
         shown = nil
+    }
+}
+
+/// The title view of a leading title menu: as wide as the bar lets it be,
+/// so it fills the space between the left and right items instead of being
+/// centred, with the button against its leading edge. The button's title
+/// gives way first, so a long one truncates and the chevron stays.
+final class LeadingTitle: UIView {
+    let button: UIButton
+
+    init(button: UIButton) {
+        self.button = button
+        super.init(frame: .zero)
+        setContentHuggingPriority(.defaultLow, for: .horizontal)
+        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        button.setContentCompressionResistancePriority(.defaultLow - 1, for: .horizontal)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(button)
+        NSLayoutConstraint.activate([
+            button.leadingAnchor.constraint(equalTo: leadingAnchor),
+            button.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
+            button.topAnchor.constraint(greaterThanOrEqualTo: topAnchor),
+            button.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor),
+            button.centerYAnchor.constraint(equalTo: centerYAnchor)
+        ])
+        accessibilityElements = [button]
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not used")
+    }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.layoutFittingExpandedSize.width, height: button.intrinsicContentSize.height)
     }
 }
 

@@ -1,7 +1,8 @@
 # title-menu
 
 The navigation bar title becomes a dropdown. For switching what one screen
-shows: a person on the agenda, a place, a filter.
+shows: a person on the agenda, a place, a filter. It sits in the middle of
+the bar, or on its leading side where a long title has more room.
 
 | Half | File |
 |---|---|
@@ -38,6 +39,7 @@ Taken in a real app (in Spanish), on the iOS simulator and the Android emulator.
 | `title:` | the selected item's title | The native control's label. With neither, the screen keeps its own title (the page's `<title>`). |
 | `label:` | `title` | The `<nav>`'s `aria-label` on the web. |
 | `action:` | none (Turbo's default, advance) | The Turbo action of every `href:` item. `:replace` switches without stacking a back step. |
+| `placement:` | `:center` | Where the native control goes: `:center`, as the bar's title, or `:leading`, on the bar's leading side (after the back button), with the middle of the bar left empty. Use `:leading` when titles run long ("María del Carmen") or the bar carries buttons on the right. No effect on the web fallback. |
 | `class:`, `data:`, `aria:`, … | | Passed to the `<nav>`. A `data: { controller: }` is added to bridgekit's, not replaced. |
 
 `with_item` options:
@@ -71,7 +73,7 @@ Web → native:
 
 | Event | Data | When |
 |---|---|---|
-| `connect` | `{ title: string \| null, items: [{ title, iosIcon?, androidIcon?, selected, destructive? }] }` | On connect, again when Turbo restores the page from cache (`super.connect()`), and again after any change to the items (added, removed, or a `data-bridge-*` attribute changed by a morph). |
+| `connect` | `{ title: string \| null, placement: "center" \| "leading", items: [{ title, iosIcon?, androidIcon?, selected, destructive? }] }` | On connect, again when Turbo restores the page from cache (`super.connect()`), and again after any change to the items (added, removed, or a `data-bridge-*` attribute changed by a morph) or to the `<nav>`'s `data-bridge-title` or `data-bridge-placement`. |
 | `disconnect` | `{}` | The `<nav>` left the page. |
 
 Native → web:
@@ -79,6 +81,9 @@ Native → web:
 | Reply to | Data | The web then |
 |---|---|---|
 | `connect` | `{ index: number }` | Clicks the item at `index`. A link follows its own `data-turbo-action`; a `click:` item clicks its target. |
+
+A missing or unknown `placement` is `"center"`, so a web half written for an
+older bridgekit, or a newer one, still gets a menu.
 
 The native side shows a message it already shows as a no-op, so the resends
 cost nothing and never loop. `disconnect` restores the plain title, and only
@@ -102,12 +107,23 @@ view, so the previous page doesn't connect to the new screen.
 
 ## Native rendering
 
-- **iOS:** a button in `navigationItem.titleView` (headline font, a small
-  chevron) that opens a `UIMenu`. Selected items get `.on` state (checkmark),
-  destructive ones `.destructive`.
+- **iOS:** a button (headline font, a small chevron) in
+  `navigationItem.titleView` that opens a `UIMenu`. Selected items get `.on`
+  state (checkmark), destructive ones `.destructive`.
+  - `center`: the button is the title view, centred.
+  - `leading`: the title view is a view that fills the bar between its
+    left and right items (the back button, nav buttons), with the button
+    against its leading edge, so nothing sits in the middle of the bar. A
+    long title truncates with an ellipsis before the right items; the
+    chevron always shows. (Not a left bar button item: iOS 26 moves a
+    custom item that doesn't fit into the bar's overflow menu whole.)
 - **Android:** the toolbar's own title gets a drop-down arrow and opens a
   `PopupMenu`: single-choice checked group, destructive titles in the theme's
-  `colorError`, icons forced visible.
+  `colorError`, icons forced visible. A toolbar title already sits on the
+  leading side unless the app centres it (`MaterialToolbar`'s
+  `titleCentered`); `leading` un-centres it while the menu shows, and
+  `disconnect` centres it again. A long title ellipsizes before the
+  toolbar's actions; the arrow, a compound drawable, always shows.
 
 One title control per screen: title-menu and segments both take the title,
 and the last one connected wins.
