@@ -66,6 +66,62 @@ struct TitleMenuTests {
         #expect(screen.navigationItem.titleView === other)
     }
 
+    @Test func leadingFillsTheBarWithTheButtonAgainstItsLeadingEdge() throws {
+        let other = UIBarButtonItem(title: "Other", style: .plain, target: nil, action: nil)
+        screen.navigationItem.leftBarButtonItems = [other]
+
+        component.didReceive(message: message("title-menu", "connect", leading))
+
+        let title = try #require(screen.navigationItem.titleView as? LeadingTitle)
+        #expect(title.intrinsicContentSize.width >= 10_000) // as wide as the bar lets it be
+        #expect(title.contentCompressionResistancePriority(for: .horizontal) < .defaultHigh)
+        #expect(title.button.configuration?.title == "María del Carmen")
+        #expect(title.button.configuration?.image != nil) // the chevron
+        #expect(title.button.configuration?.titleLineBreakMode == .byTruncatingTail)
+        #expect(title.button.menu?.children.count == 2)
+        #expect(screen.navigationItem.leftBarButtonItems?.map { $0 } == [other])
+    }
+
+    @Test func aLongLeadingTitleTruncatesAndKeepsTheChevron() throws {
+        component.didReceive(message: message("title-menu", "connect", leading))
+        let title = try #require(screen.navigationItem.titleView as? LeadingTitle)
+
+        title.frame = CGRect(x: 0, y: 0, width: 120, height: 44)
+        title.layoutIfNeeded()
+
+        #expect(title.button.frame.minX == 0)
+        #expect(title.button.frame.maxX <= 120)
+    }
+
+    @Test func theSameLeadingMenuTwiceKeepsTheTitleView() throws {
+        component.didReceive(message: message("title-menu", "connect", leading))
+        let first = try #require(screen.navigationItem.titleView)
+
+        component.didReceive(message: message("title-menu", "connect", leading))
+
+        #expect(screen.navigationItem.titleView === first)
+    }
+
+    @Test func movingTheMenuToTheCentreMakesTheButtonTheTitleView() throws {
+        component.didReceive(message: message("title-menu", "connect", leading))
+        component.didReceive(message: message("title-menu", "connect", people))
+
+        #expect((screen.navigationItem.titleView as? UIButton)?.configuration?.title == "Rita")
+    }
+
+    @Test func disconnectTakesTheLeadingMenuAway() {
+        component.didReceive(message: message("title-menu", "connect", leading))
+        component.didReceive(message: message("title-menu", "disconnect"))
+
+        #expect(screen.navigationItem.titleView == nil)
+    }
+
+    @Test func anUnknownPlacementIsCentred() throws {
+        component.didReceive(message: message("title-menu", "connect", #"{"title":"Rita","placement":"trailing","items":[{"title":"Rita"}]}"#))
+
+        #expect(screen.navigationItem.titleView is UIButton)
+    }
+
     @Test func itemsBecomeActionsWithStateAndAttributes() throws {
         let picker = try JSONDecoder().decode(Picker.self, from: Data(people.utf8))
         let actions = TitleMenu.menu(for: picker.items) { _ in }.children.compactMap { $0 as? UIAction }
@@ -91,3 +147,10 @@ struct TitleMenuTests {
         #expect(bridge.replies.last?.jsonData == #"{"index":1}"#)
     }
 }
+
+private let leading = """
+{"title":"María del Carmen","placement":"leading","items":[
+  {"title":"Everyone","selected":false},
+  {"title":"María del Carmen","selected":true}
+]}
+"""

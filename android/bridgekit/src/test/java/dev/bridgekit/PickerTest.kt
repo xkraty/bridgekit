@@ -1,7 +1,9 @@
 package dev.bridgekit
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PickerTest {
@@ -27,6 +29,20 @@ class PickerTest {
     @Test
     fun aNullTitleKeepsTheScreensOwn() {
         assertNull(Picker.decode("""{"title":null,"items":[{"title":"Everyone"}]}""")?.title)
+    }
+
+    @Test
+    fun placementLeadingPutsTheMenuOnTheLeadingSide() {
+        val picker = Picker.decode("""{"title":"Rita","placement":"leading","items":[{"title":"Rita"}]}""")
+
+        assertTrue(picker!!.leading)
+    }
+
+    @Test
+    fun aMissingOrUnknownPlacementIsCentred() {
+        assertFalse(Picker.decode("""{"title":"Rita","items":[{"title":"Rita"}]}""")!!.leading)
+        assertFalse(Picker.decode("""{"title":"Rita","placement":"center","items":[{"title":"Rita"}]}""")!!.leading)
+        assertFalse(Picker.decode("""{"title":"Rita","placement":"trailing","items":[{"title":"Rita"}]}""")!!.leading)
     }
 
     @Test

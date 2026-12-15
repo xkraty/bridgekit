@@ -1,16 +1,31 @@
 <%= render "intro" %>
-<% people = %w[Rita Marco Lucía] %>
+<% people = [ "Rita", "Marco", "María del Carmen Rodríguez" ] %>
 <% person = people.include?(params[:person]) ? params[:person] : nil %>
+<% placement = params[:placement] == "leading" ? :leading : :center %>
+<% here = ->(**query) { component_path("title-menu", **{ person:, placement: (placement if placement == :leading) }.merge(query).compact) } %>
 
-<%= render Bridgekit::TitleMenu.new(action: :replace, label: "Whose agenda", class: "chips card") do |menu| %>
-  <% menu.with_item title: "Everyone", href: component_path("title-menu"), selected: person.nil? %>
+<%= render Bridgekit::TitleMenu.new(action: :replace, placement:, label: "Whose agenda", class: "chips card") do |menu| %>
+  <% menu.with_item title: "Everyone", href: here.(person: nil), selected: person.nil? %>
   <% people.each do |name| %>
-    <% menu.with_item title: name, href: component_path("title-menu", person: name), icon: "person", selected: name == person %>
+    <% menu.with_item title: name, href: here.(person: name), icon: "person", selected: name == person %>
   <% end %>
   <% menu.with_item title: "Sign out", click: "#sign-out", destructive: true %>
 <% end %>
 
+<% if placement == :leading %>
+  <%# Buttons on the right, as a day screen has them: the long name truncates before them. %>
+  <%= render Bridgekit::NavButtons.new(label: "Day actions", class: "row card") do |bar| %>
+    <% bar.with_button title: "Today", href: here.(), action: :replace %>
+    <% bar.with_button title: "Calendar", href: here.(), icon: "calendar", action: :replace %>
+  <% end %>
+<% end %>
+
+<nav class="chips card" aria-label="Placement">
+  <%= link_to "Centred", here.(placement: nil), aria: { current: ("page" if placement == :center) }, data: { turbo_action: "replace" } %>
+  <%= link_to "Leading", here.(placement: "leading"), aria: { current: ("page" if placement == :leading) }, data: { turbo_action: "replace" } %>
+</nav>
+
 <div class="card">
-  <p>Showing the agenda of <strong><%= person || "everyone" %></strong>.</p>
+  <p>Showing the agenda of <strong><%= person || "everyone" %></strong>, with the menu <strong><%= placement == :leading ? "on the leading side" : "centred" %></strong>.</p>
   <%= button_to "Sign out (demo)", echo_path, params: { pressed: "sign out" }, id: "sign-out", class: "danger" %>
 </div>

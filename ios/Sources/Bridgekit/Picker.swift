@@ -16,6 +16,25 @@ struct Picker: Decodable, Equatable {
     /// The native control's label; nil to keep the screen's own title.
     let title: String?
     let items: [Item]
+    /// Where title-menu draws its control: centred as the title (the
+    /// default) or on the leading side of the bar. Segments ignores it.
+    let placement: Placement
+
+    enum Placement: String, Decodable {
+        case center, leading
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        items = try container.decode([Item].self, forKey: .items)
+        // An unknown placement (a newer web half) falls back to the default.
+        placement = (try? container.decodeIfPresent(Placement.self, forKey: .placement)) ?? .center
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case title, items, placement
+    }
 
     struct Item: Decodable, Equatable {
         let title: String

@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.graphics.drawable.DrawableCompat
+import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.MaterialColors
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
@@ -21,14 +22,18 @@ import dev.hotwire.navigation.destinations.HotwireDestination
  * contract in docs/components/title-menu.md.
  *
  * Web → native:
- *   "connect"    { title?, items: [{ title, androidIcon?, selected, destructive? }] }
+ *   "connect"    { title?, placement?: "center" | "leading",
+ *                  items: [{ title, androidIcon?, selected, destructive? }] }
  *   "disconnect" put the plain title back
  * Native → web, as the reply to "connect":
  *   { index }    the chosen item; the web clicks its element
  *
  * The toolbar's own title gets a drop-down arrow and opens a PopupMenu: the
  * selected item checked (single choice), destructive ones in the theme's
- * error colour, icons through [Bridgekit.icon]. The page resends "connect"
+ * error colour, icons through [Bridgekit.icon]. The toolbar title sits on
+ * the leading side unless the app centres it (MaterialToolbar's
+ * titleCentered); "leading" un-centres it while the menu shows. A long
+ * title ellipsizes, the arrow (a compound drawable) always shows. The page resends "connect"
  * on every load and every change, so showing the same menu twice is a no-op.
  * A menu doesn't outlive the page that sent it, even without a "disconnect"
  * (see [ShownPage]).
@@ -40,6 +45,8 @@ class TitleMenuComponent(
 
     private var shown: Picker? = null
     private var titleView: TextView? = null
+    /** The toolbar "leading" un-centred, to centre again on remove. */
+    private var uncentred: MaterialToolbar? = null
     private val page = ShownPage("bridgekit--title-menu")
 
     init {
@@ -64,6 +71,11 @@ class TitleMenuComponent(
         picker.title?.let { toolbar.title = it }
         val title = ToolbarTitle.find(toolbar) ?: return
         remove()
+
+        if (picker.leading && toolbar is MaterialToolbar && toolbar.isTitleCentered) {
+            toolbar.isTitleCentered = false
+            uncentred = toolbar
+        }
 
         val arrow = AppCompatResources.getDrawable(title.context, R.drawable.bridgekit_arrow_drop_down)?.mutate()
         arrow?.let { DrawableCompat.setTint(it, title.currentTextColor) }
@@ -112,6 +124,8 @@ class TitleMenuComponent(
             contentDescription = null
         }
         titleView = null
+        uncentred?.isTitleCentered = true
+        uncentred = null
         shown = null
         page.removed()
     }

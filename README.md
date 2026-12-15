@@ -97,7 +97,9 @@ Replies are camelCase JSON (`givenName`, `index`). On iOS they go through
 
 - Menu: `title:` (native label, default the selected item's), `label:`
   (`aria-label`), `action:` (`:replace` to switch without a back step, or
-  `:advance`), plus any HTML attributes for the `<nav>`.
+  `:advance`), `placement:` (`:center`, the default, or `:leading` for the
+  bar's leading side, where long names have room), plus any HTML attributes
+  for the `<nav>`.
 - Item: `title:`, one of `href:` or `click:` (a CSS selector of an element to
   click), `icon:` / `ios_icon:` / `android_icon:`, `selected:` (checkmark),
   `destructive:` (red), `action:`, plus HTML attributes. A block is the web
