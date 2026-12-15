@@ -78,7 +78,11 @@ export default class extends BridgeComponent {
     this.#setBusy(false)
     const result = this.dispatch("result", { detail: reply, cancelable: true })
     if (result.defaultPrevented) return
-    if (reply.status === "failed") console.warn("bridgekit stripe-onboarding:", reply.error)
+    if (reply.status === "failed") {
+      // The page didn't handle it: say so, rather than a button that does nothing.
+      console.warn("bridgekit stripe-onboarding:", reply.error)
+      window.alert(reply.error || "Something went wrong. Please try again.")
+    }
     const url = redirect || nextVisit(reply, this.returnUrlValue, window.location.href, "exited")
     if (url) visit(url, url === window.location.href)
   }

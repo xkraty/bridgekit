@@ -49,7 +49,8 @@ the app, the button:
 
 `bridgekit--stripe-onboarding:result` fires with `detail: { status, error? }`:
 `exited`, `failed` (the onboarding couldn't load; Stripe showed its own
-error), `unavailable`, or `redirected`. `preventDefault()` stays on the page.
+error), `unavailable`, or `redirected`. `preventDefault()` stays on the page, and replaces the native alert a
+`failed` shows (with the server's or Stripe's error) with your own handling.
 
 ## The endpoint
 

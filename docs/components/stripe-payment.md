@@ -48,7 +48,8 @@ token and a submit button. In the app, the button:
 `bridgekit--stripe-payment:result` fires on the form with `detail: { status,
 error? }`: `completed`, `canceled`, `failed`, `unavailable`, or `redirected`
 when the server answered `{ redirect }`. Call `preventDefault()` on it to
-stay on the page (to show your own receipt, say). The button is disabled
+stay on the page (to show your own receipt, say), or to show a `failed`
+error your own way: otherwise it shows in a native alert. The button is disabled
 and the form has `aria-busy` while the request and the sheet are open.
 
 ## The endpoint
