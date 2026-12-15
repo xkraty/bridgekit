@@ -59,7 +59,7 @@ error), `unavailable`, or `redirected`. `preventDefault()` stays on the page, an
 def create
   account = Current.user.stripe_account_id ||= Stripe::Account.create(
     controller: { stripe_dashboard: { type: "express" }, fees: { payer: "application" },
-                  losses: { payments: "application" } },
+                  losses: { payments: "stripe" } },
     country: "ES", email: Current.user.email,
     capabilities: { card_payments: { requested: true }, transfers: { requested: true } }
   ).id.tap { Current.user.save! }

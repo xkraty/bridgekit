@@ -44,7 +44,7 @@ class StripeController < ApplicationController
   def account_session
     account = session[:stripe_account] ||= StripeDemo.post("/v1/accounts",
       country: "ES", email: "demo@example.com",
-      controller: { stripe_dashboard: { type: "express" }, fees: { payer: "application" }, losses: { payments: "application" } },
+      controller: { stripe_dashboard: { type: "express" }, fees: { payer: "application" }, losses: { payments: "stripe" } },
       capabilities: { card_payments: { requested: true }, transfers: { requested: true } })["id"]
 
     respond_to do |format|
