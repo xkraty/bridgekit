@@ -99,6 +99,7 @@ struct NavButtonTests {
         #expect(delete.attributes.contains(.destructive))
     }
 
+    @available(iOS 16.0, *) // performWithSender
     @Test func choosingAMenuItemRepliesWithTheButtonAndTheItem() throws {
         var chosen: Int?
         let button = NavButtons.Button(title: "Actions", items: [.init(title: "Share"), .init(title: "Delete", destructive: true)])
