@@ -93,7 +93,7 @@ class SearchComponent(
                 }
             })
         }
-        return toolbar.menu.add(GROUP, ITEM, Int.MIN_VALUE, context.getString(R.string.bridgekit_search)).apply {
+        return toolbar.menu.add(GROUP, ITEM, ToolbarOrder.SEARCH, context.getString(R.string.bridgekit_search)).apply {
             icon = AppCompatResources.getDrawable(context, R.drawable.bridgekit_search)?.mutate()?.also { DrawableCompat.setTint(it, tint) }
             setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW)
             actionView = view

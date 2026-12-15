@@ -61,7 +61,7 @@ class ShareComponent(
         val context = toolbar.context
         val tint = Bridgekit.tint(context, request.color)
             ?: MaterialColors.getColor(toolbar, androidx.appcompat.R.attr.colorControlNormal)
-        toolbar.menu.add(GROUP, ITEM, Int.MAX_VALUE, context.getString(R.string.bridgekit_share)).apply {
+        toolbar.menu.add(GROUP, ITEM, ToolbarOrder.SHARE, context.getString(R.string.bridgekit_share)).apply {
             icon = AppCompatResources.getDrawable(context, R.drawable.bridgekit_share)?.mutate()?.also { DrawableCompat.setTint(it, tint) }
             setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
             setOnMenuItemClickListener {
