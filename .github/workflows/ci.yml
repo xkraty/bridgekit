@@ -49,7 +49,7 @@ jobs:
       - name: Use the runner's JDK
         run: rm -f gradle/gradle-daemon-jvm.properties
       - name: Unit tests
-        run: ./gradlew :bridgekit:testDebugUnitTest --no-configuration-cache
+        run: ./gradlew :bridgekit:testDebugUnitTest :bridgekit-stripe:testDebugUnitTest --no-configuration-cache
 
   ios:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ios')
@@ -62,3 +62,5 @@ jobs:
           echo "DEVICE=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]+' | sed 's/ *$//')" >> "$GITHUB_ENV"
       - name: Swift package tests
         run: xcodebuild test -scheme Bridgekit -destination "platform=iOS Simulator,name=$DEVICE" -skipMacroValidation
+      - name: Swift package tests (BridgekitStripe)
+        run: xcodebuild test -scheme BridgekitStripe -destination "platform=iOS Simulator,name=$DEVICE" -skipMacroValidation

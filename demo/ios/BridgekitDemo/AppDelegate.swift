@@ -1,4 +1,5 @@
 import Bridgekit
+import BridgekitStripe
 import HotwireNative
 import UIKit
 import UserNotifications
@@ -24,8 +25,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Hotwire.config.debugLoggingEnabled = true
         #endif
 
-        // Every bridgekit component, as an app registers them.
-        Hotwire.registerBridgeComponents(Bridgekit.components)
+        // Every bridgekit component, as an app registers them, Stripe's too.
+        Hotwire.registerBridgeComponents(Bridgekit.components + BridgekitStripe.components)
+
+        // stripe-payment: where bank pages send the person back (URL Types in Info.plist).
+        BridgekitStripe.returnURL = "bridgekit-demo://stripe-redirect"
 
         // sign-in: Google needs an iOS OAuth client id (Config/Local.xcconfig).
         SignInComponent.googleClientID = Demo.googleClientID

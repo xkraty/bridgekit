@@ -49,6 +49,7 @@ kotlin {
 dependencies {
     // Any version: the includeBuild in settings.gradle.kts substitutes the checkout.
     implementation("com.github.xkraty:bridgekit:" + rootProject.file("../../VERSION").readText().trim())
+    implementation("com.github.xkraty:bridgekit-stripe:" + rootProject.file("../../VERSION").readText().trim())
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     if (firebase) implementation("com.google.firebase:firebase-messaging:24.1.0")

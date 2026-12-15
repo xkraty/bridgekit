@@ -1,0 +1,31 @@
+<%= render "intro" %>
+
+<% if StripeDemo.configured? %>
+  <% intent = session[:stripe_payment_intent] && (StripeDemo.get("/v1/payment_intents/#{session[:stripe_payment_intent]}") rescue nil) %>
+  <% if intent || params[:paid] %>
+    <div class="card stack">
+      <strong>Last payment</strong>
+      <% if intent %>
+        <dl class="kv">
+          <dt>id</dt><dd><%= intent["id"] %></dd>
+          <dt>status</dt><dd><%= intent["status"] %></dd>
+          <dt>amount</dt><dd><%= number_to_currency(intent["amount"] / 100.0, unit: "€") %></dd>
+        </dl>
+      <% else %>
+        <p>Paid through Stripe Checkout (the browser's way).</p>
+      <% end %>
+      <p class="muted">A real app fulfils on Stripe's webhook (payment_intent.succeeded), not on the sheet closing.</p>
+    </div>
+  <% end %>
+
+  <div class="card stack">
+    <%= render Bridgekit::StripePayment.new(url: stripe_payment_path, label: "Pay €12.00", fallback: true, class: "btn primary") %>
+    <p class="muted">In the app the server answers with the sheet's configuration; in a browser the same button goes to Stripe Checkout.</p>
+  </div>
+<% else %>
+  <div class="card stack">
+    <strong>Stripe isn't set up</strong>
+    <p>Start the server with your Stripe <em>test</em> keys:</p>
+    <pre>STRIPE_SECRET_KEY=sk_test_… STRIPE_PUBLISHABLE_KEY=pk_test_… bin/dev</pre>
+  </div>
+<% end %>

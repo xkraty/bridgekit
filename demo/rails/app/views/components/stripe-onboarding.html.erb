@@ -1,0 +1,29 @@
+<%= render "intro" %>
+
+<% if StripeDemo.configured? %>
+  <% account = session[:stripe_account] && (StripeDemo.get("/v1/accounts/#{session[:stripe_account]}") rescue nil) %>
+  <% if account %>
+    <div class="card stack">
+      <strong>The demo's connected account</strong>
+      <dl class="kv">
+        <dt>id</dt><dd><%= account["id"] %></dd>
+        <dt>details_submitted</dt><dd><%= account["details_submitted"].inspect %></dd>
+        <dt>charges_enabled</dt><dd><%= account["charges_enabled"].inspect %></dd>
+        <dt>payouts_enabled</dt><dd><%= account["payouts_enabled"].inspect %></dd>
+        <dt>currently_due</dt><dd><%= Array(account.dig("requirements", "currently_due")).size %> requirements</dd>
+      </dl>
+      <%= button_to "Start over with a new account", stripe_account_path, method: :delete, class: "btn" %>
+    </div>
+  <% end %>
+
+  <div class="card stack">
+    <%= render Bridgekit::StripeOnboarding.new(url: stripe_account_session_path, label: "Get paid", fallback: true, class: "btn primary") %>
+    <p class="muted">In the app Stripe's onboarding opens natively; in a browser the same button goes to a Stripe-hosted Account Link.</p>
+  </div>
+<% else %>
+  <div class="card stack">
+    <strong>Stripe isn't set up</strong>
+    <p>Start the server with your Stripe <em>test</em> keys (Connect enabled):</p>
+    <pre>STRIPE_SECRET_KEY=sk_test_… STRIPE_PUBLISHABLE_KEY=pk_test_… bin/dev</pre>
+  </div>
+<% end %>

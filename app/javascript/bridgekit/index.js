@@ -36,6 +36,8 @@ import SegmentsController from "bridgekit/controllers/segments_controller"
 import ShareController from "bridgekit/controllers/share_controller"
 import ShortcutsController from "bridgekit/controllers/shortcuts_controller"
 import SignInController from "bridgekit/controllers/sign_in_controller"
+import StripeOnboardingController from "bridgekit/controllers/stripe_onboarding_controller"
+import StripePaymentController from "bridgekit/controllers/stripe_payment_controller"
 import SubtitleController from "bridgekit/controllers/subtitle_controller"
 import TabActionController from "bridgekit/controllers/tab_action_controller"
 import TabBadgeController from "bridgekit/controllers/tab_badge_controller"
@@ -80,6 +82,8 @@ export const controllers = {
   "bridgekit--share": ShareController,
   "bridgekit--shortcuts": ShortcutsController,
   "bridgekit--sign-in": SignInController,
+  "bridgekit--stripe-onboarding": StripeOnboardingController,
+  "bridgekit--stripe-payment": StripePaymentController,
   "bridgekit--subtitle": SubtitleController,
   "bridgekit--tab-action": TabActionController,
   "bridgekit--tab-badge": TabBadgeController,

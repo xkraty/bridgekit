@@ -18,7 +18,7 @@ bridgekit/
 ├── VERSION                     the one version of all three halves
 ├── bridgekit.gemspec, lib/, app/, config/   Rails engine (the gem)
 ├── Package.swift, ios/         Swift Package (SPM needs Package.swift at the root)
-├── android/                    Gradle build with the :bridgekit library module
+├── android/                    Gradle build: the :bridgekit and :bridgekit-stripe library modules
 ├── jitpack.yml                 how JitPack builds the Android library from a tag
 └── docs/components/            each component's options and message contract
 ```
@@ -65,6 +65,8 @@ bridgekit/
 | `calendar-event` | A button that adds an event to the phone's calendar, prefilled; the person checks it and taps Add | `EKEventEditViewController` (no permission on iOS 17+) | `ACTION_INSERT` on `CalendarContract.Events` | [calendar-event](docs/components/calendar-event.md) |
 | `subtitle` | A line under the screen's title: the day, a count | `UINavigationItem.subtitle` (iOS 26+) | `Toolbar.subtitle` | [subtitle](docs/components/subtitle.md) |
 | `tab-badge` | A badge on one of the app's tabs, from any page | `UITab` / tab bar item `badgeValue` | Material badge on the bottom navigation | [tab-badge](docs/components/tab-badge.md) |
+| `stripe-payment` | Stripe's payment sheet, configured by the server at tap time (separate install) | `PaymentSheet` (StripePaymentSheet) | `PaymentSheet` (com.stripe:paymentsheet) | [stripe-payment](docs/components/stripe-payment.md) |
+| `stripe-onboarding` | Stripe Connect's account onboarding, full screen (separate install) | Connect embedded `AccountOnboardingController` | Connect embedded `AccountOnboardingController` | [stripe-onboarding](docs/components/stripe-onboarding.md) |
 
 `share` and `theme` are based on Joe Masilotti's
 [bridge-components](https://github.com/joemasilotti/bridge-components)
@@ -404,6 +406,21 @@ link to the `.ics` file, which browsers download.
 A line under the native title (iOS 26+ and Android), and a badge on the
 app's second tab (`0`/`nil` clears it).
 
+### stripe-payment and stripe-onboarding
+
+```erb
+<%= render Bridgekit::StripePayment.new(url: order_payment_path(@order), success_url: order_path(@order), label: "Pay €12") %>
+<%= render Bridgekit::StripeOnboarding.new(url: stripe_account_session_path, return_url: payouts_path, label: "Set up payouts") %>
+```
+
+The button POSTs to `url:` for JSON; the server creates the PaymentIntent
+or Account Session and answers with `Bridgekit::StripePayment.sheet(…)` or
+`Bridgekit::StripeOnboarding.session(…)` (keys, customer, Apple Pay and
+Google Pay, colours, what to collect), and the app opens Stripe's native
+screen with it. Nothing about Stripe is in the app but the SDK. They ship
+apart from the rest, as the SPM product `BridgekitStripe` and the Gradle
+module `bridgekit-stripe`, so only apps that take payments link Stripe.
+
 ## App size
 
 What bridgekit adds to an app, measured on the demo apps (0.12.0, release
@@ -505,6 +522,13 @@ bridgekit's channel between the app's native code and its components. `scan` and
 for Google), `maps` `LSApplicationQueriesSchemes` (comgooglemaps, waze), and
 `shortcuts` a line in the scene delegate to route a tapped shortcut.
 
+Payments: add the product **BridgekitStripe** too and register
+`Bridgekit.components + BridgekitStripe.components`. It brings Stripe's
+SDK (`stripe-ios-spm` from 27.1.0). `stripe-onboarding` needs
+`NSCameraUsageDescription`; `stripe-payment` a URL scheme and
+`BridgekitStripe.handle(url)` in the scene delegate for bank redirects. See
+[stripe-payment](docs/components/stripe-payment.md#native-rendering).
+
 ### Android
 
 ```kotlin
@@ -554,6 +578,11 @@ activity to route a tapped shortcut, and `preview` brings its own
 reader and its code and document scanners, `androidx.credentials` with Google ID, and Play's
 in-app updates.
 
+Payments: `implementation("com.github.xkraty:bridgekit-stripe:<tag>")` as
+well, and register `*(Bridgekit.components + BridgekitStripe.components).toTypedArray()`.
+It brings Stripe's `paymentsheet` and `connect` (24.2.0) and declares the two
+invisible activities that host Stripe's screens.
+
 ## Local development
 
 Work on bridgekit from a checkout next to the app (here `~/dev/bridgekit`
@@ -573,8 +602,8 @@ beside `~/dev/agendyo`), without tagging:
   ```
 
   (path from the app's Android project to bridgekit's `android/`). Gradle
-  substitutes the checkout for `com.github.xkraty:bridgekit` whatever the
-  version, so the dependency line stays as it is.
+  substitutes the checkout for `com.github.xkraty:bridgekit` (and
+  `bridgekit-stripe`) whatever the version, so the dependency line stays as it is.
 
 ### Demo app
 
@@ -590,10 +619,12 @@ bundle exec rake            # gem tests (Minitest) + JS helper tests (node --tes
 
 ```bash
 xcodebuild test -scheme Bridgekit -destination 'platform=iOS Simulator,name=iPhone 17e'
+xcodebuild test -scheme BridgekitStripe -destination 'platform=iOS Simulator,name=iPhone 17e'
 ```
 
 ```bash
-cd android && ./gradlew :bridgekit:assembleRelease :bridgekit:testDebugUnitTest
+cd android && ./gradlew :bridgekit:assembleRelease :bridgekit:testDebugUnitTest \
+  :bridgekit-stripe:assembleRelease :bridgekit-stripe:testDebugUnitTest
 ```
 
 `swift build` alone builds for macOS, where UIKit doesn't exist; build for

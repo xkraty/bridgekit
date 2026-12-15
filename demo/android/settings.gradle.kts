@@ -21,5 +21,6 @@ dependencyResolutionManagement {
 rootProject.name = "bridgekit-demo"
 include(":app")
 
-// Substitutes ../../android's :bridgekit for com.github.xkraty:bridgekit.
+// Substitutes ../../android's :bridgekit and :bridgekit-stripe for
+// com.github.xkraty:bridgekit and com.github.xkraty:bridgekit-stripe.
 includeBuild("../../android")

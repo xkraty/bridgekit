@@ -6,6 +6,7 @@ import dev.bridgekit.Bridgekit
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.turbo.config.PathConfiguration
 import dev.hotwire.navigation.config.registerBridgeComponents
+import dev.bridgekit.stripe.BridgekitStripe
 
 class DemoApplication : Application() {
     override fun onCreate() {
@@ -22,7 +23,7 @@ class DemoApplication : Application() {
         )
 
         // Every bridgekit component, as an app registers them.
-        Hotwire.registerBridgeComponents(*Bridgekit.components.toTypedArray())
+        Hotwire.registerBridgeComponents(*(Bridgekit.components + BridgekitStripe.components).toTypedArray())
 
         // lock: watch the app from launch, so a cold start locks before the first page.
         AppLock.install(this)

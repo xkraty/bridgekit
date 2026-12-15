@@ -1,4 +1,6 @@
-// The Android half of bridgekit: one library module, :bridgekit.
+// The Android half of bridgekit: the library module :bridgekit, and
+// :bridgekit-stripe, Stripe's payment sheet and Connect onboarding, apart so
+// that only apps that take payments bring Stripe's SDK.
 //
 // An app uses it from a git tag through JitPack, or from a checkout with
 // includeBuild("<path to bridgekit>/android") in its settings.gradle.kts:
@@ -29,3 +31,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "bridgekit-android"
 include(":bridgekit")
+include(":bridgekit-stripe")
