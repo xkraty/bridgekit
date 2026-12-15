@@ -16,7 +16,7 @@ if (firebase) apply(plugin = "com.google.gms.google-services")
 
 android {
     namespace = "dev.bridgekit.demo"
-    compileSdk = 36
+    compileSdk = 37 // Stripe paymentsheet 24.2 needs 37
 
     defaultConfig {
         applicationId = "dev.bridgekit.demo"
