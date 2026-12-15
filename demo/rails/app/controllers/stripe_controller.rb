@@ -39,17 +39,33 @@ class StripeController < ApplicationController
     end
   end
 
+  # The two kinds of connected account the onboarding page compares.
+  # stripe: Stripe collects the details and carries losses (Managed Risk);
+  # Stripe makes the person sign in, and onboarding runs in its browser.
+  # platform: the platform collects the details and carries losses, so
+  # onboarding runs in the app's own sheet with Stripe's sign-in turned off.
+  # Stripe needs the platform profile to allow it.
+  ACCOUNTS = {
+    "stripe" => { stripe_dashboard: { type: "express" }, fees: { payer: "application" }, losses: { payments: "stripe" } },
+    "platform" => { stripe_dashboard: { type: "none" }, fees: { payer: "application" }, losses: { payments: "application" },
+                    requirement_collection: "application" }
+  }.freeze
+
   # stripe-onboarding's url:, asked for each Account Session. The demo makes
-  # a test connected account the first time and keeps its id in the session.
+  # a test connected account of each kind the first time and keeps its id in
+  # the session.
   def account_session
-    account = session[:stripe_account] ||= StripeDemo.post("/v1/accounts",
-      country: "ES", email: "demo@example.com",
-      controller: { stripe_dashboard: { type: "express" }, fees: { payer: "application" }, losses: { payments: "stripe" } },
+    risk = ACCOUNTS.key?(params[:risk]) ? params[:risk] : "stripe"
+    accounts = session[:stripe_accounts] ||= {}
+    account = accounts[risk] ||= StripeDemo.post("/v1/accounts",
+      country: "ES", email: "demo@example.com", controller: ACCOUNTS[risk],
       capabilities: { card_payments: { requested: true }, transfers: { requested: true } })["id"]
+    onboarding = { enabled: true }
+    onboarding[:features] = { disable_stripe_user_authentication: true } if risk == "platform"
 
     respond_to do |format|
       format.json do
-        account_session = StripeDemo.post("/v1/account_sessions", account:, components: { account_onboarding: { enabled: true } })
+        account_session = StripeDemo.post("/v1/account_sessions", account:, components: { account_onboarding: onboarding })
         render json: Bridgekit::StripeOnboarding.session(
           publishable_key: StripeDemo.publishable_key,
           account_session: account_session["client_secret"],
@@ -66,9 +82,9 @@ class StripeController < ApplicationController
     end
   end
 
-  # Forgets the demo's connected account, to onboard a new one.
+  # Forgets the demo's connected accounts, to onboard new ones.
   def reset_account
-    session.delete(:stripe_account)
+    session.delete(:stripe_accounts)
     redirect_to component_path("stripe-onboarding"), notice: "A new account will be made next time"
   end
 end
