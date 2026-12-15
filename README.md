@@ -618,8 +618,7 @@ bundle exec rake            # gem tests (Minitest) + JS helper tests (node --tes
 ```
 
 ```bash
-xcodebuild test -scheme Bridgekit -destination 'platform=iOS Simulator,name=iPhone 17e'
-xcodebuild test -scheme BridgekitStripe -destination 'platform=iOS Simulator,name=iPhone 17e'
+xcodebuild test -scheme Bridgekit-Package -destination 'platform=iOS Simulator,name=iPhone 17e'
 ```
 
 ```bash

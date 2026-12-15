@@ -60,7 +60,7 @@ jobs:
         run: |
           xcrun simctl list devices available
           echo "DEVICE=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]+' | sed 's/ *$//')" >> "$GITHUB_ENV"
+      # Two products (Bridgekit, BridgekitStripe): Xcode's scheme for the
+      # whole package is the one that runs both test targets.
       - name: Swift package tests
-        run: xcodebuild test -scheme Bridgekit -destination "platform=iOS Simulator,name=$DEVICE" -skipMacroValidation
-      - name: Swift package tests (BridgekitStripe)
-        run: xcodebuild test -scheme BridgekitStripe -destination "platform=iOS Simulator,name=$DEVICE" -skipMacroValidation
+        run: xcodebuild test -scheme Bridgekit-Package -destination "platform=iOS Simulator,name=$DEVICE" -skipMacroValidation
