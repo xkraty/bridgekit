@@ -5,8 +5,16 @@ screen over the page: Stripe's own screens for business details,
 representatives, bank account, identity documents (with the camera) and
 terms, localized for every Stripe country. It is Connect's embedded
 onboarding component (StripeConnect on iOS, `com.stripe:connect` on
-Android), so the connected account never leaves the app, and the server
-chooses the account, what to collect and the colours.
+Android), and the server chooses the account, what to collect and the
+colours.
+
+**Which mode.** Where your platform collects the account's requirements
+(and so carries its losses), the onboarding stays in the app's own sheet,
+with Stripe's sign-in turned off (`disable_stripe_user_authentication`).
+Where Stripe does (Express accounts, Stripe's Managed Risk), Stripe makes
+the person sign in and runs the whole onboarding on its own site in a
+browser sheet anyway: use [link mode](#link-mode) then, which opens the
+same Stripe-hosted page with no Stripe SDK in the app.
 
 | Half | File |
 |---|---|
@@ -105,6 +113,76 @@ listen to `account.updated` webhooks for changes after review.
 
 The endpoint may answer `{ "redirect": "/payouts" }` (the account is
 already set up) and the page goes there.
+
+## Link mode
+
+`link: true` opens Stripe-hosted onboarding (an Account Link) in the app's
+secure browser sheet: `ASWebAuthenticationSession` on iOS (ephemeral, so
+no "wants to sign in" question), a Custom Tab on Android. It lives in the
+core library as the `stripe-link` component (`StripeLinkComponent` on iOS
+and Android), so the app needs neither BridgekitStripe nor bridgekit-stripe.
+
+```erb
+<%= render Bridgekit::StripeOnboarding.new(url: stripe_account_link_path, link: true,
+      return_url: payouts_path, label: "Set up payouts", fallback: true, class: "btn btn-primary") %>
+```
+
+```ruby
+# POST /stripe/account_link
+def create
+  respond_to do |format|
+    format.json { render json: Bridgekit::StripeOnboarding.link(account_link(app: true), callback_scheme: "myapp") }
+    format.html { redirect_to account_link(app: false).url, allow_other_host: true }
+  end
+end
+
+# GET /stripe/account_link/refresh: links are single-use and expire within minutes.
+def refresh
+  redirect_to account_link(app: params[:app].present?).url, allow_other_host: true
+end
+
+# GET /stripe/account_link/return: in the app, the app's scheme closes the sheet.
+def show
+  redirect_to params[:app].present? ? "myapp://stripe-link" : payouts_path, allow_other_host: true
+end
+
+private
+  def account_link(app:)
+    back = app ? { app: 1 } : {}
+    Stripe::AccountLink.create(account: Current.user.stripe_account_id, type: "account_onboarding",
+                               refresh_url: refresh_stripe_account_link_url(back),
+                               return_url: stripe_account_link_return_url(back))
+  end
+```
+
+Stripe only takes http(s) return URLs, hence the return page that
+redirects to the app's scheme. `Bridgekit::StripeOnboarding.link` takes an
+AccountLink or its url and answers `{ "link": "https://connect.stripe.com/…",
+"callbackScheme": "myapp" }` (or `{ "redirect": … }`).
+
+- **iOS** needs no URL type: the sheet itself watches for the scheme.
+- **Android** routes the scheme to bridgekit's return activity, which
+  brings the app back and closes the tab:
+
+  ```xml
+  <activity android:name="dev.bridgekit.StripeLinkReturnActivity" android:exported="true"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar">
+    <intent-filter>
+      <action android:name="android.intent.action.VIEW" />
+      <category android:name="android.intent.category.DEFAULT" />
+      <category android:name="android.intent.category.BROWSABLE" />
+      <data android:scheme="myapp" android:host="stripe-link" />
+    </intent-filter>
+  </activity>
+  ```
+
+Messages: web → native `open` `{ url, callbackScheme }`; the reply is
+`{ status: "returned" | "closed" | "failed" | "unavailable", error? }`.
+On Android, closing the tab and finishing both answer `returned` (the app
+is back in front). After `returned` or `closed` the page visits
+`return_url` (or reloads) and the server reads the account.
+`bridgekit--stripe-link:result` fires first, cancelable, like
+`bridgekit--stripe-onboarding:result`.
 
 ## Web fallback
 

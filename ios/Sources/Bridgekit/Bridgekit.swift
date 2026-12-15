@@ -62,7 +62,8 @@ public enum Bridgekit {
         SubtitleComponent.self,
         TabBadgeComponent.self,
         SectionIndexComponent.self,
-        SwipeGestureComponent.self
+        SwipeGestureComponent.self,
+        StripeLinkComponent.self
     ]
 
     /// Where app-shipped icons are looked up before SF Symbols. The app's

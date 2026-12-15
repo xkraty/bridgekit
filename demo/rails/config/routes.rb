@@ -15,6 +15,9 @@ Rails.application.routes.draw do
   post "notification_tokens", to: "demo#notification_token", as: :notification_tokens
   post "stripe/payment", to: "stripe#payment", as: :stripe_payment
   post "stripe/account_session", to: "stripe#account_session", as: :stripe_account_session
+  post "stripe/account_link", to: "stripe#account_link", as: :stripe_account_link
+  get "stripe/account_link/refresh", to: "stripe#refresh_account_link", as: :stripe_account_link_refresh
+  get "stripe/account_link/return", to: "stripe#return_from_account_link", as: :stripe_account_link_return
   delete "stripe/account", to: "stripe#reset_account", as: :stripe_account
 
   # Hotwire Native's path configuration, loaded by both shells.

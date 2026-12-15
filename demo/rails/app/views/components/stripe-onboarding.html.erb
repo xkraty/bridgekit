@@ -21,14 +21,14 @@
 
   <div class="card stack">
     <strong>Stripe carries the risk</strong>
-    <%= render Bridgekit::StripeOnboarding.new(url: stripe_account_session_path, params: { risk: "stripe" }, label: "Get paid", fallback: true, class: "btn primary") %>
-    <p class="muted">Stripe collects the details and covers losses. It asks the person to sign in, and onboarding runs in Stripe's browser sheet.</p>
+    <%= render Bridgekit::StripeOnboarding.new(url: stripe_account_link_path, link: true, label: "Get paid", fallback: true, class: "btn primary") %>
+    <p class="muted">Stripe collects the details and covers losses, so it runs onboarding on its own site anyway. Link mode opens that page (an Account Link) in a secure browser sheet that closes by itself at the end. No Stripe SDK in the app.</p>
   </div>
 
   <div class="card stack">
     <strong>Your platform carries the risk</strong>
     <%= render Bridgekit::StripeOnboarding.new(url: stripe_account_session_path, params: { risk: "platform" }, label: "Get paid", fallback: true, class: "btn primary") %>
-    <p class="muted">Your platform collects the details and covers losses, so Stripe's sign-in is off and onboarding runs in the app's own sheet. Stripe allows it only once your platform profile accepts both.</p>
+    <p class="muted">Your platform collects the details and covers losses, so Stripe's sign-in is off and onboarding runs in the app's own sheet, through Stripe's Connect SDK. Stripe allows it only once your platform profile accepts both.</p>
   </div>
 <% else %>
   <div class="card stack">

@@ -4,6 +4,7 @@
 
 export const PAYMENT_STATUSES = [ "completed", "canceled", "failed", "unavailable" ]
 export const ONBOARDING_STATUSES = [ "exited", "needs-secret", "failed", "unavailable" ]
+export const LINK_STATUSES = [ "returned", "closed", "failed", "unavailable" ]
 
 const APPEARANCE = [ "primary", "background", "text", "secondaryText", "danger", "border", "cornerRadius" ]
 
@@ -72,6 +73,16 @@ export function onboardingSession(data) {
   return session
 }
 
+// "open"'s payload for link mode: the Stripe-hosted page (an Account Link)
+// and the app's scheme its return page redirects to.
+export function onboardingLink(data) {
+  const url = string(data?.link)
+  if (!url || !/^https?:\/\//i.test(url)) return { error: "no link" }
+  const callbackScheme = string(data.callbackScheme)
+  if (!callbackScheme) return { error: "no callback scheme" }
+  return { url, callbackScheme }
+}
+
 // The native replies, read defensively: an unknown status is "failed".
 export function paymentReply(data) {
   return reply(data, PAYMENT_STATUSES)
@@ -79,6 +90,10 @@ export function paymentReply(data) {
 
 export function onboardingReply(data) {
   return reply(data, ONBOARDING_STATUSES)
+}
+
+export function linkReply(data) {
+  return reply(data, LINK_STATUSES)
 }
 
 // Where the page goes after a payment or an onboarding: the url given,
