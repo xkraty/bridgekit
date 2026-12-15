@@ -13,10 +13,14 @@ let package = Package(
         .iOS(.v15)
     ],
     products: [
-        .library(name: "Bridgekit", targets: ["Bridgekit"])
+        .library(name: "Bridgekit", targets: ["Bridgekit"]),
+        // Stripe's payment sheet and Connect onboarding, apart so that only
+        // apps that take payments link Stripe's SDK (docs/components/stripe-payment.md).
+        .library(name: "BridgekitStripe", targets: ["BridgekitStripe"])
     ],
     dependencies: [
-        .package(url: "https://github.com/hotwired/hotwire-native-ios", from: "1.3.1")
+        .package(url: "https://github.com/hotwired/hotwire-native-ios", from: "1.3.1"),
+        .package(url: "https://github.com/stripe/stripe-ios-spm", from: "27.1.0")
     ],
     targets: [
         .target(
@@ -24,6 +28,21 @@ let package = Package(
             dependencies: [.product(name: "HotwireNative", package: "hotwire-native-ios")],
             path: "ios/Sources/Bridgekit",
             resources: [.process("Resources")]
+        ),
+        .target(
+            name: "BridgekitStripe",
+            dependencies: [
+                "Bridgekit",
+                .product(name: "HotwireNative", package: "hotwire-native-ios"),
+                .product(name: "StripePaymentSheet", package: "stripe-ios-spm"),
+                .product(name: "StripeConnect", package: "stripe-ios-spm")
+            ],
+            path: "ios/Sources/BridgekitStripe"
+        ),
+        .testTarget(
+            name: "BridgekitStripeTests",
+            dependencies: ["BridgekitStripe"],
+            path: "ios/Tests/BridgekitStripeTests"
         ),
         .testTarget(
             name: "BridgekitTests",

@@ -6,6 +6,17 @@
 	<string>$(BRIDGEKIT_DEMO_URL)</string>
 	<key>BridgekitDemoGoogleClientID</key>
 	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.bridgekit.demo.stripe</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bridgekit-demo</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
@@ -16,7 +27,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>The demo loads its pages from the bridgekit demo server on your Mac.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Scans QR codes, barcodes and documents for the demo.</string>
+	<string>Scans QR codes, barcodes and documents for the demo, and identity documents in Stripe's onboarding.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Lists your contacts on the demo's contacts page.</string>
 	<key>NSFaceIDUsageDescription</key>

@@ -133,7 +133,9 @@ enum SavedContact {
 
     /// Its digits, without the zeros a national or a 00 number starts with.
     private nonisolated static func digits(_ number: String) -> String {
-        String(number.compactMap(\.wholeNumberValue).map(String.init).joined().drop { $0 == "0" })
+        let digits: String = number.compactMap(\.wholeNumberValue).map(String.init).joined()
+        let zero: Character = "0"
+        return String(digits.drop(while: { $0 == zero }))
     }
 
     private nonisolated static func write(_ contact: CNMutableContact, to store: CNContactStore) -> String {

@@ -50,4 +50,13 @@ class PagesTest < ActionDispatch::IntegrationTest
     get "/configurations/ios_v1.json"
     assert_equal "default", response.parsed_body["rules"].first["properties"]["context"]
   end
+
+  test "the Stripe endpoints answer the app with JSON, and say when keys are missing" do
+    post stripe_payment_path, as: :json
+    assert_response :unprocessable_entity
+    assert_match "STRIPE_SECRET_KEY", response.parsed_body["error"]
+
+    post stripe_account_session_path, as: :json
+    assert_response :unprocessable_entity
+  end
 end

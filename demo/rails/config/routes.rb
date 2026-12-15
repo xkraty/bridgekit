@@ -13,6 +13,9 @@ Rails.application.routes.draw do
   post "sign_in", to: "demo#sign_in", as: :sign_in
   delete "sign_in", to: "demo#sign_out"
   post "notification_tokens", to: "demo#notification_token", as: :notification_tokens
+  post "stripe/payment", to: "stripe#payment", as: :stripe_payment
+  post "stripe/account_session", to: "stripe#account_session", as: :stripe_account_session
+  delete "stripe/account", to: "stripe#reset_account", as: :stripe_account
 
   # Hotwire Native's path configuration, loaded by both shells.
   get "configurations/:platform", to: "configurations#show", constraints: { platform: /ios_v1|android_v1/ }, format: :json

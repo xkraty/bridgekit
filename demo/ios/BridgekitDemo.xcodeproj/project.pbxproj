@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		B1D6E0000000000000000101 /* Bridgekit in Frameworks */ = {isa = PBXBuildFile; productRef = B1D6E0000000000000000201 /* Bridgekit */; };
 		B1D6E0000000000000000102 /* HotwireNative in Frameworks */ = {isa = PBXBuildFile; productRef = B1D6E0000000000000000202 /* HotwireNative */; };
+		B1D6E0000000000000000103 /* BridgekitStripe in Frameworks */ = {isa = PBXBuildFile; productRef = B1D6E0000000000000000203 /* BridgekitStripe */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -34,6 +35,7 @@
 			files = (
 				B1D6E0000000000000000101 /* Bridgekit in Frameworks */,
 				B1D6E0000000000000000102 /* HotwireNative in Frameworks */,
+				B1D6E0000000000000000103 /* BridgekitStripe in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -90,6 +92,7 @@
 			packageProductDependencies = (
 				B1D6E0000000000000000201 /* Bridgekit */,
 				B1D6E0000000000000000202 /* HotwireNative */,
+				B1D6E0000000000000000203 /* BridgekitStripe */,
 			);
 			productName = BridgekitDemo;
 			productReference = B1D6E0000000000000000301 /* BridgekitDemo.app */;
@@ -301,6 +304,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B1D6E0000000000000000A02 /* XCRemoteSwiftPackageReference "hotwire-native-ios" */;
 			productName = HotwireNative;
+		};
+		B1D6E0000000000000000203 /* BridgekitStripe */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B1D6E0000000000000000A01 /* XCLocalSwiftPackageReference "../.." */;
+			productName = BridgekitStripe;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

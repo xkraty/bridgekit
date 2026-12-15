@@ -1,4 +1,5 @@
 import Bridgekit
+import BridgekitStripe
 import HotwireNative
 import UIKit
 
@@ -24,6 +25,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // shortcuts: a quick action that launched the app.
         if let item = connectionOptions.shortcutItem, let url = ShortcutsComponent.url(for: item) {
             tabBarController.activeNavigator.route(url)
+        }
+    }
+
+    // stripe-payment: a bank's page (3D Secure, iDEAL…) sending the person back.
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        for context in URLContexts {
+            BridgekitStripe.handle(context.url)
         }
     }
 

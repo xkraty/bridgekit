@@ -1,5 +1,6 @@
 # JitPack builds the Android library from a git tag of this repository:
 #   implementation("com.github.xkraty:bridgekit:<tag>")
+#   implementation("com.github.xkraty:bridgekit-stripe:<tag>")  // payments only
 #
 # Gradle runs on the JDK installed here. android/gradle/gradle-daemon-jvm.properties
 # pins the daemon to JetBrains 25 (the JDK Android Studio ships) for local
@@ -10,4 +11,4 @@ jdk:
   - openjdk21
 install:
   - rm -f android/gradle/gradle-daemon-jvm.properties
-  - cd android && ./gradlew :bridgekit:publishToMavenLocal --no-configuration-cache
+  - cd android && ./gradlew :bridgekit:publishToMavenLocal :bridgekit-stripe:publishToMavenLocal --no-configuration-cache

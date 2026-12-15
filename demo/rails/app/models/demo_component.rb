@@ -15,6 +15,7 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
     "Contacts",
     "Device",
     "Account and security",
+    "Payments",
     "App"
   ].freeze
 
@@ -178,6 +179,19 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
     { slug: "permissions", name: "Permissions", group: "Account and security",
       summary: "What the person allowed, for CSS, and a way to Settings.",
       checks: [ "Each permission's status (granted, denied, undetermined…).", "“Open Settings” opens the app's page in Settings." ] },
+
+    # Payments
+    { slug: "stripe-payment", name: "Stripe payment", group: "Payments", constant: "StripePayment",
+      summary: "Stripe's native payment sheet, configured by the server.",
+      checks: [ "“Pay €12.00” opens Stripe's sheet: cards, Google Pay on Android, Link.",
+                "Test card 4242 4242 4242 4242, any future date and CVC: the page shows the payment succeeded.",
+                "4000 0027 6000 3184 asks for 3D Secure and comes back to the app.", "Closing the sheet keeps you here." ],
+      setup: "Stripe test keys: STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY in the server's environment. Apple Pay needs a merchant id (not set in the demo)." },
+    { slug: "stripe-onboarding", name: "Stripe onboarding", group: "Payments", constant: "StripeOnboarding",
+      summary: "Stripe Connect's account onboarding, full screen and native.",
+      checks: [ "“Get paid” opens Stripe's onboarding over the page.", "Test data: phone 000 000 0000, code 000-000, any test values Stripe suggests.",
+                "Closing it comes back here and shows the account's state." ],
+      setup: "Stripe test keys with Connect enabled on the account. iOS: NSCameraUsageDescription (set in the demo)." },
 
     # App
     { slug: "shortcuts", name: "Shortcuts", group: "App",

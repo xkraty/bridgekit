@@ -99,6 +99,7 @@ struct NavButtonTests {
         #expect(delete.attributes.contains(.destructive))
     }
 
+    @available(iOS 16.0, *) // performWithSender
     @Test func choosingAMenuItemRepliesWithTheButtonAndTheItem() throws {
         var chosen: Int?
         let button = NavButtons.Button(title: "Actions", items: [.init(title: "Share"), .init(title: "Delete", destructive: true)])
@@ -108,7 +109,9 @@ struct NavButtonTests {
         delete.performWithSender(nil, target: nil)
 
         #expect(chosen == 1)
+        // JSONEncoder's key order isn't fixed, so compare the decoded object.
         let reply = try JSONEncoder().encode(NavButtons.Choice(index: 2, item: 1))
-        #expect(String(decoding: reply, as: UTF8.self) == #"{"index":2,"item":1}"#)
+        let object = try #require(try JSONSerialization.jsonObject(with: reply) as? [String: Int])
+        #expect(object == ["index": 2, "item": 1])
     }
 }

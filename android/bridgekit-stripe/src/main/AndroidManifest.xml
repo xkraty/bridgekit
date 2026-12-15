@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Invisible hosts for Stripe's screens: PaymentSheet and Connect's
+             onboarding must be created in an activity's onCreate, which a
+             bridge component, created later, can't do in the app's own. -->
+        <activity
+            android:name="dev.bridgekit.stripe.StripePaymentActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Bridgekit.Stripe.Host" />
+        <activity
+            android:name="dev.bridgekit.stripe.StripeOnboardingActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Bridgekit.Stripe.Host" />
+    </application>
+
+</manifest>

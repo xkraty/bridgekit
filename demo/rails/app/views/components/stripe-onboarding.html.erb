@@ -1,0 +1,39 @@
+<%= render "intro" %>
+
+<% if StripeDemo.configured? %>
+  <% accounts = (session[:stripe_accounts] || {}).filter_map { |risk, id| [risk, (StripeDemo.get("/v1/accounts/#{id}") rescue nil)] } %>
+  <% accounts.each do |risk, account| %>
+    <% next unless account %>
+    <div class="card stack">
+      <strong>The demo's <%= risk %>-risk connected account</strong>
+      <dl class="kv">
+        <dt>id</dt><dd><%= account["id"] %></dd>
+        <dt>details_submitted</dt><dd><%= account["details_submitted"].inspect %></dd>
+        <dt>charges_enabled</dt><dd><%= account["charges_enabled"].inspect %></dd>
+        <dt>payouts_enabled</dt><dd><%= account["payouts_enabled"].inspect %></dd>
+        <dt>currently_due</dt><dd><%= Array(account.dig("requirements", "currently_due")).size %> requirements</dd>
+      </dl>
+    </div>
+  <% end %>
+  <% if accounts.any? %>
+    <%= button_to "Start over with new accounts", stripe_account_path, method: :delete, class: "btn" %>
+  <% end %>
+
+  <div class="card stack">
+    <strong>Stripe carries the risk</strong>
+    <%= render Bridgekit::StripeOnboarding.new(url: stripe_account_session_path, params: { risk: "stripe" }, label: "Get paid", fallback: true, class: "btn primary") %>
+    <p class="muted">Stripe collects the details and covers losses. It asks the person to sign in, and onboarding runs in Stripe's browser sheet.</p>
+  </div>
+
+  <div class="card stack">
+    <strong>Your platform carries the risk</strong>
+    <%= render Bridgekit::StripeOnboarding.new(url: stripe_account_session_path, params: { risk: "platform" }, label: "Get paid", fallback: true, class: "btn primary") %>
+    <p class="muted">Your platform collects the details and covers losses, so Stripe's sign-in is off and onboarding runs in the app's own sheet. Stripe allows it only once your platform profile accepts both.</p>
+  </div>
+<% else %>
+  <div class="card stack">
+    <strong>Stripe isn't set up</strong>
+    <p>Start the server with your Stripe <em>test</em> keys (Connect enabled):</p>
+    <pre>STRIPE_SECRET_KEY=sk_test_… STRIPE_PUBLISHABLE_KEY=pk_test_… bin/dev</pre>
+  </div>
+<% end %>
