@@ -88,7 +88,7 @@ class NavButtonComponent(
                 SpannableString(button.title).apply { setSpan(ForegroundColorSpan(it), 0, length, 0) }
             } ?: button.title
             val item = if (button.isMenu) {
-                toolbar.menu.addSubMenu(GROUP, index, order, title).also { menu ->
+                toolbar.menu.addSubMenu(GROUP, index, ToolbarOrder.navButton(order), title).also { menu ->
                     button.items.forEachIndexed { position, choice ->
                         menu.add(GROUP, position, position, menuTitle(toolbar, choice.title, choice.destructive)).apply {
                             icon = Bridgekit.icon(toolbar.context, choice.androidIcon)
@@ -100,7 +100,7 @@ class NavButtonComponent(
                     }
                 }.item
             } else {
-                toolbar.menu.add(GROUP, index, order, title).apply {
+                toolbar.menu.add(GROUP, index, ToolbarOrder.navButton(order), title).apply {
                     setOnMenuItemClickListener {
                         reply(index)
                         true
