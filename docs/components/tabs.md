@@ -65,6 +65,19 @@ The first page after signing in loads twice: once as the sign-in's redirect,
 once as the first page of its new tab. So a flash on that page may go
 unseen.
 
+## Signing in
+
+If a path rule covers the page a sign-in redirects to, make it
+`"presentation": "replace_root"`, not `"clear_all"`:
+
+```json
+{ "patterns": ["^/$"], "properties": { "presentation": "replace_root" } }
+```
+
+Without tabs the sign-in page is the only screen, and `clear_all` only goes
+back to the first screen. On Android nothing would happen: the app would
+stay on the sign-in page.
+
 ## Web fallback
 
 None: the element is hidden and empty, and browsers keep the app's own

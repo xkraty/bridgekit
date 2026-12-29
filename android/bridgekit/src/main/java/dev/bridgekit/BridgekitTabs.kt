@@ -69,6 +69,9 @@ class BridgekitTabs(
     /** A menu that came while the activity couldn't change its fragments. */
     private var pending: (() -> Unit)? = null
 
+    /** The slots that had pages open when the activity went, until they have them again. */
+    private var opened = emptyList<Int>()
+
     private lateinit var bar: BottomNavigationView
     private lateinit var controller: HotwireBottomNavigationController
 
@@ -104,17 +107,20 @@ class BridgekitTabs(
         val restored = state.consumeRestoredStateForKey(STATE)
         page = restored?.getString("page")
         landing = restored?.getString("landing")
+        opened = restored?.getIntegerArrayList("opened").orEmpty()
         state.registerSavedStateProvider(STATE) {
             Bundle().apply {
                 putInt("tab", bar.selectedItemId)
                 putString("page", page)
                 putString("landing", landing)
+                putIntegerArrayList("opened", ArrayList(opened.union(SLOTS.indices.filter { isOpen(it) })))
             }
         }
         load((restored?.getInt("tab") ?: 0).coerceIn(0, (menu.tabs.size - 1).coerceAtLeast(0)))
 
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onResume(owner: LifecycleOwner) {
+                reopen()
                 pending?.let { change ->
                     pending = null
                     bar.post(change)
@@ -204,6 +210,23 @@ class BridgekitTabs(
         SLOTS.forEach { host(it)?.navController?.addOnDestinationChangedListener(destinationListener) }
         updateVisibility()
     }
+
+    /**
+     * Gives the tabs that aren't selected their pages back. Hotwire Native
+     * leaves that to their next selection, and one the activity is made
+     * again before loses them: it stays blank.
+     */
+    private fun reopen() {
+        val slots = opened.filterNot(::isOpen)
+        opened = emptyList()
+        if (slots.isEmpty()) return
+
+        val configurations = navigatorConfigurations
+        slots.forEach { activity.delegate.setCurrentNavigator(configurations[it]) }
+        activity.delegate.setCurrentNavigator(controller.currentTab.configuration)
+    }
+
+    private fun isOpen(slot: Int) = host(SLOTS[slot])?.navController?.currentBackStackEntry != null
 
     private fun updateVisibility() {
         val pushed = currentHost()?.navController?.previousBackStackEntry != null
