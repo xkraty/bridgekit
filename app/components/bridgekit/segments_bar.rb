@@ -17,5 +17,13 @@ module Bridgekit
     def self.bridge_controller
       "bridgekit--segments-bar"
     end
+
+    private
+      # Another section starts at its top, not where the last one was left.
+      def root_attributes
+        super.tap do |attributes|
+          attributes[:data]["bridgekit--frame-segments-from-top-value"] = true if @frame
+        end
+      end
   end
 end

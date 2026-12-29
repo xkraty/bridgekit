@@ -27,7 +27,8 @@ place instead, for a screen whose title adds nothing.
 The options are [segments'](segments.md#markup), `frame:` included, and
 `frame:` is what you want here: without it, switching is a visit, which the
 apps answer with a new screen. **At most 5 items**; keep titles to a word or
-two, a phone's width is shared among them.
+two, a phone's width is shared among them. Each section starts at its top;
+segments' views keep the scroll position instead.
 
 It goes with a title, a [logo](logo.md), a [title-menu](title-menu.md) or a
 [subtitle](subtitle.md), which all stay above it.

@@ -16,7 +16,7 @@ module Bridgekit
         segments.with_item title: "Profile", href: "/profile"
       end
 
-      assert_selector "nav[data-controller='bridgekit--segments-bar bridgekit--frame-segments']"
+      assert_selector "nav[data-controller='bridgekit--segments-bar bridgekit--frame-segments'][data-bridgekit--frame-segments-from-top-value='true']"
       assert_selector "a[data-turbo-frame='section'][data-action='bridgekit--frame-segments#select']"
       assert_no_selector "a[data-turbo-action]"
     end
