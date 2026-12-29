@@ -32,12 +32,16 @@ open class BridgekitTabBarController: HotwireTabBarController {
     private let defaults: UserDefaults
     private(set) var menu = TabsMenu.none
 
+    /// The first page of the no-tabs state that said so: the landing or
+    /// sign-in page, which `url` may have redirected to.
+    private var landing: URL?
+
     /// `url` is where the app opens while it has no tabs: the first launch,
     /// or after signing out.
     public init(url: URL, navigatorDelegate: NavigatorDelegate? = nil, defaults: UserDefaults = .standard) {
         self.url = url
         self.defaults = defaults
-        super.init(navigatorDelegate: navigatorDelegate, lazyLoadTabs: true)
+        super.init(navigatorDelegate: TabStarter(navigatorDelegate), lazyLoadTabs: true)
     }
 
     @available(*, unavailable)
@@ -55,7 +59,7 @@ open class BridgekitTabBarController: HotwireTabBarController {
     func set(_ next: TabsMenu, from page: URL) {
         switch menu.change(to: next) {
         case .none:
-            break
+            if next.isEmpty && landing == nil { landing = page }
         case .relabel:
             menu = next
             save()
@@ -87,7 +91,11 @@ open class BridgekitTabBarController: HotwireTabBarController {
         // A modal belongs to a screen that is about to go.
         if presentedViewController != nil { dismiss(animated: false) }
 
+        // The no-tabs state's own first page doesn't follow into the tabs:
+        // after signing in it may be refreshed before the next page opens.
+        let left = menu.isEmpty ? [url, landing].compactMap { $0 } : []
         menu = next
+        landing = next.isEmpty ? page : nil
         if next.isEmpty {
             load([HotwireTab(title: "", image: nil, url: page ?? url)])
         } else {
@@ -99,7 +107,7 @@ open class BridgekitTabBarController: HotwireTabBarController {
         select(start?.index ?? 0)
         // A page that isn't a tab's own first page (where someone was going
         // when asked to sign in) opens on top of its tab.
-        if let page, let start, !start.exact { activeNavigator.route(page) }
+        if let page, let start, !start.exact, !left.contains(where: { TabsMenu.same($0, page) }) { activeNavigator.route(page) }
     }
 
     private func select(_ index: Int) {
@@ -143,4 +151,42 @@ open class BridgekitTabBarController: HotwireTabBarController {
     private func save() {
         defaults.set(try? JSONEncoder().encode(Saved(url: url, menu: menu)), forKey: Self.key)
     }
+}
+
+/// The app's navigator delegate, with one fix on the way: a tab's first page
+/// always opens. A path rule that clears, pops or refreshes the stack
+/// ("presentation": "clear_all" on "^/$", say) adds no screen, so in a tab
+/// that has none yet Hotwire Native would leave it blank.
+@MainActor
+final class TabStarter: @preconcurrency NavigatorDelegate {
+    private final class Default: NavigatorDelegate {}
+
+    private let app: NavigatorDelegate
+
+    init(_ app: NavigatorDelegate?) {
+        self.app = app ?? Default()
+    }
+
+    func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
+        let blank = navigator.rootViewController.viewControllers.isEmpty && navigator.modalRootViewController.viewControllers.isEmpty
+        guard blank, [.clearAll, .pop, .refresh].contains(proposal.presentation) else {
+            return app.handle(proposal: proposal, from: navigator)
+        }
+        var properties = proposal.properties
+        properties["presentation"] = nil
+        navigator.route(VisitProposal(url: proposal.url, options: proposal.options, properties: properties, parameters: proposal.parameters))
+        return .reject
+    }
+
+    func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
+        app.visitableDidFailRequest(visitable, error: error, retryHandler: retryHandler)
+    }
+
+    func didReceiveAuthenticationChallenge(_ challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        app.didReceiveAuthenticationChallenge(challenge, completionHandler: completionHandler)
+    }
+
+    func formSubmissionDidStart(to url: URL) { app.formSubmissionDidStart(to: url) }
+    func formSubmissionDidFinish(at url: URL) { app.formSubmissionDidFinish(at: url) }
+    func requestDidFinish(at url: URL) { app.requestDidFinish(at: url) }
 }

@@ -15,7 +15,7 @@ class DemoController < ApplicationController
 
   # The Tabs page's buttons: which menu the layout renders from now on.
   def menu
-    session[:menu] = params[:name].presence_in(%w[main admin none])
+    cookies.permanent[:menu] = params[:name].presence_in(%w[main admin none]) || "main"
     redirect_to component_path("tabs")
   end
 

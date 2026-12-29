@@ -45,6 +45,9 @@ struct TabsMenu: Codable, Equatable {
         return (above ?? 0, false)
     }
 
+    /// Whether two addresses are one page, whatever their query.
+    static func same(_ one: URL, _ other: URL) -> Bool { path(one) == path(other) }
+
     /// Without the trailing slash, so the root is "".
     private static func path(_ url: URL) -> String {
         url.path.hasSuffix("/") ? String(url.path.dropLast()) : url.path

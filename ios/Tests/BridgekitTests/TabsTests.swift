@@ -102,6 +102,37 @@ struct BridgekitTabBarControllerTests {
         #expect(locations(tabs) == [url("/session/new")])
     }
 
+    @Test func theSignInPageStaysOutOfTheTabs() {
+        let (tabs, window) = controller(defaults())
+        defer { window.isHidden = true }
+        tabs.start()
+        // "/" sent the phone to the sign-in page.
+        tabs.set(.none, from: url("/session/new"))
+        tabs.set(menu("main", "/agenda", "/people"), from: url("/session/new"))
+        #expect(locations(tabs) == [url("/agenda")])
+
+        tabs.set(.none, from: url("/session/new"))
+        tabs.set(menu("main", "/agenda", "/people"), from: url("/people/1"))
+        #expect(tabs.selectedIndex == 1)
+        #expect(locations(tabs).first == url("/people"))
+        #expect(locations(tabs).last == url("/people/1"))
+    }
+
+    @Test(arguments: ["clear_all", "refresh", "pop"]) func aTabOpensWhateverItsPathRule(presentation: String) throws {
+        let rules = #"{"settings":{},"rules":[{"patterns":["^/$"],"properties":{"presentation":"\#(presentation)"}}]}"#
+        Hotwire.config.pathConfiguration.sources = [.data(Data(rules.utf8))]
+        defer { Hotwire.config.pathConfiguration.sources = [.data(Data(#"{"settings":{},"rules":[]}"#.utf8))] }
+        #expect(Hotwire.config.pathConfiguration.properties(for: url("/"))["presentation"] as? String == presentation)
+
+        let (tabs, window) = controller(defaults())
+        defer { window.isHidden = true }
+        tabs.start()
+        #expect(locations(tabs) == [url("/")])
+
+        tabs.set(menu("main", "/", "/people"), from: url("/"))
+        #expect(locations(tabs) == [url("/")])
+    }
+
     @Test func anotherMenuStartsAfreshAndTheSameOneKeepsItsPages() {
         let (tabs, window) = controller(defaults())
         defer { window.isHidden = true }

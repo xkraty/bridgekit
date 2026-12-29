@@ -34,6 +34,12 @@ class TabsMenuTest {
     }
 
     @Test
+    fun aPageIsTheSameWhateverItsQuery() {
+        assertEquals(true, TabsMenu.same(url("/session/new?from=/agenda"), url("/session/new/")))
+        assertEquals(false, TabsMenu.same(url("/session/new"), url("/session")))
+    }
+
+    @Test
     fun tabsStayOnThePagesSite() {
         val tab = """{"title":"A","url":"https://example.test/a","iosIcon":"star","androidIcon":"star"}"""
         assertEquals(

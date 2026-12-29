@@ -6,9 +6,11 @@ import WebKit
 @MainActor
 @Suite(.serialized)
 struct OverscrollTests {
-    @Test func theNearerEdgeHasTheColour() {
+    @Test func onlyTheEdgesHaveAColour() {
         #expect(Overscroll.edge(offset: -150, from: -100, to: 900) == .top)
-        #expect(Overscroll.edge(offset: 300, from: -100, to: 900) == .top)
+        #expect(Overscroll.edge(offset: -100, from: -100, to: 900) == .top)
+        #expect(Overscroll.edge(offset: 300, from: -100, to: 900) == nil)
+        #expect(Overscroll.edge(offset: 900, from: -100, to: 900) == nil)
         #expect(Overscroll.edge(offset: 950, from: -100, to: 900) == .bottom)
         // Shorter than the screen.
         #expect(Overscroll.edge(offset: -100, from: -100, to: -300) == .top)
@@ -35,7 +37,9 @@ struct OverscrollTests {
         #expect(rgb(webView.underPageBackgroundColor) == [255, 0, 0])
 
         webView.scrollView.contentSize = CGSize(width: 300, height: 2000)
-        webView.scrollView.contentOffset.y = 1400
+        webView.scrollView.contentOffset.y = 700
+        #expect(rgb(webView.underPageBackgroundColor) == own)
+        webView.scrollView.contentOffset.y = 1500
         #expect(rgb(webView.underPageBackgroundColor) == [0, 0, 255])
         webView.scrollView.contentOffset.y = 0
         #expect(rgb(webView.underPageBackgroundColor) == [255, 0, 0])

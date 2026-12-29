@@ -48,11 +48,14 @@ internal data class TabsMenu(val name: String = "none", val tabs: List<Tab> = em
         return Start(above ?: 0, exact = false)
     }
 
-    /** Without the trailing slash, so the root is "". */
-    private fun path(url: String) = TabsRequest.uri(url)?.path.orEmpty().removeSuffix("/")
-
     companion object {
         const val LIMIT = 5
+
+        /** Whether two addresses are one page, whatever their query. */
+        fun same(one: String, other: String) = path(one) == path(other)
+
+        /** Without the trailing slash, so the root is "". */
+        private fun path(url: String) = TabsRequest.uri(url)?.path.orEmpty().removeSuffix("/")
     }
 }
 

@@ -9,8 +9,9 @@
 //
 // WKWebView has one colour for both edges (underPageBackgroundColor, by
 // default the page's background). Only one edge shows at a time, so it is
-// set to the colour of the edge the page is nearer as it scrolls. The web
-// view is the one the navigator's screens share, so giving it back matters.
+// set to an edge's colour while the page is there, and to the page's own in
+// between: bars show it too. The web view is the one the navigator's screens
+// share, so giving it back matters.
 
 import HotwireNative
 import ObjectiveC
@@ -67,10 +68,12 @@ enum Overscroll {
         if painter == nil { webView.underPageBackgroundColor = nil }
     }
 
-    /// The edge the page is nearer, for a scroll position between the two.
-    /// A page shorter than the screen is at both: the top, until it's pulled up.
-    static func edge(offset: CGFloat, from first: CGFloat, to last: CGFloat) -> Edge {
-        offset <= (first + max(first, last)) / 2 ? .top : .bottom
+    /// The edge the page is at: the top already at rest there, so nothing
+    /// changes as a pull starts, but the bottom only once pulled past it. Nil
+    /// in between. A page shorter than the screen rests at the top.
+    static func edge(offset: CGFloat, from first: CGFloat, to last: CGFloat) -> Edge? {
+        if offset <= first + 0.5 { return .top }
+        return offset > max(first, last) + 0.5 ? .bottom : nil
     }
 
     static func color(_ light: String, dark: String?) -> UIColor? {
@@ -86,7 +89,8 @@ final class OverscrollPainter {
     private let request: Overscroll.Request
     private weak var webView: WKWebView?
     private var observation: NSKeyValueObservation?
-    private var painted: UIColor?
+    /// Outer nil: nothing yet.
+    private var painted: UIColor??
 
     init(request: Overscroll.Request, webView: WKWebView) {
         self.request = request
@@ -105,9 +109,9 @@ final class OverscrollPainter {
                                    to: scrollView.contentSize.height + insets.bottom - scrollView.bounds.height)
         // WebKit keeps the colour as it is now, so dark mode is resolved here;
         // a change of mode shows from the next scroll, which overscroll needs.
-        let color = request.color(at: edge)?.resolvedColor(with: webView.traitCollection)
-        guard color != painted else { return }
-        painted = color
+        let color = edge.flatMap { request.color(at: $0) }?.resolvedColor(with: webView.traitCollection)
+        guard painted != .some(color) else { return }
+        painted = .some(color)
         webView.underPageBackgroundColor = color
     }
 }

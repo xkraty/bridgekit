@@ -2,9 +2,10 @@ class ApplicationController < ActionController::Base
   helper_method :native_platform, :native_components, :demo_menu
 
   private
-    # The menu the Tabs page chose: "main", "admin" or "none".
+    # The menu the Tabs page chose: "main", "admin" or "none". A lasting
+    # cookie, as the apps keep their tabs between launches too.
     def demo_menu
-      session[:menu] || "main"
+      cookies[:menu] || "main"
     end
 
     # "iOS", "Android" or nil in a browser, from Hotwire Native's user agent.

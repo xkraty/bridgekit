@@ -51,7 +51,8 @@ as it is.
   page. No page of the old menu stays open, so leaving admin mode leaves no
   admin page behind. The tab the current page belongs to is selected; a page
   that isn't a tab's first page (where someone was going when asked to sign
-  in) opens on top of its tab.
+  in) opens on top of its tab, but the landing or sign-in page itself
+  never does.
 
 Only pages of the selected tab, its modals included, change the menu.
 
@@ -95,7 +96,9 @@ the page, is ignored.
 
   `url` is where the app opens while it has no tabs. `activeNavigator`
   routes a notification's or shortcut's page, as before. To hide the bar on
-  pushed pages, `Hotwire.config.hideTabBarWhenPushed = true`.
+  pushed pages, `Hotwire.config.hideTabBarWhenPushed = true`. A tab's
+  first page opens even when its path rule has `"presentation": "clear_all"`,
+  `"pop"` or `"refresh"`, which on their own open no screen.
 - **Android:** the activity shows `R.layout.bridgekit_tabs`, which has five
   slots and the bar, and starts a `BridgekitTabs`:
 

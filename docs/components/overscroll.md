@@ -50,7 +50,9 @@ No reply.
 ## Native rendering
 
 - **iOS:** `WKWebView.underPageBackgroundColor`, which is one colour for
-  both edges. bridgekit sets it to the colour of the edge the page is
-  nearer as it scrolls, so each edge shows its own. A colour it can't
-  read leaves the page's background.
+  both edges. bridgekit sets it to `top:` while the page is at its top and
+  to `bottom:` while it is pulled past its bottom; in between, and for a
+  colour it can't read, it is the page's background. iOS also shows it
+  behind the title bar, so there `top:` shows before any pull: give it the
+  colour the page starts with.
 - **Android:** not registered, so the element does nothing.

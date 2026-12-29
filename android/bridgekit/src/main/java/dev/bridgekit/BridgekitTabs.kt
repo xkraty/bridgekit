@@ -3,6 +3,7 @@ package dev.bridgekit
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.os.Bundle
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -59,6 +60,12 @@ class BridgekitTabs(
     /** The page the no-tabs state starts at, when one asked for it (after signing out). */
     private var page: String? = null
 
+    /**
+     * The first page of the no-tabs state that said so: the landing or
+     * sign-in page, which [startUrl] may have redirected to.
+     */
+    private var landing: String? = null
+
     /** A menu that came while the activity couldn't change its fragments. */
     private var pending: (() -> Unit)? = null
 
@@ -91,7 +98,20 @@ class BridgekitTabs(
             lazyLoadTabs = true
         )
         controller.setOnTabSelectedListener { _, _ -> updateVisibility() }
-        load(0)
+        // The activity is made again on a change of dark mode, among others:
+        // the slots and the bar get their state back, so the tab must match.
+        val state = activity.savedStateRegistry
+        val restored = state.consumeRestoredStateForKey(STATE)
+        page = restored?.getString("page")
+        landing = restored?.getString("landing")
+        state.registerSavedStateProvider(STATE) {
+            Bundle().apply {
+                putInt("tab", bar.selectedItemId)
+                putString("page", page)
+                putString("landing", landing)
+            }
+        }
+        load((restored?.getInt("tab") ?: 0).coerceIn(0, (menu.tabs.size - 1).coerceAtLeast(0)))
 
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onResume(owner: LifecycleOwner) {
@@ -121,7 +141,7 @@ class BridgekitTabs(
     private fun change(next: TabsMenu, from: String) {
         if (activity.isDestroyed) return
         when (menu.changeTo(next)) {
-            TabsMenu.Change.NONE -> Unit
+            TabsMenu.Change.NONE -> if (next.isEmpty && landing == null) landing = from
             TabsMenu.Change.RELABEL -> {
                 menu = next
                 save()
@@ -136,8 +156,12 @@ class BridgekitTabs(
     }
 
     private fun swap(next: TabsMenu, from: String) {
+        // The no-tabs state's own first page doesn't follow into the tabs:
+        // after signing in it may be refreshed before the next page opens.
+        val left = if (menu.isEmpty) listOfNotNull(startUrl, page, landing) else emptyList()
         menu = next
         page = from.takeIf { next.isEmpty }
+        landing = page
         save()
 
         val start = if (next.isEmpty) TabsMenu.Start(0, exact = true) else next.startFor(from)
@@ -158,7 +182,7 @@ class BridgekitTabs(
         load(start.index)
         // A page that isn't a tab's own first page (where someone was going
         // when asked to sign in) opens on top of its tab.
-        if (!start.exact) route(from)
+        if (!start.exact && left.none { TabsMenu.same(it, from) }) route(from)
     }
 
     private fun load(index: Int) {
@@ -226,6 +250,8 @@ class BridgekitTabs(
     }
 
     internal companion object {
+        private const val STATE = "bridgekit.tabs"
+
         val SLOTS = listOf(
             R.id.bridgekit_tab_1, R.id.bridgekit_tab_2, R.id.bridgekit_tab_3, R.id.bridgekit_tab_4, R.id.bridgekit_tab_5
         )
