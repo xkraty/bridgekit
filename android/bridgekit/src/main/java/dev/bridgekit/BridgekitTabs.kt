@@ -17,6 +17,8 @@ import dev.hotwire.navigation.navigator.NavigatorConfiguration
 import dev.hotwire.navigation.navigator.NavigatorHost
 import dev.hotwire.navigation.tabs.HotwireBottomNavigationController
 import dev.hotwire.navigation.tabs.HotwireBottomTab
+import dev.hotwire.navigation.util.displayBackButton
+import dev.hotwire.navigation.util.displayBackButtonAsCloseIcon
 import kotlinx.serialization.SerializationException
 
 /**
@@ -222,8 +224,18 @@ class BridgekitTabs(
         if (slots.isEmpty()) return
 
         val configurations = navigatorConfigurations
-        slots.forEach { activity.delegate.setCurrentNavigator(configurations[it]) }
+        slots.forEach {
+            activity.delegate.setCurrentNavigator(configurations[it])
+            host(SLOTS[it])?.let(::showBack)
+        }
         activity.delegate.setCurrentNavigator(controller.currentTab.configuration)
+    }
+
+    /** The page came back before its tab knew what is under it, so it has no way back in its toolbar. */
+    private fun showBack(host: NavigatorHost) {
+        if (host.navController.previousBackStackEntry == null) return
+        val page = host.childFragmentManager.primaryNavigationFragment as? HotwireDestination ?: return
+        page.toolbarForNavigation()?.let { if (page.isModal) it.displayBackButtonAsCloseIcon() else it.displayBackButton() }
     }
 
     private fun isOpen(slot: Int) = host(SLOTS[slot])?.navController?.currentBackStackEntry != null
