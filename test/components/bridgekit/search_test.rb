@@ -15,6 +15,16 @@ module Bridgekit
       assert_selector "div[data-bridgekit--search-frame-value='people'][data-bridgekit--search-delay-value='150']"
     end
 
+    test "placement: rides on the wrapper when it isn't the title" do
+      render_inline(Search.new(placement: :toolbar)) { "form" }
+      assert_selector "div[data-bridgekit--search-placement-value='toolbar']"
+
+      render_inline(Search.new) { "form" }
+      assert_no_selector "[data-bridgekit--search-placement-value]"
+
+      assert_raises(ArgumentError) { Search.new(placement: :bottom) }
+    end
+
     test "keeps the caller's own data and attributes" do
       render_inline(Search.new(id: "search", class: "mb-2", data: { controller: "filters", action: "bridgekit--search:query->filters#apply" })) { "form" }
 

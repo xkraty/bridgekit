@@ -36,6 +36,7 @@ submits a server-side search form, and keeps the form as the web fallback.
 | block | required | The search form, a GET form. The bar drives its first search field (else its first visible field), and takes the field's `placeholder`. |
 | `frame:` | none | The id of a `<turbo-frame>` holding the results. Each search loads the form's URL into it, so the screen and its bar stay. |
 | `delay:` | `300` | Milliseconds the bar waits after the last keystroke before searching. The keyboard's Search key searches at once. |
+| `placement:` | `:title` | `:toolbar` puts a search button in the bottom toolbar instead, which opens into the field: on an iPhone with iOS 26, on a screen without a tab bar. Everywhere else the search is where it always is. |
 | `class:`, `data:`, … | | Passed to the wrapper. |
 
 The placeholder is the field's, so the app's words; bridgekit has no copy
@@ -66,7 +67,7 @@ Web → native:
 
 | Event | Data | When |
 |---|---|---|
-| `connect` | `{ query, placeholder? }` | On connect and on a cache restore: the field's value and placeholder. |
+| `connect` | `{ query, placeholder?, placement? }` | On connect and on a cache restore: the field's value and placeholder. `placement` is `"toolbar"` or left out; an unknown one is the title. |
 | `disconnect` | `{}` | The element left the page. |
 
 Native → web, as the reply to `connect`:
@@ -90,8 +91,15 @@ The web writes `query` into the field and, `delay` ms after the last reply
   and phone numbers. The page's query becomes the bar's text on `connect`
   without being sent back. The same screen keeps its bar across reloads;
   `disconnect` removes it only if it is still bridgekit's.
+  With `placement: :toolbar` it is iOS 26's `.integratedButton`: a round
+  search button at the trailing end of the navigation controller's toolbar,
+  after a [toolbar](toolbar.md)'s own buttons if the screen has them. It
+  needs the tab bar hidden (`Hotwire.config.hideTabBarWhenPushed = true`
+  for pushed screens, or a modal); with a tab bar showing, on an iPad and
+  before iOS 26, the bar is under the title.
 - **Android:** a collapsible `SearchView` action in the toolbar, open
   from the start when the page has a query. The keyboard's Search key
   submits; closing the field clears the search, as iOS's Cancel does. The
   page's query becomes the field's text without being sent back, and the
-  action goes with the page that asked for it.
+  action goes with the page that asked for it. It is a button that opens
+  the field already, so `placement:` changes nothing here.
