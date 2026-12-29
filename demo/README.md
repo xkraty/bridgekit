@@ -7,8 +7,8 @@ up in the demo on the next reload (web) or build (iOS, Android).
 ```
 demo/
 ├── rails/     the server: one page per component, with what to check on it
-├── ios/       BridgekitDemo.xcodeproj, a Hotwire Native shell with two tabs
-└── android/   a Hotwire Native shell with two tabs (open in Android Studio)
+├── ios/       BridgekitDemo.xcodeproj, a Hotwire Native shell whose tabs come from Rails
+└── android/   the same for Android (open in Android Studio)
 ```
 
 Each page says what to check, and whether the app that opened it has

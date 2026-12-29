@@ -21,7 +21,7 @@ import UIKit
 public enum Bridgekit {
     /// The same string as the gem's and the Android library's: one tag of
     /// this repository is one message protocol.
-    public static let version = "0.14.0"
+    public static let version = "0.15.0"
 
     /// Every component in the package.
     public static let components: [BridgeComponent.Type] = [
@@ -62,6 +62,8 @@ public enum Bridgekit {
         CalendarEventComponent.self,
         SubtitleComponent.self,
         TabBadgeComponent.self,
+        TabsComponent.self,
+        OverscrollComponent.self,
         SectionIndexComponent.self,
         SwipeGestureComponent.self,
         StripeLinkComponent.self

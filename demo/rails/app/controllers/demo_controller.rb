@@ -13,6 +13,12 @@ class DemoController < ApplicationController
     redirect_back_or_to root_path, notice: "Received #{fields.to_query.presence || 'an empty form'}"
   end
 
+  # The Tabs page's buttons: which menu the layout renders from now on.
+  def menu
+    session[:menu] = params[:name].presence_in(%w[main admin none])
+    redirect_to component_path("tabs")
+  end
+
   # document-scan's file input.
   def upload
     files = Array(params[:files]).compact_blank

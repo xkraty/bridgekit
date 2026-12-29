@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The tag on the bar that holds its BridgekitTabs. -->
+    <item name="bridgekit_tabs" type="id" />
+</resources>

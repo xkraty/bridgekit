@@ -1,0 +1,8 @@
+<!-- Material Symbols (wand_stars), Apache License 2.0. A tab's icon "sparkles". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+    <group android:translateY="960">
+        <path android:fillColor="@android:color/white" android:pathData="m162-121-42-42 326-326-185-46 192-120-16-225 173 145 209-84-85 209 146 173-226-17-119 192-46-185-327 326Zm25-544-67-67 68-68 67 67-68 68Zm546 545-67-68 67-67 67 68-67 67Z" />
+    </group>
+</vector>

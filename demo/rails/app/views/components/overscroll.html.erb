@@ -1,0 +1,5 @@
+<%= render "intro" %>
+<%= render Bridgekit::Overscroll.new(top: { light: "#4F46E5", dark: "#312E81" }, bottom: "#EA580C") %>
+<% 12.times do |i| %>
+  <p class="card">Keep going <%= i + 1 %></p>
+<% end %>

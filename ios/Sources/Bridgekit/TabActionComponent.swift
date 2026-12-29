@@ -172,6 +172,8 @@ final class TabActionSlot: NSObject, UITabBarControllerDelegate {
     /// built from UITabs that shows its tab bar on that screen.
     static func tabBarController(showing viewController: UIViewController) -> UITabBarController? {
         guard let tabBarController = viewController.tabBarController, !tabBarController.tabs.isEmpty else { return nil }
+        // A "tabs" menu without tabs: there is a tab, but no bar.
+        if let tabs = tabBarController as? BridgekitTabBarController, tabs.menu.isEmpty { return nil }
         if let stack = viewController.navigationController?.viewControllers,
            let index = stack.firstIndex(of: viewController),
            stack.prefix(index + 1).dropFirst().contains(where: \.hidesBottomBarWhenPushed) {

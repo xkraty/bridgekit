@@ -1,7 +1,12 @@
 class ApplicationController < ActionController::Base
-  helper_method :native_platform, :native_components
+  helper_method :native_platform, :native_components, :demo_menu
 
   private
+    # The menu the Tabs page chose: "main", "admin" or "none".
+    def demo_menu
+      session[:menu] || "main"
+    end
+
     # "iOS", "Android" or nil in a browser, from Hotwire Native's user agent.
     def native_platform
       request.user_agent.to_s[/Hotwire Native (iOS|Android)/, 1]
