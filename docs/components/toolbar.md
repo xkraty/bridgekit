@@ -57,6 +57,9 @@ A native button or menu item is disabled while its element is (`disabled`
 or `aria-disabled="true"`), and for a `click:` item while the element it
 clicks is.
 
+A [search](search.md) with `placement: :toolbar` shares the bar on iOS 26:
+its button comes after these.
+
 ## Web fallback
 
 The `<nav>` of links and buttons is the control in browsers, in the order

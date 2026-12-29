@@ -7,7 +7,8 @@
 //  (rendered by Bridgekit::Search); contract in docs/components/search.md.
 //
 //  Web → native:
-//    "connect"    { query, placeholder? }  the form field's value and placeholder
+//    "connect"    { query, placeholder?, placement? }  the form field's value and
+//                 placeholder; placement: "toolbar" or, by default, under the title
 //    "disconnect" remove the bar
 //  Native → web, as the reply to "connect":
 //    { query, submit? }  the bar's text whenever it changes (typing, the
@@ -17,6 +18,10 @@
 //  title and kept when scrolling, as in Contacts. It doesn't dim the page
 //  while searching, so the results the page loads can be tapped. The web
 //  does the searching: this only reports the text, once per change.
+//
+//  placement "toolbar" is iOS 26's search button in the bottom toolbar,
+//  which opens into the field. It is for a screen without a tab bar, on an
+//  iPhone: anywhere else the bar is under the title as usual.
 //
 //  The page resends "connect" on every load and on a cache restore: the
 //  same screen keeps its bar, and the page's query (the field's value)
@@ -47,13 +52,21 @@ public final class SearchComponent: BridgeComponent {
         }
     }
 
+    override public func onViewWillAppear() {
+        if search != nil { viewController?.updateBottomBar() }
+    }
+
+    override public func onViewWillDisappear() {
+        if search != nil { viewController?.leaveBottomBar() }
+    }
+
     private func show(_ request: SearchBar.Request) {
         guard let viewController else { return }
         let search = self.search ?? SearchBar { [weak self] query in
             self?.reply(to: "connect", with: query)
         }
         search.update(with: request)
-        search.install(in: viewController)
+        search.install(in: viewController, placement: request.placement)
         self.search = search
     }
 
@@ -67,23 +80,30 @@ public final class SearchComponent: BridgeComponent {
 /// it can be tested alone.
 @MainActor
 final class SearchBar: NSObject, UISearchResultsUpdating, UISearchBarDelegate {
+    enum Placement: String, Decodable {
+        case title, toolbar
+    }
+
     struct Request: Decodable, Equatable {
         var query = ""
         var placeholder: String?
+        var placement: Placement = .title
 
-        init(query: String = "", placeholder: String? = nil) {
+        init(query: String = "", placeholder: String? = nil, placement: Placement = .title) {
             self.query = query
             self.placeholder = placeholder
+            self.placement = placement
         }
 
         init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             query = try container.decodeIfPresent(String.self, forKey: .query) ?? ""
             placeholder = try container.decodeIfPresent(String.self, forKey: .placeholder)
+            placement = (try? container.decodeIfPresent(Placement.self, forKey: .placement)) ?? .title
         }
 
         private enum CodingKeys: String, CodingKey {
-            case query, placeholder
+            case query, placeholder, placement
         }
     }
 
@@ -118,7 +138,7 @@ final class SearchBar: NSObject, UISearchResultsUpdating, UISearchBarDelegate {
     }
 
     /// Idempotent: installing the bar a screen has does nothing.
-    func install(in viewController: UIViewController) {
+    func install(in viewController: UIViewController, placement: Placement = .title) {
         let navigationItem = viewController.navigationItem
         guard navigationItem.searchController !== controller else { return }
 
@@ -127,7 +147,20 @@ final class SearchBar: NSObject, UISearchResultsUpdating, UISearchBarDelegate {
         if #available(iOS 16.0, *) {
             navigationItem.preferredSearchBarPlacement = .stacked
         }
+        if #available(iOS 26.0, *), placement == .toolbar, Self.toolbarFits(viewController) {
+            navigationItem.preferredSearchBarPlacement = .integratedButton
+        }
         viewController.definesPresentationContext = true
+        viewController.setBottomBarButtons(viewController.bottomBarButtons, animated: false)
+    }
+
+    /// An iPhone screen whose tab bar is hidden, as for toolbar: UIKit
+    /// stacks a toolbar above a tab bar, and an iPad has no toolbar search.
+    static func toolbarFits(_ viewController: UIViewController) -> Bool {
+        guard viewController.traitCollection.userInterfaceIdiom == .phone,
+              let navigationController = viewController.navigationController else { return false }
+        return navigationController.tabBarController == nil ||
+            navigationController.viewControllers.dropFirst().contains { $0.hidesBottomBarWhenPushed }
     }
 
     /// Removes the bar only if it is still this one.
@@ -135,6 +168,7 @@ final class SearchBar: NSObject, UISearchResultsUpdating, UISearchBarDelegate {
         guard viewController.navigationItem.searchController === controller else { return }
         if controller.isActive { controller.isActive = false }
         viewController.navigationItem.searchController = nil
+        viewController.setBottomBarButtons(viewController.bottomBarButtons, animated: false)
     }
 
     func updateSearchResults(for searchController: UISearchController) {

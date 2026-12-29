@@ -5,8 +5,9 @@
 // Rendered by Bridgekit::Search; contract in docs/components/search.md.
 //
 // Web → native:
-//   "connect"    { query, placeholder? }  the field's value and placeholder,
-//                sent on connect and on a cache restore
+//   "connect"    { query, placeholder?, placement? }  the field's value and
+//                placeholder, sent on connect and on a cache restore;
+//                placement: "toolbar" for the bottom toolbar (iOS 26)
 //   "disconnect" the bar goes
 // Native → web, as the reply to "connect":
 //   { query, submit? }  the bar's text as it changes; submit: true when the
@@ -24,7 +25,7 @@ import { searchURL } from "bridgekit/helpers/native"
 
 export default class extends BridgeComponent {
   static component = "search"
-  static values = { frame: String, delay: { type: Number, default: 300 } }
+  static values = { frame: String, delay: { type: Number, default: 300 }, placement: String }
 
   connect() {
     super.connect() // replays the message when Turbo restores a cached page
@@ -33,6 +34,7 @@ export default class extends BridgeComponent {
 
     const payload = { query: field.value }
     if (field.placeholder) payload.placeholder = field.placeholder
+    if (this.placementValue) payload.placement = this.placementValue
     this.send("connect", payload, ({ data }) => this.#type(data))
   }
 
