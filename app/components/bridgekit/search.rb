@@ -20,10 +20,18 @@ module Bridgekit
   # Without frame: each search submits the form, a visit (a new screen in the
   # apps); handle bridgekit--search:query yourself (preventDefault, then
   # filter in the page) for searching without the server.
+  #
+  # placement: :toolbar is a search button in the bottom toolbar, on an
+  # iPhone with iOS 26 and a screen without a tab bar; elsewhere the search is
+  # where it always is.
   class Search < ViewComponent::Base
     CONTROLLER = "bridgekit--search"
+    PLACEMENTS = %i[title toolbar].freeze
 
-    def initialize(frame: nil, delay: nil, **html_attributes)
+    def initialize(frame: nil, delay: nil, placement: :title, **html_attributes)
+      raise ArgumentError, "Search has no placement #{placement.inspect}" unless PLACEMENTS.include?(placement.to_sym)
+
+      @placement = placement.to_sym
       @frame = frame
       @delay = delay
       @html_attributes = html_attributes
@@ -31,7 +39,8 @@ module Bridgekit
 
     def call
       tag.div(content, **@html_attributes.except(:data),
-              data: DataAttributes.merge(@html_attributes[:data], controller: CONTROLLER, frame: @frame, delay: @delay))
+              data: DataAttributes.merge(@html_attributes[:data], controller: CONTROLLER, frame: @frame, delay: @delay,
+                                       placement: (@placement unless @placement == :title)))
     end
   end
 end

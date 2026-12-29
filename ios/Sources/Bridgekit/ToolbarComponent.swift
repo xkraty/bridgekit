@@ -51,54 +51,34 @@ public final class ToolbarComponent: BridgeComponent {
     }
 
     override public func onViewWillAppear() {
-        if !items.isEmpty { setToolbarHidden(false) }
+        if !items.isEmpty { viewController?.updateBottomBar() }
     }
 
-    /// Not through setToolbarHidden: on a push or a pop UIKit has already
-    /// changed the stack, so this screen is no longer the top one. A screen
-    /// arriving with toolbar items of its own (popped back to, its page
-    /// already connected) keeps the toolbar; any other shows it again when
-    /// its page connects.
     override public func onViewWillDisappear() {
-        guard !items.isEmpty, let navigationController = viewController?.navigationController,
-              !navigationController.isToolbarHidden,
-              navigationController.topViewController?.toolbarItems?.isEmpty ?? true else { return }
-        navigationController.setToolbarHidden(true, animated: true)
+        if !items.isEmpty { viewController?.leaveBottomBar() }
     }
 
     private func show(_ toolbar: Toolbar) {
         guard let viewController else { return }
-        if toolbar == shown, !items.isEmpty, viewController.toolbarItems?.elementsEqual(items, by: ===) == true {
-            setToolbarHidden(false)
+        if toolbar == shown, !items.isEmpty, viewController.bottomBarButtons.elementsEqual(items, by: ===) {
+            viewController.updateBottomBar()
             return
         }
 
         items = Toolbar.items(for: toolbar) { [weak self] index in
             self?.reply(to: "connect", with: Selection(index: index))
         }
-        viewController.setToolbarItems(items, animated: shown != nil)
+        viewController.setBottomBarButtons(items, animated: shown != nil)
         shown = toolbar
-        setToolbarHidden(items.isEmpty)
     }
 
     private func remove() {
         guard let viewController, !items.isEmpty else { return }
-        if viewController.toolbarItems?.elementsEqual(items, by: ===) == true {
-            viewController.setToolbarItems(nil, animated: false)
+        if viewController.bottomBarButtons.elementsEqual(items, by: ===) {
+            viewController.setBottomBarButtons([], animated: false)
         }
-        setToolbarHidden(true)
         items = []
         shown = nil
-    }
-
-    /// Only while this screen is the one on top: the toolbar is the
-    /// navigation controller's, shared by every screen in it.
-    private func setToolbarHidden(_ hidden: Bool) {
-        guard let viewController, let navigationController = viewController.navigationController,
-              navigationController.topViewController === viewController else { return }
-        if navigationController.isToolbarHidden != hidden {
-            navigationController.setToolbarHidden(hidden, animated: true)
-        }
     }
 }
 
@@ -188,7 +168,9 @@ struct Toolbar: Decodable, Equatable {
             items.append(button)
         }
         if let primary {
-            items.append(.flexibleSpace())
+            let space = UIBarButtonItem.flexibleSpace()
+            space.tag = UIViewController.primarySpaceTag
+            items.append(space)
             items.append(button(primary.element) { onSelect(primary.offset) })
         }
         return items

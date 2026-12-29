@@ -109,4 +109,55 @@ struct SearchTests {
 
         #expect(screen.navigationItem.searchController === mine)
     }
+
+    // MARK: - In the bottom toolbar
+
+    private let toolbar = #"{"query":"","placeholder":"Name or phone","placement":"toolbar"}"#
+
+    @Test func theToolbarPlacementShowsTheToolbarOnAnIPhone() throws {
+        guard #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .phone else { return }
+        let navigation = UINavigationController(rootViewController: screen)
+
+        _ = try connect(toolbar)
+        #expect(screen.navigationItem.preferredSearchBarPlacement == .integratedButton)
+        #expect(!navigation.isToolbarHidden)
+        #expect(screen.toolbarItems?.last === screen.navigationItem.searchBarPlacementBarButtonItem)
+
+        component.didReceive(message: message("search", "disconnect"))
+        #expect(navigation.isToolbarHidden)
+    }
+
+    @Test func aScreenWithATabBarKeepsTheSearchUnderTheTitle() throws {
+        guard #available(iOS 16.0, *) else { return }
+        let navigation = UINavigationController(rootViewController: screen)
+        let tabs = UITabBarController()
+        tabs.viewControllers = [navigation]
+
+        _ = try connect(toolbar)
+
+        #expect(screen.navigationItem.preferredSearchBarPlacement == .stacked)
+        #expect(navigation.isToolbarHidden)
+    }
+
+    @Test func theToolbarStaysForTheSearchWhenItsButtonsGo() throws {
+        guard #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .phone else { return }
+        let navigation = UINavigationController(rootViewController: screen)
+        let buttons = ToolbarComponent(destination: screen, delegate: bridge)
+        _ = try connect(toolbar)
+
+        buttons.didReceive(message: message("toolbar", "connect", #"{"more":"More","items":[{"title":"Call","iosIcon":"phone"}]}"#))
+        #expect(screen.toolbarItems?.count == 3)
+        #expect(screen.toolbarItems?.last === screen.navigationItem.searchBarPlacementBarButtonItem)
+
+        buttons.didReceive(message: message("toolbar", "disconnect"))
+        #expect(screen.toolbarItems?.last === screen.navigationItem.searchBarPlacementBarButtonItem)
+        #expect(!navigation.isToolbarHidden)
+    }
+
+    @Test func anUnknownPlacementIsTheTitle() throws {
+        guard #available(iOS 16.0, *) else { return }
+        _ = try connect(#"{"query":"","placement":"moon"}"#)
+
+        #expect(screen.navigationItem.preferredSearchBarPlacement == .stacked)
+    }
 }
