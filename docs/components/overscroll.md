@@ -54,5 +54,6 @@ No reply.
   to `bottom:` while it is pulled past its bottom; in between, and for a
   colour it can't read, it is the page's background. iOS also shows it
   behind the title bar, so there `top:` shows before any pull: give it the
-  colour the page starts with.
+  colour the page starts with. `bottom:` shows there too, while the page is
+  pulled up.
 - **Android:** not registered, so the element does nothing.

@@ -75,8 +75,7 @@ If a path rule covers the page a sign-in redirects to, make it
 ```
 
 Without tabs the sign-in page is the only screen, and `clear_all` only goes
-back to the first screen. On Android nothing would happen: the app would
-stay on the sign-in page.
+back to the first screen: the app would stay on the sign-in page.
 
 ## Web fallback
 
