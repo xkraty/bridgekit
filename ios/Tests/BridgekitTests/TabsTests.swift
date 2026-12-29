@@ -1,5 +1,5 @@
 import Foundation
-import HotwireNative
+@preconcurrency import HotwireNative
 import Testing
 import UIKit
 @testable import Bridgekit
