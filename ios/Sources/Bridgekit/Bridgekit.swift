@@ -27,6 +27,7 @@ public enum Bridgekit {
     public static let components: [BridgeComponent.Type] = [
         TitleMenuComponent.self,
         SegmentsComponent.self,
+        SegmentsBarComponent.self,
         ConfirmComponent.self,
         ContactPickerComponent.self,
         ContactsComponent.self,

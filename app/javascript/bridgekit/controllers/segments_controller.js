@@ -19,11 +19,10 @@
 import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
 import { itemPayload, watchItems } from "bridgekit/helpers/items"
 
-const LIMIT = 3
-
 export default class extends BridgeComponent {
   static component = "segments"
   static targets = ["item"]
+  static limit = 3 // segments-bar, built on this one, takes more
 
   connect() {
     super.connect()
@@ -38,7 +37,7 @@ export default class extends BridgeComponent {
   }
 
   #show() {
-    const items = this.itemTargets.slice(0, LIMIT).map(element => itemPayload(element, { destructive: false }))
+    const items = this.itemTargets.slice(0, this.constructor.limit).map(element => itemPayload(element, { destructive: false }))
     this.send("connect", { title: this.bridgeElement.bridgeAttribute("title"), items }, ({ data }) => {
       this.itemTargets[data.index]?.click()
     })

@@ -67,7 +67,7 @@ public final class SegmentsComponent: BridgeComponent {
 enum Segments {
     static let limit = 3
 
-    static func control(for items: [Picker.Item], label: String?, onSelect: @escaping (Int) -> Void) -> UISegmentedControl {
+    static func control(for items: [Picker.Item], label: String?, limit: Int = limit, onSelect: @escaping (Int) -> Void) -> UISegmentedControl {
         if items.count > limit {
             logger.warning("segments takes up to \(limit) items, got \(items.count); showing the first \(limit)")
         }
@@ -79,9 +79,13 @@ enum Segments {
             let action = UIAction(title: image == nil ? item.title : "", image: image) { _ in onSelect(index) }
             control.insertSegment(action: action, at: index, animated: false)
         }
-        control.selectedSegmentIndex = items.prefix(limit).firstIndex(where: \.selected) ?? UISegmentedControl.noSegment
+        control.selectedSegmentIndex = selectedIndex(in: items, limit: limit)
         control.accessibilityLabel = label
         control.sizeToFit()
         return control
+    }
+
+    static func selectedIndex(in items: [Picker.Item], limit: Int = limit) -> Int {
+        items.prefix(limit).firstIndex(where: \.selected) ?? UISegmentedControl.noSegment
     }
 }

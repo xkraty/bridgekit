@@ -1,0 +1,14 @@
+<%= render "intro" %>
+<% section = %w[profile history purchases].include?(params[:section]) ? params[:section] : "profile" %>
+
+<%= render Bridgekit::SegmentsBar.new(label: "Contact", frame: "contact-section", class: "chips card") do |segments| %>
+  <% %w[profile history purchases].each do |name| %>
+    <% segments.with_item title: name.capitalize, href: component_path("segments-bar", section: name), selected: name == section %>
+  <% end %>
+<% end %>
+
+<%= turbo_frame_tag "contact-section" do %>
+  <% 12.times do |row| %>
+    <div class="card"><p><strong><%= section.capitalize %></strong> <%= row + 1 %></p></div>
+  <% end %>
+<% end %>

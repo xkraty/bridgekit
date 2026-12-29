@@ -32,6 +32,7 @@ object Bridgekit {
     val components: List<BridgeComponentFactory<HotwireDestination, BridgeComponent<HotwireDestination>>> = listOf(
         BridgeComponentFactory("title-menu", ::TitleMenuComponent),
         BridgeComponentFactory("segments", ::SegmentsComponent),
+        BridgeComponentFactory("segments-bar", ::SegmentsBarComponent),
         BridgeComponentFactory("confirm", ::ConfirmComponent),
         BridgeComponentFactory("contact-picker", ::ContactPickerComponent),
         BridgeComponentFactory("contacts", ::ContactsComponent),

@@ -1,7 +1,8 @@
 # segments
 
 Up to three segmented buttons at the top of the screen, for switching between
-views of the same thing (Day / Week).
+views of the same thing (Day / Week). They take the title's place; to keep it,
+see [segments-bar](segments-bar.md).
 
 | Half | File |
 |---|---|

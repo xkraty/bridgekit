@@ -62,4 +62,22 @@ class PickerTest {
 
         assertEquals(listOf("S0", "S1", "S2"), Segments.visible(items).map { it.title })
     }
+
+    @Test
+    fun segmentsBarShowsAtMostFive() {
+        val items = (0 until 7).map { Picker.Item("S$it") }
+
+        assertEquals(5, SegmentsBar.visible(items).size)
+    }
+
+    @Test
+    fun segmentsBarKeepsItsTabsWhenOnlyTheSelectionChanges() {
+        val one = Picker("Contact", listOf(Picker.Item("Profile", selected = true), Picker.Item("History")))
+        val other = Picker("Contact", listOf(Picker.Item("Profile"), Picker.Item("History", selected = true)))
+
+        assertTrue(SegmentsBar.sameSegments(one, other))
+        assertFalse(SegmentsBar.sameSegments(one, Picker("Contact", listOf(Picker.Item("Profile")))))
+        assertEquals(1, SegmentsBar.selectedIndex(other))
+        assertEquals(-1, SegmentsBar.selectedIndex(Picker("Contact", listOf(Picker.Item("Profile")))))
+    }
 }
