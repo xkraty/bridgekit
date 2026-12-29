@@ -29,6 +29,7 @@ bridgekit/
 |---|---|---|---|---|
 | `title-menu` | The navigation bar title as a dropdown: switch person, place, filter | Title-view button opening a `UIMenu` | Toolbar title opening a `PopupMenu` | [title-menu](docs/components/title-menu.md) |
 | `segments` | Up to 3 segmented buttons at the top: Day / Week | `UISegmentedControl` as the title view | `MaterialButtonToggleGroup` in the toolbar | [segments](docs/components/segments.md) |
+| `segments-bar` | Up to 5 sections in a bar under the title, which stays: Profile / History | `UISegmentedControl` under the navigation bar | `TabLayout` under the toolbar | [segments-bar](docs/components/segments-bar.md) |
 | `confirm` | Every `data-turbo-confirm` as a native dialog, no markup | `UIAlertController` (an action sheet when destructive) | `MaterialAlertDialogBuilder` | [confirm](docs/components/confirm.md) |
 | `contact-picker` | A button that fills form fields from the address book | `CNContactPickerViewController` | `ACTION_PICK` on the contacts provider | [contact-picker](docs/components/contact-picker.md) |
 | `contacts` | The address book as `[{ name, phones }]` for the page to list, with permission | `CNContactStore`, limited access honoured | `READ_CONTACTS` asked at runtime, `ContactsContract` | [contacts](docs/components/contacts.md) |
@@ -116,6 +117,18 @@ Replies are camelCase JSON (`givenName`, `index`). On iOS they go through
 
 Same item options except `destructive:`; at most 3 items; switching always
 replaces the history entry.
+
+### segments-bar
+
+```erb
+<%= render Bridgekit::SegmentsBar.new(label: "Contact", frame: "section") do |segments| %>
+  <% segments.with_item title: "Profile", href: contact_path(@contact), selected: true %>
+  <% segments.with_item title: "History", href: contact_path(@contact, section: "history") %>
+<% end %>
+```
+
+Segments under the title instead of in its place; at most 5 items. `frame:`
+(which segments take too) loads only that `<turbo-frame>`.
 
 ### confirm
 

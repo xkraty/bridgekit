@@ -32,6 +32,7 @@ import SectionIndexController from "bridgekit/controllers/section_index_controll
 import SectionIndexWebController from "bridgekit/controllers/section_index_web_controller"
 import SwipeController from "bridgekit/controllers/swipe_controller"
 import SwipeGestureController from "bridgekit/controllers/swipe_gesture_controller"
+import SegmentsBarController from "bridgekit/controllers/segments_bar_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
 import ShareController from "bridgekit/controllers/share_controller"
 import ShortcutsController from "bridgekit/controllers/shortcuts_controller"
@@ -80,6 +81,7 @@ export const controllers = {
   "bridgekit--swipe": SwipeController,
   "bridgekit--swipe-gesture": SwipeGestureController,
   "bridgekit--segments": SegmentsController,
+  "bridgekit--segments-bar": SegmentsBarController,
   "bridgekit--share": ShareController,
   "bridgekit--shortcuts": ShortcutsController,
   "bridgekit--sign-in": SignInController,

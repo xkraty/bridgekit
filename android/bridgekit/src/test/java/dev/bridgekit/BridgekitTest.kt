@@ -16,7 +16,7 @@ class BridgekitTest {
     fun registersEveryComponentUnderItsWebName() {
         assertEquals(
             listOf(
-                "title-menu", "segments", "confirm", "contact-picker", "contacts",
+                "title-menu", "segments", "segments-bar", "confirm", "contact-picker", "contacts",
                 "toast", "haptic", "menu", "nav-button", "fab", "tab-action", "review", "keyboard", "logo", "lock", "toolbar", "search",
                 "share", "theme",
                 "push", "permissions", "scan", "sign-in", "verify", "date-picker", "add-contact", "save-contact",

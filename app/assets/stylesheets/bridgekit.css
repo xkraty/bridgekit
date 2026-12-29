@@ -10,6 +10,7 @@
 @layer bridgekit {
   [data-bridge-components~="title-menu"] [data-controller~="bridgekit--title-menu"],
   [data-bridge-components~="segments"] [data-controller~="bridgekit--segments"],
+  [data-bridge-components~="segments-bar"] [data-controller~="bridgekit--segments-bar"],
   [data-bridge-components~="nav-button"] [data-controller~="bridgekit--nav-button"],
   [data-bridge-components~="fab"] [data-controller~="bridgekit--fab"],
   [data-bridge-components~="tab-action"] [data-controller~="bridgekit--tab-action"],
@@ -27,6 +28,7 @@
      that component. */
   [data-bridge-components~="title-menu"] [data-bridgekit-replaced-by~="title-menu"],
   [data-bridge-components~="segments"] [data-bridgekit-replaced-by~="segments"],
+  [data-bridge-components~="segments-bar"] [data-bridgekit-replaced-by~="segments-bar"],
   [data-bridge-components~="nav-button"] [data-bridgekit-replaced-by~="nav-button"],
   [data-bridge-components~="fab"] [data-bridgekit-replaced-by~="fab"],
   [data-bridge-components~="tab-action"] [data-bridgekit-replaced-by~="tab-action"],
@@ -92,6 +94,7 @@
   :root:not([data-bridge-components~="theme"]) [data-bridgekit-requires~="theme"],
   :root:not([data-bridge-components~="title-menu"]) [data-bridgekit-requires~="title-menu"],
   :root:not([data-bridge-components~="segments"]) [data-bridgekit-requires~="segments"],
+  :root:not([data-bridge-components~="segments-bar"]) [data-bridgekit-requires~="segments-bar"],
   :root:not([data-bridge-components~="confirm"]) [data-bridgekit-requires~="confirm"],
   :root:not([data-bridge-components~="scan"]) [data-controller~="bridgekit--scan"],
   :root:not([data-bridge-components~="scan"]) [data-bridgekit-requires~="scan"],

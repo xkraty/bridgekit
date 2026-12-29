@@ -10,6 +10,10 @@ import { Controller } from "@hotwired/stimulus"
 import { selectItem } from "bridgekit/helpers/items"
 
 export default class extends Controller {
+  // Whether what was switched to starts at its top (segments-bar: another
+  // section) or stays where the last one was (segments: another view).
+  static values = { fromTop: Boolean }
+
   select(event) {
     const item = event.currentTarget
     const frame = document.getElementById(item.dataset.turboFrame)
@@ -20,6 +24,7 @@ export default class extends Controller {
     event.preventDefault()
     selectItem([ ...this.element.querySelectorAll("[data-turbo-frame][href]") ], item)
     history.replaceState(history.state, "", item.href)
+    if (this.fromTopValue) frame.addEventListener("turbo:frame-render", () => window.scrollTo(0, 0), { once: true })
     frame.src = item.href
   }
 }

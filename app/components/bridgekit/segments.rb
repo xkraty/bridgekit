@@ -32,7 +32,8 @@ module Bridgekit
     end
 
     def before_render
-      raise ArgumentError, "Segments takes up to #{LIMIT} items, got #{items.size}" if items.size > LIMIT
+      limit = self.class::LIMIT
+      raise ArgumentError, "#{self.class.name.demodulize} takes up to #{limit} items, got #{items.size}" if items.size > limit
     end
 
     private

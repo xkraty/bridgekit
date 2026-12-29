@@ -26,12 +26,13 @@ import java.net.URI
  */
 object Bridgekit {
     /** The same string as the gem's and the Swift package's: one tag is one message protocol. */
-    const val VERSION = "0.13.2"
+    const val VERSION = "0.14.0"
 
     /** Every component in the library, under the names the web halves use. */
     val components: List<BridgeComponentFactory<HotwireDestination, BridgeComponent<HotwireDestination>>> = listOf(
         BridgeComponentFactory("title-menu", ::TitleMenuComponent),
         BridgeComponentFactory("segments", ::SegmentsComponent),
+        BridgeComponentFactory("segments-bar", ::SegmentsBarComponent),
         BridgeComponentFactory("confirm", ::ConfirmComponent),
         BridgeComponentFactory("contact-picker", ::ContactPickerComponent),
         BridgeComponentFactory("contacts", ::ContactsComponent),
