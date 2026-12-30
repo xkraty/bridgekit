@@ -35,7 +35,9 @@ swipe shows the next day at once.
 
 Every day that settles, swiped to or shown, is a `bridgekit--day-pager:day`
 event with `{ date }` in its detail: mark it in the header, and change the
-address with `history.replaceState` so a reload opens on it.
+address with `history.replaceState` so a reload opens on it. Wait for the
+event to change the address: Android drops a message, such as the tap's
+`show`, when the page's address has changed by the time it arrives.
 
 A day's page may mark its rows with `data-day-pager-minute` (minutes since
 midnight): the day swiped to then opens at the time on screen. It opens first

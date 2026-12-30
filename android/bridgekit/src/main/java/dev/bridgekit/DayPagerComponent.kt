@@ -253,6 +253,10 @@ internal class DayPageView(context: Context, private val onVisit: (String) -> Un
         webView.settings.userAgentString = Hotwire.config.userAgentWithWebViewDefault(context)
         webView.addJavascriptInterface(Bridge(), "BridgekitDayPager")
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageCommitVisible(view: WebView, url: String) {
+                view.animate().alpha(1f).setDuration(FADE)
+            }
+
             override fun onPageFinished(view: WebView, url: String) {
                 view.evaluateJavascript(DayPagerScript.PAGE, null)
             }
@@ -272,9 +276,18 @@ internal class DayPageView(context: Context, private val onVisit: (String) -> Un
         if (again && generation == this.generation) return
         url = address
         this.generation = generation
-        if (!again) return webView.loadUrl(address)
+        if (!again) {
+            // A recycled page still shows its last day until this one draws.
+            webView.animate().cancel()
+            webView.alpha = 0f
+            return webView.loadUrl(address)
+        }
 
         webView.evaluateJavascript(DayPagerScript.REFRESH) { if (it != "true") webView.loadUrl(address) }
+    }
+
+    private companion object {
+        const val FADE = 120L
     }
 
     /** Called off the main thread, by [DayPagerScript.PAGE]. */

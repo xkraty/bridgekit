@@ -33,7 +33,7 @@ export default class extends BridgeComponent {
     this.#connected = true
     this.#connectNative()
     this.#observer = new ResizeObserver(() => this.#layout())
-    for (const element of [this.element, ...this.element.children]) this.#observer.observe(element)
+    for (const element of this.#above()) this.#observer.observe(element)
   }
 
   disconnect() {
@@ -75,6 +75,14 @@ export default class extends BridgeComponent {
 
     this.#top = top
     this.send("layout", { top })
+  }
+
+  // Everything before the days on the page: the header, and what is over it,
+  // such as a title that hides once the shell shows its own.
+  * #above() {
+    for (let element = this.pageTarget; element && element !== document.body; element = element.parentElement) {
+      for (let before = element.previousElementSibling; before; before = before.previousElementSibling) yield before
+    }
   }
 
   #measure() {
