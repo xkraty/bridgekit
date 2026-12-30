@@ -55,4 +55,46 @@ struct DatePickerTests {
         #expect(sheet.title == "Opens")
         #expect(sheet.navigationItem.rightBarButtonItems?.count == 2)
     }
+
+    @Test func thePageLanguageKeepsThePhonesRegion() {
+        let phone = Locale(identifier: "en_US")
+        #expect(DatePick.locale("it", current: phone).identifier == "it_US")
+        #expect(DatePick.locale("pt-BR", current: phone).identifier == "pt_BR")
+        #expect(DatePick.locale(nil, current: phone) == phone)
+    }
+
+    @Test func todayMustBeWithinTheBounds() {
+        let today = Date()
+        let tomorrow = today.addingTimeInterval(2 * 86400)
+        #expect(DatePick.allowed(today, min: nil, max: nil))
+        #expect(DatePick.allowed(today, min: today, max: today))
+        #expect(!DatePick.allowed(today, min: tomorrow, max: nil))
+        #expect(!DatePick.allowed(tomorrow, min: nil, max: today))
+    }
+
+    @available(iOS 16.0, *)
+    @Test func immediateHasTodayInsteadOfDone() {
+        let request = DatePick.Request(mode: "date", value: "2026-12-11", locale: "it", immediate: true, today: "Oggi")
+        let sheet = DatePick.Sheet(request: request) { _ in }
+
+        #expect(sheet.navigationItem.rightBarButtonItems?.map(\.title) == ["Oggi"])
+    }
+
+    @available(iOS 16.0, *)
+    @Test func tappingADayAnswersIt() {
+        var answer: DatePick.Reply?
+        let sheet = DatePick.Sheet(request: DatePick.Request(mode: "date", value: "2026-12-11", immediate: true)) { answer = $0 }
+        sheet.dateSelection(UICalendarSelectionSingleDate(delegate: nil), didSelectDate: DateComponents(year: 2027, month: 1, day: 7))
+
+        #expect(answer == DatePick.Reply(status: "picked", value: "2027-01-07"))
+    }
+
+    @Test func theSheetIsTallerThanItsCalendar() {
+        let sheet = DatePick.Sheet(request: DatePick.Request(mode: "date", value: "2026-08-11")) { _ in }
+        let navigation = sheet.wrapped()
+        navigation.view.frame = CGRect(x: 0, y: 0, width: 390, height: 800)
+        navigation.view.layoutIfNeeded()
+
+        #expect(sheet.height(in: navigation) > sheet.picker.sizeThatFits(CGSize(width: 374, height: 0)).height + 44)
+    }
 }

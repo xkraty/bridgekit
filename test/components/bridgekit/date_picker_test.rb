@@ -15,6 +15,17 @@ module Bridgekit
       assert_equal "Starts", data[:"bridgekit--date-picker-title-value"]
     end
 
+    test "a tap picks the day, with a button for today" do
+      data = DatePicker.data(immediate: true, today: "Oggi")
+
+      assert_equal true, data[:"bridgekit--date-picker-immediate-value"]
+      assert_equal "Oggi", data[:"bridgekit--date-picker-today-value"]
+    end
+
+    test "refuses today without immediate" do
+      assert_raises(ArgumentError) { DatePicker.data(today: "Oggi") }
+    end
+
     test "refuses a step that doesn't divide an hour" do
       assert_raises(ArgumentError) { DatePicker.data(minute_interval: 7) }
     end

@@ -27,6 +27,8 @@ On an `<input type="date">`, `"time"` or `"datetime-local"`.
 |---|---|---|
 | `minute_interval:` | the input's `step` (seconds ÷ 60), else 1 | One of 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30; anything else raises. |
 | `title:` | | The sheet's title. |
+| `immediate:` | `false` | For a date that navigates (jump to a day). On iOS 16+ the day tapped is picked and the sheet closes, with no Done. Android keeps Material's OK. |
+| `today:` | | With `immediate:`, the title of a button that picks today (iOS 16+). Left out when today is outside `min` and `max`. |
 | `data:` | | The input's own data, merged. |
 
 In the app the input is read-only, so neither the keyboard nor the web
@@ -45,8 +47,10 @@ The plain input, with the browser's picker.
 Web → native:
 
 ```json
-{ "mode": "datetime", "value": "2026-12-11T09:15", "min": "2026-12-11T09:00", "minuteInterval": 15, "title": "Starts", "clearable": true }
+{ "mode": "datetime", "value": "2026-12-11T09:15", "min": "2026-12-11T09:00", "minuteInterval": 15, "title": "Starts", "clearable": true, "locale": "it" }
 ```
+
+`locale` is the page's `lang`; `immediate` and `today` come only when set.
 
 Native → web, the reply: `{ "status": "picked", "value": "2026-12-11T09:30" }`,
 `{ "status": "cleared" }` or `{ "status": "cancelled" }`.
@@ -54,5 +58,6 @@ Native → web, the reply: `{ "status": "picked", "value": "2026-12-11T09:30" }`
 ## Native rendering
 
 - **iOS:** `UIDatePicker` (`.inline` for dates, `.wheels` for times) in a
-  sheet as tall as the picker, with Cancel, Done and Clear.
+  sheet as tall as the picker, with Cancel, Done and Clear, in the page's
+  language. With `immediate:`, a `UICalendarView` with Cancel and today.
 - **Android:** `MaterialDatePicker` (days outside `min`/`max` can't be picked), then `MaterialTimePicker` for times; the time is rounded to the minute step and kept between `min` and `max`. Material's pickers have no Clear button, so Android never answers `cleared`.
