@@ -19,14 +19,12 @@ import java.util.UUID
  * hears it. So the prompt also settles when its activity is destroyed, with
  * null for "no answer", and the caller reads the permission as it stands.
  *
- * Each prompt is remembered as asked ([Permissions.noteAsked]), so the
+ * Each prompt answered is remembered as asked ([Permissions.noteAsked]), so the
  * permissions component can tell "never asked" from "don't ask again".
  */
 internal object PermissionPrompt {
     /** Asks for [permission]; [done] runs once, with the answer or null. */
     fun launch(activity: ComponentActivity, permission: String, key: String, done: (Boolean?) -> Unit) {
-        Permissions.noteAsked(activity, permission)
-
         var settled = false
         var launcher: ActivityResultLauncher<String>? = null
         val watcher = object : DefaultLifecycleObserver {
@@ -36,6 +34,7 @@ internal object PermissionPrompt {
         fun settle(granted: Boolean?) {
             if (settled) return
             settled = true
+            if (granted != null) Permissions.noteAsked(activity, permission)
             launcher?.unregister()
             activity.lifecycle.removeObserver(watcher)
             done(granted)
