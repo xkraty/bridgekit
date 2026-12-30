@@ -26,6 +26,18 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select ".badge.missing"
   end
 
+  test "search at the bottom asks for the toolbar, with search's status and docs" do
+    get component_path("search-bottom", q: "ap"), headers: { "User-Agent" => IOS.sub("scan", "search") }
+    assert_select "[data-bridgekit--search-placement-value=toolbar] form[action=?]", component_path("search-bottom")
+    assert_select "turbo-frame#fruits li", text: "Apple"
+    assert_select "turbo-frame#fruits li", text: "Banana", count: 0
+    assert_select ".badge.ok", text: "iOS: registered"
+    assert_select "a[href$=?]", "docs/components/search.md"
+
+    get component_path("search")
+    assert_select "[data-bridgekit--search-placement-value]", count: 0
+  end
+
   test "the Tabs page changes the layout's menu" do
     { "admin" => 5, "none" => 0, "main" => 2 }.each do |name, count|
       post menu_path, params: { name: name }
