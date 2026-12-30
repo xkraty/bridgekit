@@ -90,24 +90,41 @@ export default class extends Controller {
     }
     const opened = frame.dataset.bridgekitPagerOpened ??= location.href
     let row = null
+    let isPlaced = false
+    const place = () => {
+      if (isPlaced) return
+      isPlaced = true
+      const page = frame.querySelector(".bridgekit-pager .bridgekit-pager__page")
+      if (page && !(row && this.#scrollTo(row, page)) && fresh) this.#start(page)
+    }
 
     // Turbo takes an answer it already has here, as from its own prefetches.
-    if (html) on("turbo:before-fetch-request", ({ detail }) => {
-      if (detail.url.href === href) detail.fetchRequest = { response: Promise.resolve(new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } })) }
+    // Without one, the page may be loading ahead still: Chromium would hold
+    // this request back for that one, for 20 seconds, unless it skips the cache.
+    on("turbo:before-fetch-request", ({ detail }) => {
+      if (detail.url.href !== href) return
+      if (!html) detail.fetchOptions.cache = "no-store"
+      else detail.fetchRequest = { response: Promise.resolve(new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } })) }
     })
-    on("turbo:before-frame-render", () => {
+    on("turbo:before-frame-render", ({ detail }) => {
       row = rowShown(this.page, visibleTop(this.page))
       // Before the new content connects: the bridge drops a component's
       // message whose URL isn't the one the web view shows.
       history.replaceState(history.state, "", href)
       frame.dataset.bridgekitPagerShown = href
       this.#remember(opened, href)
+      // Scrolled as it goes in: by turbo:frame-render it has been on screen
+      // for a frame or two, where the other page was.
+      const { render } = detail
+      if (render) detail.render = (...elements) => {
+        render(...elements)
+        place()
+      }
     })
     on("turbo:frame-render", () => {
       this.loading.abort()
       const pager = frame.querySelector(".bridgekit-pager")
-      const page = pager?.querySelector(".bridgekit-pager__page")
-      if (page && !(row && this.#scrollTo(row, page)) && fresh) this.#start(page)
+      place()
       this.dispatch("change", { target: frame, detail: { url: href, label: pager?.getAttribute("aria-label") || null } })
       // A listener may have changed the links.
       this.#mark(frame)

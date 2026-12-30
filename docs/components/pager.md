@@ -167,8 +167,11 @@ pages that render the pager.
 ## Native rendering
 
 Both apps keep the two neighbours loaded in spare web views, off either side
-of the screen. A sideways drag moves a picture of the page with a neighbour
-beside it. Past the middle, or with a flick, it turns; else it springs back.
+of the screen, and one page more in the direction of the last swipe. The one
+left two pages back is kept for turning around. A page still loading ahead is
+waited for (1.5 seconds at most) sooner than requested twice. A sideways drag
+moves a picture of the page with a neighbour beside it. Past the middle, or
+with a flick, it turns; else it springs back.
 The neighbour covers the page until the web has painted the same one under
 it, for 8 seconds at most.
 
@@ -180,9 +183,10 @@ it, for 8 seconds at most.
 
 Swipes can follow each other at once. The next one goes on from the page that
 came in, even while it still slides, and the page after that is loaded
-meanwhile; the web is asked for the last page only. A swipe does nothing only
-while the page in the middle is itself still loading, as what is beside it
-isn't known yet.
+meanwhile; the web is asked for the last page only. With one page more loaded
+ahead, two quick swipes find theirs ready. A swipe does nothing only while the
+page in the middle is itself still loading, as what is beside it isn't known
+yet.
 
 These drags are left to the page:
 
@@ -200,12 +204,13 @@ visually hidden in the apps.
 
 ### What it costs the server
 
-A page opened loads the two beside it as whole pages, so three requests
-instead of one. A swipe then makes one more, for the page after the one it
-turned to: that page is there already, with the one it came from. It is shown
-as it was when it was loaded ahead; a page that comes again (pull to refresh,
-going back to the screen, a visit) loads both sides anew. The ones made
-ahead carry `X-Sec-Purpose: prefetch`, the header Turbo sends for its own.
+A page opened loads the two beside it as whole pages, and the one after the
+next, so four requests instead of one. A swipe then makes one more, to stay
+that far ahead: the page it turned to is there already, with the one it came
+from. It is shown as it was when it was loaded ahead; a page that comes again
+(pull to refresh, going back to the screen, a visit) loads both sides anew.
+The ones made ahead carry `X-Sec-Purpose: prefetch`, the header Turbo sends
+for its own.
 Skip what only a person's visit should do (marking as read, counting views):
 
 ```ruby

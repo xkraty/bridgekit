@@ -83,17 +83,20 @@ class PagerTest {
     private class FakePage : PagerAhead {
         override var url: String? = null
         override var page: PagerPage? = null
+        override var isLoading = false
         var loads = 0
 
         override fun load(url: String) {
             this.url = url
             page = null
+            isLoading = true
             loads++
         }
 
         fun arrive(day: Int) {
             assertEquals("$day", url)
             page = PagerPage(top = 0f, previous = "${day - 1}", next = "${day + 1}", html = "<p>$day</p>")
+            isLoading = false
         }
     }
 
@@ -126,12 +129,45 @@ class PagerTest {
         assertEquals(0, row.index)
         assertTrue(after === row.pages[1])
         assertTrue(before === row.pages[-1])
+        // Kept for turning around.
+        assertEquals("11", row.pages.getValue(-2).url)
         assertEquals(loads, after.loads)
 
         // A page that came again may have changed: they are loaded again.
         row.load(sides(13), again = true)
         assertNull(row.pages.getValue(1).page)
         assertEquals("14", row.pages.getValue(1).url)
+    }
+
+    @Test
+    fun onePageMoreIsLoadedWhereTheSwipesGo() {
+        val row = PagerRow { FakePage() }
+        row.load(sides(10), again = true, further = true)
+        assertEquals(mapOf(-1 to "9", 1 to "11"), row.urls())
+        val eleven = row.pages.getValue(1).apply { arrive(11) }
+        assertTrue(row.isReady(eleven))
+        val twelve = row.pages.getValue(2).apply { arrive(12) }
+        assertEquals("12", twelve.url)
+
+        row.turn(Pager.NEXT)
+        assertTrue(twelve === row.pages[2])
+        val thirteen = row.pages.getValue(3).apply { arrive(13) }
+        assertEquals("13", thirteen.url)
+        val loads = thirteen.loads
+
+        // The web has the page: they only change places.
+        row.load(sides(11), again = false, further = true)
+        assertTrue(twelve === row.pages[1])
+        assertTrue(thirteen === row.pages[2])
+        assertEquals(loads, thirteen.loads)
+
+        // Turning around, the one more is on the other side.
+        row.pages.getValue(-1).arrive(10)
+        row.turn(Pager.PREVIOUS)
+        val nine = row.pages.getValue(-2).apply { arrive(9) }
+        assertEquals("9", nine.url)
+        assertTrue(row.isReady(nine))
+        assertEquals("8", row.pages.getValue(-3).url)
     }
 
     @Test
@@ -150,6 +186,23 @@ class PagerTest {
     }
 
     @Test
+    fun aPageOnItsWayIsNotAskedForAgain() {
+        val row = PagerRow { FakePage() }
+        row.load(sides(10), again = true)
+        row.pages.getValue(1).arrive(11)
+        row.turn(Pager.NEXT)
+        val twelve = row.pages.getValue(2)
+        row.load(sides(11), again = false)
+        assertTrue(twelve === row.pages[1])
+        assertEquals(1, twelve.loads)
+
+        // One that couldn't be loaded is.
+        twelve.isLoading = false
+        row.load(sides(11), again = false)
+        assertTrue(row.pages.getValue(1).isLoading)
+    }
+
+    @Test
     fun aSwipeBackReturnsToTheFirstPage() {
         val row = PagerRow { FakePage() }
         row.load(sides(10), again = true)
@@ -159,7 +212,7 @@ class PagerTest {
         assertEquals(0, row.index)
         assertNull(row.current)
         assertEquals(sides(10), row.sides)
-        assertEquals(mapOf(-1 to "9", 1 to "11"), row.urls())
+        assertEquals(mapOf(-1 to "9", 1 to "11", 2 to "12"), row.urls())
         assertTrue(row.clear().isNotEmpty())
         assertTrue(row.pages.isEmpty())
     }

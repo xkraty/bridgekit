@@ -22,6 +22,8 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.Window
 import android.view.animation.DecelerateInterpolator
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -58,7 +60,8 @@ import kotlin.math.roundToInt
  *   { direction, url, html? }  the same, to a web half that says "urls": the page by its URL, as it was loaded ahead
  *   { url }  the same for any page: a visit that [PagerRouteDecisionHandler] brought here
  *
- * Two spare web views hold the neighbours, off either side of the screen. A
+ * Spare web views hold the neighbours, off either side of the screen, and one
+ * page more where the swipes are going. A
  * sideways drag puts a picture of the page over it and moves the three
  * together, like a ViewPager. Letting go past the middle, or with a fling,
  * asks the web for that page and slides the rest of the way; the neighbour
@@ -103,6 +106,13 @@ class PagerComponent(
     /** The page's last answer about a finger. */
     private var touch = PagerTouch()
     private val giveUp = Runnable(::finish)
+
+    /**
+     * The web isn't asked at once for a page that is still loading ahead: it
+     * would be the same request twice.
+     */
+    private var isWaiting = false
+    private val stopWaiting = Runnable { askForPage(isLate = true) }
     /** A page to show once this one is still. */
     private var asked: String? = null
 
@@ -232,6 +242,7 @@ class PagerComponent(
         uninstall()
 
         stage = PagerStage(host.context) { callback -> webView.evaluateJavascript(Pager.ATTRIBUTES, callback) }.also {
+            it.onLoaded = { if (isWaiting) askForPage() }
             host.addView(it, Screen.aboveWebView(host), FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ))
@@ -407,8 +418,16 @@ class PagerComponent(
     /** Not far enough: the page that was there comes back. */
     private fun stay(velocity: Float) = if (turn == null) goBack() else slideIn(velocity)
 
-    private fun askForPage() {
+    /** [isLate]: not waiting for it any longer. */
+    private fun askForPage(isLate: Boolean = false) {
+        isWaiting = false
+        stage?.removeCallbacks(stopWaiting)
         val turn = turn ?: return
+        if (request?.urls == true && !isLate && stage?.isLoading == true) {
+            isWaiting = true
+            stage?.postDelayed(stopWaiting, Pager.LATE_MS)
+            return
+        }
         val answer = if (request?.urls == true) PagerTurn(turn.direction, turn.url, stage?.html) else PagerTurn(turn.direction)
         replyTo("connect", Messages.json.encodeToString(PagerTurn.serializer(), answer))
     }
@@ -453,6 +472,8 @@ class PagerComponent(
         armed = false
         pausedRefresh?.isEnabled = true
         pausedRefresh = null
+        isWaiting = false
+        stage?.removeCallbacks(stopWaiting)
         stage?.removeCallbacks(giveUp)
         stage?.endPull(webView)
         stage?.hidePicture()
@@ -545,7 +566,7 @@ internal data class PagerTurning(
 
 /** What a page loaded ahead says of itself: where its pager starts, what is beside it, and its frame as the server sent it. */
 @Serializable
-internal data class PagerPage(val top: Float? = null, val previous: String? = null, val next: String? = null, val html: String? = null) {
+internal data class PagerPage(val top: Float? = null, val previous: String? = null, val next: String? = null, val html: String? = null, val height: Float? = null) {
     val sides get() = PagerSides(previous, next)
 
     companion object {
@@ -604,19 +625,46 @@ internal object Pager {
         return Placement(max(0f, wanted), max(0f, -wanted))
     }
 
+    /** How long the web waits for a page loading ahead before it asks itself. */
+    const val LATE_MS = 1_500L
+
+    /** How often a page loaded ahead is asked about itself, 50 ms apart. */
+    const val ASKS = 40
+
+    /** After how many it is shown anyway. */
+    const val PATIENCE = 6
+
     /** The page's data- attributes on <html>, which say what the app draws: a neighbour hides the same elements. */
-    const val ATTRIBUTES = "({ ...document.documentElement.dataset })"
+    const val ATTRIBUTES = """
+        (() => {
+          const root = document.documentElement
+          const page = document.querySelector('[data-bridgekit--pager-target~="page"]')
+          return ({
+            dataset: { ...root.dataset }, height: root.clientHeight,
+            top: page && page.getBoundingClientRect().top + window.scrollY
+          })
+        })()
+    """
 
     /** Gives a neighbour the page's [attributes] (a JSON object) and returns what it says of itself ([PagerPage]). */
     fun prepareScript(attributes: String) = """
         (() => {
-          Object.assign(document.documentElement.dataset, $attributes)
+          const shown = $attributes
+          const root = document.documentElement
+          Object.assign(root.dataset, shown.dataset)
           const page = document.querySelector('[data-bridgekit--pager-target~="page"]')
+          // As high as the page has room for its own: here there may be nothing
+          // above the pager, and on iOS the web view goes on under the bars.
+          const top = page ? page.getBoundingClientRect().top + window.scrollY : 0
+          if (page && shown.height && getComputedStyle(root).height === window.innerHeight + "px") {
+            root.style.height = shown.height - Math.max(0, (shown.top ?? top) - top) + "px"
+          }
           const link = name => document.querySelector('[data-bridgekit--pager-target~="' + name + '"]')?.href
           const source = {}
           document.dispatchEvent(new CustomEvent("bridgekit--pager:source", { detail: source }))
           return page && {
             top: page.getBoundingClientRect().top + window.scrollY,
+            height: Math.max(root.offsetHeight, document.body.scrollHeight),
             previous: link("previous"), next: link("next"), html: source.html
           }
         })()
@@ -835,6 +883,12 @@ internal class PagerStage(
     /** The page in the middle as the server sent it, unless it is the one the swipes started from. */
     val html get() = row.current?.page?.html
 
+    /** Whether that page is still on its way. */
+    val isLoading get() = row.current?.isLoading == true
+
+    /** The page in the middle has loaded, or won't. */
+    var onLoaded: () -> Unit = {}
+
     /** The offset with that page in the middle. */
     val rest get() = -x(row.index)
 
@@ -865,7 +919,7 @@ internal class PagerStage(
         rtl = request.rtl
         pageColor = request.background?.let { runCatching { Color.parseColor(it) }.getOrNull() }
         at = null
-        row.load(request.sides, again).forEach(::discard)
+        row.load(request.sides, again, further = request.urls).forEach(::discard)
         place()
     }
 
@@ -1050,6 +1104,7 @@ internal class PagerStage(
             align(it)
             if (row.isReady(it)) place()
         }
+        it.onLoaded = { if (it === row.current) onLoaded() }
         // Under the picture, whichever comes first.
         addView(it.webView, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
@@ -1088,6 +1143,9 @@ internal interface PagerAhead {
     /** null until it has loaded. */
     val page: PagerPage?
 
+    /** Until it has said all of itself, or failed. */
+    val isLoading: Boolean
+
     fun load(url: String)
 }
 
@@ -1108,55 +1166,78 @@ internal class PagerRow<P : PagerAhead>(private val make: () -> P) {
     var index = 0
         private set
 
+    /** Which way the swipes go: one more page is kept loaded there, so the next quick swipe finds it. */
+    private var heading = Pager.NEXT
+    private var hasFurther = false
+    private val step get() = if (heading == Pager.NEXT) 1 else -1
+
     /** null for the page the swipes started from. */
     val current: P? get() = places[index]
 
     /** What is on either side of it, once that is known. */
     val sides: PagerSides? get() = if (index == 0) own else current?.page?.sides
 
-    /** The neighbours of the page the web shows; returns the ones there is no more use for. */
-    fun load(sides: PagerSides, again: Boolean): List<P> {
-        val free = (places.values + spares).toMutableList()
-        val wanted = listOf(-1 to sides.previous, 1 to sides.next)
+    /**
+     * The neighbours of the page the web shows, and with [further] the one
+     * after that where the swipes are going; returns the ones there is no more
+     * use for.
+     */
+    fun load(sides: PagerSides, again: Boolean, further: Boolean = false): List<P> {
+        spares = spares + places.values
+        places.clear()
         own = sides
         index = 0
-        places.clear()
-        if (!again) for ((place, url) in wanted) {
-            val found = free.firstOrNull { it.url == url && it.page != null } ?: continue
-            free.remove(found)
-            places[place] = found
-        }
-        for ((place, url) in wanted) {
-            if (url == null || place in places) continue
-            places[place] = (free.removeFirstOrNull() ?: make()).also { it.load(url) }
-        }
+        hasFurther = further
+        if (!again) reclaim()
+        loadAround()
         // One is enough for the next swipes.
-        spares = free.take(1)
-        return free.drop(1)
+        val free = spares.dropLast(1)
+        spares = spares.takeLast(1)
+        return free
     }
 
     fun turn(direction: String) {
-        index += if (direction == Pager.NEXT) 1 else -1
-        val far = places.keys.filter { abs(it - index) > 1 }
+        heading = direction
+        index += step
+        val far = places.keys.filter { abs(it - index) > 2 }
         spares = spares + far.mapNotNull(places::remove)
         loadAround()
     }
 
-    /** A page has loaded. Whether others now are, as it is the one in the middle. */
-    fun isReady(page: P): Boolean {
-        if (page !== current) return false
-        loadAround()
-        return true
+    /** A page has loaded. Whether another now is, as this one knows its URL. */
+    fun isReady(page: P): Boolean = places.containsValue(page) && loadAround()
+
+    /** The pages to have loaded, once their URLs are known. */
+    private fun wanted(): List<Pair<Int, String>> {
+        val furtherUrl = if (hasFurther) places[index + step]?.page?.sides?.url(heading) else null
+        return listOf(index - 1 to sides?.previous, index + 1 to sides?.next, index + 2 * step to furtherUrl)
+            .mapNotNull { (place, url) -> url?.let { place to it } }
     }
 
-    private fun loadAround() {
-        val sides = sides ?: return
-        for ((place, url) in listOf(index - 1 to sides.previous, index + 1 to sides.next)) {
-            if (url == null || place == 0 || place in places) continue
+    /**
+     * Puts those that are loaded in their new places. Twice, as the further
+     * ones are known by the nearer. Behind, a second one is only kept, for
+     * turning around, and not loaded.
+     */
+    private fun reclaim() = repeat(2) {
+        val behind = places[index - step]?.page?.sides?.url(if (heading == Pager.NEXT) Pager.PREVIOUS else Pager.NEXT)
+        for ((place, url) in wanted() + listOfNotNull(behind?.let { index - 2 * step to it })) {
+            if (place in places) continue
+            val found = spares.firstOrNull { it.url == url && (it.page != null || it.isLoading) } ?: continue
+            spares = spares - found
+            places[place] = found
+        }
+    }
+
+    private fun loadAround(): Boolean {
+        // The picture is at 0.
+        val missing = wanted().filter { (place, _) -> place != 0 && place !in places }
+        for ((place, url) in missing) {
             val spare = spares.lastOrNull()
             if (spare != null) spares = spares.dropLast(1)
             places[place] = (spare ?: make()).also { it.load(url) }
         }
+        return missing.isNotEmpty()
     }
 
     /** Returns them all. */
@@ -1181,42 +1262,86 @@ internal class PagerNeighbour(context: Context, private val attributes: ((String
         private set
     override var page: PagerPage? = null
         private set
+    override var isLoading = false
+        private set(value) {
+            val hasEnded = field && !value
+            field = value
+            if (hasEnded) onLoaded()
+        }
     var onReady: () -> Unit = {}
+    var onLoaded: () -> Unit = {}
 
     init {
         webView.webViewClient = object : WebViewClient() {
-            override fun onPageCommitVisible(view: WebView, url: String?) {
-                view.alpha = 1f
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame && request.url.toString() == this@PagerNeighbour.url) isLoading = false
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
-                view.alpha = 1f
                 val asked = this@PagerNeighbour.url
-                attributes { page ->
-                    if (!view.isAttachedToWindow) return@attributes
-                    view.evaluateJavascript(Pager.prepareScript(page?.takeIf { it != "null" } ?: "{}")) { result ->
-                        // Another page may have been asked of it meanwhile.
-                        if (asked != this@PagerNeighbour.url || result == null || result == "null") return@evaluateJavascript
-                        this@PagerNeighbour.page = PagerPage.decode(result) ?: return@evaluateJavascript
-                        onReady()
-                    }
-                }
+                attributes { page -> ask(asked, Pager.prepareScript(page?.takeIf { it != "null" } ?: "{}"), Pager.ASKS) }
             }
         }
+    }
+
+    /**
+     * Its JavaScript may not have started: until it has, the page can't say
+     * what it was sent as, nor where a row is.
+     */
+    private fun ask(asked: String?, script: String, times: Int) {
+        // Another page may have been asked of it meanwhile.
+        if (asked != url || !webView.isAttachedToWindow) return
+        webView.evaluateJavascript(script) { result ->
+            if (asked != url) return@evaluateJavascript
+            val answer = result?.takeIf { it != "null" }?.let(PagerPage::decode)
+            if (answer == null) {
+                isLoading = false
+                return@evaluateJavascript
+            }
+            if (answer != page) {
+                page = answer
+                onReady()
+            }
+            // A web half from before this never says.
+            if (answer.html != null || times == Pager.ASKS - Pager.PATIENCE) {
+                isLoading = false
+                reveal(asked)
+            }
+            if (answer.html == null && times > 1) webView.postDelayed({ ask(asked, script, times - 1) }, 50)
+        }
+    }
+
+    /**
+     * Seen once it is drawn, and where the page is: until then it may be the
+     * page it had, or this one elsewhere. The answer comes after the ones
+     * that scroll it.
+     */
+    private fun reveal(asked: String?) = webView.evaluateJavascript("null") {
+        webView.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+            override fun onComplete(requestId: Long) {
+                if (asked == url) webView.alpha = 1f
+            }
+        })
     }
 
     override fun load(url: String) {
         this.url = url
         page = null
+        isLoading = true
         // It still shows the page it had, which isn't this one.
         webView.alpha = 0f
-        // What Turbo sends when it loads a page ahead.
-        webView.loadUrl(url, mapOf("X-Sec-Purpose" to "prefetch"))
+        // What Turbo sends when it loads a page ahead. And not from the cache:
+        // Chromium holds a request back there, for 20 seconds, while another
+        // for the same page hasn't ended.
+        webView.loadUrl(url, mapOf("X-Sec-Purpose" to "prefetch", "Cache-Control" to "no-cache"))
     }
 
     /** Scrolls it level with the page, or moves it down when it can't. */
     fun align(scroll: Float, top: Float) {
-        val place = Pager.placement(scroll, top, page?.top?.times(density))
+        // A shorter page than the one that shows can't be scrolled as far.
+        val own = page?.top?.times(density) ?: top
+        val most = page?.height?.let { max(0f, it * density - webView.height + top - own) } ?: scroll
+        val place = Pager.placement(min(scroll, most), top, own)
         scrollTo(place.scroll)
         webView.translationY = place.down
     }

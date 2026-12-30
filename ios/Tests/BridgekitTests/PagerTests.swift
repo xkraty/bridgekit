@@ -163,6 +163,41 @@ struct PagerTests {
         #expect(stage.after?.view.frame.minX == 400)
         #expect(stage.before?.url?.absoluteString == "about:blank#12")
         #expect(webView.scrollView.panGestureRecognizer.isEnabled)
+
+        // Turning around, the page two back is still there.
+        drag(to: 250)
+        #expect(stage.before?.url?.absoluteString == "about:blank#11")
+        #expect(stage.before?.page != nil)
+    }
+
+    @Test func onePageMoreIsLoadedWhereTheSwipesGo() async throws {
+        arrive(10)
+        let stage = try #require(component.stage)
+        #expect(stage.further == nil)
+        try load(11, in: stage.after)
+        try load(12, in: stage.further)
+        let twelve = stage.further
+
+        drag(to: -250)
+        #expect(stage.after === twelve)
+        #expect(stage.further?.url?.absoluteString == "about:blank#13")
+        try load(13, in: stage.further)
+        let thirteen = stage.further
+
+        // The web has the page: they only change places.
+        receive("disconnect")
+        arrive(11)
+        try await eventually { component.phase == .idle }
+        #expect(stage.after === twelve)
+        #expect(stage.further === thirteen)
+        #expect(stage.further?.page != nil)
+
+        // Turning around, the one more is on the other side.
+        try load(10, in: stage.before)
+        drag(to: 250)
+        #expect(stage.before?.url?.absoluteString == "about:blank#9")
+        try load(9, in: stage.before)
+        #expect(stage.further?.url?.absoluteString == "about:blank#8")
     }
 
     @Test func aSwipeBackDuringATurnReturnsToTheFirstPage() async throws {
