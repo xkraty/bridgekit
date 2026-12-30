@@ -94,13 +94,12 @@ extension Pager {
             let width = max(0, scroll.bounds.width - 32)
             let bottom = bottom(of: scroll) + scroll.bounds.height - scroll.adjustedContentInset.bottom
             below.frame = CGRect(x: 16, y: bottom + Self.gap, width: width, height: PullTab.height)
-            above.frame = CGRect(x: 16, y: -scroll.adjustedContentInset.top - Self.gap - PullTab.height,
+            above.frame = CGRect(x: 16, y: -Self.gap - PullTab.height,
                                  width: width, height: PullTab.height)
-            below.progress = tab === below ? progress : 0
-            above.progress = tab === above ? progress : 0
-
             // Only a finger arms it: a bounce that goes as far doesn't.
             let isReached = progress >= 1 && scroll.isTracking
+            below.set(progress: tab === below ? progress : 0, isArmed: isReached)
+            above.set(progress: tab === above ? progress : 0, isArmed: isReached)
             if isReached, !isArmed, hasHaptic { impact.impactOccurred() }
             isArmed = isReached
         }
@@ -126,9 +125,8 @@ extension Pager {
         static let height: CGFloat = 64
 
         private(set) var other: Other?
-        var progress: CGFloat = 0 {
-            didSet { if progress != oldValue { update() } }
-        }
+        private var progress: CGFloat = 0
+        private var isArmed = false
 
         private let hint = UILabel()
         private let label = UILabel()
@@ -163,6 +161,7 @@ extension Pager {
             name.alignment = .firstBaseline
             let texts = UIStackView(arrangedSubviews: [hint, name])
             texts.axis = .vertical
+            texts.alignment = .leading
             texts.spacing = 2
             arrow.contentMode = .center
             let row = UIStackView(arrangedSubviews: [arrow, texts])
@@ -204,6 +203,13 @@ extension Pager {
             update()
         }
 
+        func set(progress: CGFloat, isArmed: Bool) {
+            guard progress != self.progress || isArmed != self.isArmed else { return }
+            self.progress = progress
+            self.isArmed = isArmed
+            update()
+        }
+
         override func tintColorDidChange() {
             super.tintColorDidChange()
             update()
@@ -215,12 +221,11 @@ extension Pager {
         }
 
         private func update() {
-            let isFull = progress >= 1
             alpha = other == nil ? 0 : min(1, progress * 3)
-            hint.text = isFull ? hints.release : hints.pull
+            hint.text = isArmed ? hints.release : hints.pull
             hint.isHidden = hint.text == nil
-            backgroundColor = isFull ? tintColor.withAlphaComponent(0.15) : .secondarySystemBackground
-            arrow.tintColor = isFull ? tintColor : .secondaryLabel
+            backgroundColor = isArmed ? tintColor.withAlphaComponent(0.15) : .secondarySystemBackground
+            arrow.tintColor = isArmed ? tintColor : .secondaryLabel
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             track.strokeColor = UIColor.separator.resolvedColor(with: traitCollection).cgColor

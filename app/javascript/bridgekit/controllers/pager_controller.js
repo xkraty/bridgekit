@@ -6,9 +6,10 @@
 //
 // Web → native:
 //   "connect"    { previous, next, above, below, pull, release, position, rtl, haptic,
-//                again }  the URLs on either side, or null; what is past the
+//                background, again }  the URLs on either side, or null; what is past the
 //                top and the bottom ({ label, detail }, or null), and the
-//                words shown while pulling there; sent once the page is painted (so after every
+//                words shown while pulling there; the page's colour as
+//                #rrggbb, or null; sent once the page is painted (so after every
 //                page turned too) and when they change. again: is true on a
 //                repeat, in case the first was dropped
 //   "touch"      { turns, pulls, top, visible, at }  a finger went down:
@@ -27,7 +28,7 @@
 // The native side plays the haptic itself. Inert in browsers.
 import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
 import { watchItems } from "bridgekit/helpers/items"
-import { touchPayload, visibleTop } from "bridgekit/helpers/pager"
+import { pageColor, touchPayload, visibleTop } from "bridgekit/helpers/pager"
 
 export default class extends BridgeComponent {
   static component = "pager"
@@ -88,6 +89,7 @@ export default class extends BridgeComponent {
       position: this.hasPositionValue ? this.positionValue : null,
       rtl: getComputedStyle(this.element).direction === "rtl",
       haptic: this.hapticValue || null,
+      background: pageColor(),
       again
     }
     this.send("connect", data, ({ data: { direction } }) => {

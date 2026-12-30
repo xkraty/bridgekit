@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -45,7 +46,8 @@ import kotlin.math.roundToInt
  * Bridgekit::Pager); contract in docs/components/pager.md.
  *
  * Web → native:
- *   "connect"    { previous?, next?, above?, below?, pull?, release?, position?, rtl, haptic?, again }
+ *   "connect"    { previous?, next?, above?, below?, pull?, release?, position?, rtl, haptic?,
+ *                background?, again }
  *                the URLs on either side, and what is past the top and the bottom
  *   "touch"      { turns, pulls, top, visible, at? }  a finger went down on the page
  *   "jump"       { visible }  the page is loading another by itself: a link
@@ -369,6 +371,7 @@ internal data class PagerRequest(
     val position: Double? = null,
     val rtl: Boolean = false,
     val haptic: String? = null,
+    val background: String? = null,
     val again: Boolean = false
 ) {
     /** The page a drag of [offset] brings in: to the left the next one, or the previous where the page reads right to left. */
@@ -654,6 +657,12 @@ internal class PagerStage(
     private var animator: ValueAnimator? = null
     private var tab: PagerPullTab? = null
 
+    /** The page's own colour, behind what moves. */
+    private var pageColor: Int? = null
+
+    /** What was behind the web view before a pull moved it. */
+    private var behind: Drawable? = null
+
     var offset = 0f
         set(value) {
             field = value
@@ -682,6 +691,7 @@ internal class PagerStage(
 
     fun load(request: PagerRequest) {
         rtl = request.rtl
+        pageColor = request.background?.let { runCatching { Color.parseColor(it) }.getOrNull() }
         previous = neighbour(previous, request.previous)
         next = neighbour(next, request.next)
         place()
@@ -699,7 +709,7 @@ internal class PagerStage(
         hidePicture()
         if (width == 0 || height == 0) return
         clipBounds = Rect(0, (visible * resources.displayMetrics.density).roundToInt().coerceIn(0, height), width, height)
-        val background = MaterialColors.getColor(this, android.R.attr.colorBackground, Color.WHITE)
+        val background = pageColor()
         listOfNotNull(previous, next).forEach { it.webView.visibility = if (alone) INVISIBLE else VISIBLE }
 
         val picture = ImageView(context)
@@ -717,11 +727,17 @@ internal class PagerStage(
         place()
     }
 
+    private fun pageColor() = pageColor ?: MaterialColors.getColor(this, android.R.attr.colorBackground, Color.WHITE)
+
     /** Moves the page [pulled] px out of the way of what is past its end. */
     fun pull(webView: WebView, pulled: Float, direction: String, other: PagerOther, hint: String?, progress: Float) {
         val tab = tab ?: PagerPullTab(context, isBelow = direction == Pager.BELOW).also {
             tab = it
             addView(it, it.placement())
+            (webView.parent as? View)?.run {
+                behind = background
+                setBackgroundColor(pageColor())
+            }
         }
         tab.show(other, hint, progress)
         tab.translationY = if (direction == Pager.BELOW) height + pulled + tab.gap else pulled - tab.gap - tab.tall
@@ -743,6 +759,8 @@ internal class PagerStage(
         removeView(tab)
         this.tab = null
         webView.translationY = 0f
+        (webView.parent as? View)?.background = behind
+        behind = null
     }
 
     /**

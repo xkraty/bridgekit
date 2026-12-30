@@ -265,7 +265,8 @@ public final class PagerComponent: BridgeComponent {
         phase = .jumping
         pulledTo = direction
         playHaptic()
-        stage.region = Pager.Region(page: webView.convert(webView.bounds, to: view), top: 0)
+        // From under the bar: sliding up, the picture would show through it.
+        stage.region = Pager.Region(page: webView.convert(webView.bounds, to: view), top: webView.scrollView.adjustedContentInset.top)
         stage.show(pictureOf: webView, alone: true)
         // Under it the page is back in place at once: where the next one
         // opens is measured from there, and a bounce would move it again.

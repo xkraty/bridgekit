@@ -89,6 +89,19 @@ export function touchPayload({ target, touches }, page, view = globalThis) {
   }
 }
 
+// The colour behind the page's content as #rrggbb, for what a pull uncovers;
+// null when it sets none. Drawn, as CSS has many ways to write a colour.
+export function pageColor(root = globalThis.document) {
+  const color = [ root.documentElement, root.body ].map(element => getComputedStyle(element).backgroundColor)
+    .find(color => !/^(transparent|rgba\(.*, 0\))$/.test(color))
+  if (!color) return null
+
+  const brush = Object.assign(root.createElement("canvas"), { width: 1, height: 1 }).getContext("2d")
+  brush.fillStyle = color
+  brush.fillRect(0, 0, 1, 1)
+  return `#${[ ...brush.getImageData(0, 0, 1, 1).data ].slice(0, 3).map(part => part.toString(16).padStart(2, "0")).join("")}`
+}
+
 // A click that asks for a new tab or a download is the browser's.
 export function isPlainClick({ button = 0, metaKey, ctrlKey, shiftKey, altKey }) {
   return button === 0 && !metaKey && !ctrlKey && !shiftKey && !altKey

@@ -85,6 +85,8 @@ export default class extends Controller {
       const page = pager?.querySelector(".bridgekit-pager__page")
       if (page && !(row && this.#scrollTo(row, page)) && fresh) this.#start(page)
       this.dispatch("change", { target: frame, detail: { url: href, label: pager?.getAttribute("aria-label") || null } })
+      // A listener may have changed the links.
+      this.#mark(frame)
     })
     on("turbo:fetch-request-error", () => {
       // A frame left with a src it never loaded would load it later, when
@@ -155,10 +157,10 @@ export default class extends Controller {
   }
 
   // The links above that lead to the page that shows.
-  #mark() {
-    if (!this.frame) return
+  #mark(frame = this.frame) {
+    if (!frame) return
 
-    for (const link of document.querySelectorAll(`a[data-bridgekit-pager-show="${CSS.escape(this.frame.id)}"]`)) {
+    for (const link of document.querySelectorAll(`a[data-bridgekit-pager-show="${CSS.escape(frame.id)}"]`)) {
       link.toggleAttribute("aria-current", link.href === location.href)
       if (link.href === location.href) link.setAttribute("aria-current", "page")
     }
