@@ -15,11 +15,19 @@ class PagerTest {
         assertNull(request.url(Pager.NEXT))
         assertTrue(request.again)
         assertEquals(
-            PagerTouch(true, 120.5f, 90f, PagerTouch.Row(540.0, 90.0)),
-            PagerTouch.decode("""{"turns":true,"top":120.5,"visible":90,"at":{"value":540,"y":90}}""")
+            PagerTouch(turns = true, pulls = true, top = 120.5f, visible = 90f, at = PagerTouch.Row(540.0, 90.0)),
+            PagerTouch.decode("""{"turns":true,"pulls":true,"top":120.5,"visible":90,"at":{"value":540,"y":90}}""")
         )
         assertEquals(PagerTouch(visible = 90f), PagerTouch.decode("""{"visible":90}"""))
         assertEquals(PagerTouch(top = 10f), PagerTouch.decode("""{"top":10,"at":null}"""))
+    }
+
+    @Test
+    fun decodesWhatIsPastTheEnds() {
+        val request = PagerRequest.decode("""{"above":null,"below":{"label":"Luis","detail":"3 bookings"},"pull":"Keep on","release":"Let go"}""")!!
+        assertNull(request.other(Pager.ABOVE))
+        assertEquals(PagerOther("Luis", "3 bookings"), request.other(Pager.BELOW))
+        assertEquals("Let go", request.release)
     }
 
     @Test

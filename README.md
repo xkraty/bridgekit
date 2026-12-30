@@ -326,7 +326,9 @@ placeholders; scrubbing over one lands on the nearest live entry.
 
 Swiping turns the page: only the pager's content moves, from the neighbour's
 URL, and the screen stays. Leave out `previous:` or `next:` at an end.
-Browsers get a link to either side.
+Browsers get a link to either side. `pager.with_above` and `pager.with_below`
+add what pulling past the top or the bottom leads to, such as another person's
+same day.
 
 ### swipe
 

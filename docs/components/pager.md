@@ -9,8 +9,8 @@ as in iOS Calendar, and what is above it stays put.
 | Rails | `Bridgekit::Pager` (`app/components/bridgekit/pager.rb`) |
 | Web | `bridgekit--pager` (`app/javascript/bridgekit/controllers/pager_controller.js`) |
 | Web links | `bridgekit--pager-web` (`app/javascript/bridgekit/controllers/pager_web_controller.js`) |
-| iOS | `PagerComponent` (`ios/Sources/Bridgekit/PagerComponent.swift`) |
-| Android | `PagerComponent` (`android/bridgekit/src/main/java/dev/bridgekit/PagerComponent.kt`) |
+| iOS | `PagerComponent` (`ios/Sources/Bridgekit/PagerComponent.swift`, `PagerPull.swift`) |
+| Android | `PagerComponent` (`android/bridgekit/src/main/java/dev/bridgekit/PagerComponent.kt`, `PagerPullTab.kt`) |
 
 For actions under a list row, see [swipe](swipe.md).
 
@@ -35,6 +35,7 @@ For actions under a list row, see [swipe](swipe.md).
 | `previous_label:`, `next_label:` | "Previous", "Next" | The links' text, in browsers and for screen readers. Pass translations. |
 | `label:` | none | What this page is ("Wednesday 30 December"): the pager's accessible name, also sent with `change`. |
 | `id:` | `"pager"` | The Turbo Frame's id. The same on every page the pager moves between. |
+| `pull_label:`, `release_label:` | "Keep pulling for", "Let go for" | The words over the name while [pulling](#pulling-past-the-end). |
 | `haptic:` | `:selection` | The [haptic](haptic.md) type each page turned plays in the apps, or `nil` for none. |
 | `class:`, `data:`, `aria:`, … | | Passed to the element inside the frame. |
 
@@ -62,6 +63,38 @@ link to the page that shows gets `aria-current="page"`, after a swipe too,
 to style in CSS. In the apps the old page slides away over the new one.
 
 A sticky or fixed header stays still as well: the pages slide under it.
+
+## Pulling past the end
+
+Pulling the page past its bottom or its top can lead somewhere as well, such
+as the same day of another person, the next chapter or the next message:
+
+```erb
+<%= render Bridgekit::Pager.new(previous: …, next: …) do |pager| %>
+  <% pager.with_above label: "Ana", detail: "5 bookings", href: day_path(@day, person: ana) %>
+  <% pager.with_below label: "Luis", detail: "3 bookings", href: day_path(@day, person: luis) %>
+  …the day…
+<% end %>
+```
+
+Each is optional, so is `detail:`, and a `nil` `href:` is none: without them
+the page scrolls and bounces as ever. A pager can have only these, with no
+`previous:` or `next:`.
+
+In the apps a card in the gap says who or what is there, with a ring that
+fills; letting go once it is full goes there, with a `:medium` haptic as it
+fills. Pulling back first cancels, and a flick that only bounces never
+counts. The old page then slides off the new one. Browsers, VoiceOver and
+TalkBack get a link.
+
+The page opens at the [same row](#opening-at-the-same-row) when it has one,
+or else at its start.
+
+**Pull to refresh** is off while there is a page above, as pulling down can't
+do both. Use only `with_below` to keep it.
+
+A finger that goes down in something that scrolls up and down by itself, or
+in an element marked `data-bridgekit-pager-ignore`, doesn't pull.
 
 ## Opening at the same row
 
@@ -122,7 +155,7 @@ These drags are left to the page:
 Inside a [segments](segments.md) frame with `swipe: true`, a swipe on the pager
 is the pager's.
 
-VoiceOver and TalkBack reach the same two links as browsers: they are only
+VoiceOver and TalkBack reach the same links as browsers: they are only
 visually hidden in the apps.
 
 ### What it costs the server
@@ -149,8 +182,8 @@ Web → native:
 
 | Event | Data |
 |---|---|
-| `connect` | `{ previous: string \| null, next: string \| null, position: number \| null, rtl: boolean, haptic: string \| null, again: boolean }`: absolute URLs. Sent once the page is painted, so also after every page turned, and when the URLs change. |
-| `touch` | `{ turns: boolean, top: number, visible: number, at: { value, y, past } \| null }`, for every finger that goes down, in CSS px: whether a drag from there may turn the page; where the pager starts from the top of the document, and where it starts showing on screen, under a sticky header; and the marked row there, with how much of it is above that. iOS asks for it, with a `bridgekit--pager:touch` event, when the page never got the touch because it stopped its scrolling |
+| `connect` | `{ previous: string \| null, next: string \| null, above: { label, detail } \| null, below: { label, detail } \| null, pull: string, release: string, position: number \| null, rtl: boolean, haptic: string \| null, again: boolean }`: absolute URLs. Sent once the page is painted, so also after every page turned, and when the URLs change. |
+| `touch` | `{ turns: boolean, pulls: boolean, top: number, visible: number, at: { value, y, past } \| null }`, for every finger that goes down, in CSS px: whether a drag sideways from there may turn the page, and one up or down pull it past its end; where the pager starts from the top of the document, and where it starts showing on screen, under a sticky header; and the marked row there, with how much of it is above that. iOS asks for it, with a `bridgekit--pager:touch` event, when the page never got the touch because it stopped its scrolling |
 | `jump` | `{ visible: number }`: the page is loading another by itself, from a link. A `connect` or `failed` follows. |
 | `failed` | `{}`: the page asked for couldn't be loaded |
 | `disconnect` | `{}` |
@@ -163,4 +196,4 @@ Native → web:
 
 | Reply to | Data | The web then |
 |---|---|---|
-| `connect` | `{ direction: "previous" \| "next" }`, when a swipe is let go | Clicks that link; the new page's `connect` follows. |
+| `connect` | `{ direction: "previous" \| "next" \| "above" \| "below" }`, when a swipe or a pull is let go | Clicks that link; the new page's `connect` follows. |

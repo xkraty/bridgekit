@@ -2,7 +2,12 @@
   today = Date.current
   day = Date.iso8601(params[:day].to_s) rescue today
   day = day.clamp(today - 14, today + 14)
-  link = ->(date) { component_path("pager", day: (date.iso8601 unless date == today)) if (date - today).abs <= 14 }
+  people = %w[Ana Luis Marta]
+  person = people.include?(params[:person]) ? params[:person] : people.first
+  link = ->(date, who = person) do
+    component_path("pager", day: (date.iso8601 unless date == today), person: (who unless who == people.first)) if who && (date - today).abs <= 14
+  end
+  index = people.index(person)
 %>
 
 <div style="position:sticky;top:0;z-index:1;background:Canvas;padding:.5rem 0">
@@ -12,15 +17,29 @@
       <%= link_to date.strftime("%a %-d"), link.(date), data: Bridgekit::Pager.show %>
     <% end %>
     <input type="date" aria-label="Jump to a day" min="<%= today - 14 %>" max="<%= today + 14 %>"
-           <%= tag.attributes(data: Bridgekit::Pager.show(url: component_path("pager", day: "{value}"))) %>>
+           <%= tag.attributes(data: Bridgekit::Pager.show(url: component_path("pager", day: "{value}", person: params[:person].presence))) %>>
   </nav>
   <style>a[aria-current="page"] { font-weight: 700; text-decoration: none }</style>
+  <script>
+    // The days above lead to the person the pager shows.
+    document.currentScript.closest("div").parentElement.addEventListener("bridgekit--pager-web:change", ({ detail }) => {
+      const person = new URL(detail.url).searchParams.get("person")
+      for (const link of document.querySelectorAll("a[data-bridgekit-pager-show]")) {
+        const url = new URL(link.href)
+        person ? url.searchParams.set("person", person) : url.searchParams.delete("person")
+        link.href = url
+      }
+    })
+  </script>
 </div>
 
-<%= render Bridgekit::Pager.new(label: day.strftime("%A %-d %B"), position: day.jd, previous: link.(day - 1), previous_label: "‹ Previous day",
-                                next: link.(day + 1), next_label: "Next day ›") do %>
+<%= render Bridgekit::Pager.new(label: "#{day.strftime("%A %-d %B")}, #{person}", position: day.jd, previous: link.(day - 1), previous_label: "‹ Previous day",
+                                next: link.(day + 1), next_label: "Next day ›") do |pager| %>
+  <% pager.with_above label: people[index - 1], detail: "24 bookings", href: link.(day, people[index - 1]) if index.positive? %>
+  <% pager.with_below label: people[index + 1], detail: "24 bookings", href: link.(day, people[index + 1]) if people[index + 1] %>
   <div class="card">
     <h2><%= day.strftime("%A %-d %B") %></h2>
+    <p><%= person %>'s day</p>
     <p><%= day == today ? "Today" : "#{pluralize((day - today).to_i.abs, "day")} #{day > today ? "from now" : "ago"}" %></p>
   </div>
 

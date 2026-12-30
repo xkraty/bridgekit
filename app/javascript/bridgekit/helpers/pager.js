@@ -23,6 +23,16 @@ export function mayTurn(target, page, y, styleOf = globalThis.getComputedStyle) 
   return true
 }
 
+// Whether a finger there may pull the page past its end: it scrolls the page,
+// not something inside it, and the app hasn't kept the spot for itself.
+export function mayPull(target, styleOf = globalThis.getComputedStyle) {
+  if (target.closest('[data-bridgekit-pager-ignore], [contenteditable]:not([contenteditable="false"])')) return false
+  for (let element = target; element?.parentElement?.parentElement; element = element.parentElement) {
+    if (element.scrollHeight > element.clientHeight && /^(auto|scroll)$/.test(styleOf(element).overflowY)) return false
+  }
+  return true
+}
+
 // How far down the screen the pager starts showing, in CSS px: its own top,
 // or the bottom of what stays over it (a sticky header).
 export function visibleTop(page, root = globalThis.document) {
@@ -62,14 +72,17 @@ export function scrollToRow(page, { value, y, past = 0 }, scrollY = globalThis.s
   return Math.max(0, top + scrollY - y + Math.min(past, Math.max(0, bottom - top - 9)))
 }
 
-// "touch"'s data: whether the drag may turn the page, where the pager's
+// "touch"'s data: whether a drag sideways may turn the page and one up or down
+// may pull it past its end, where the pager's
 // content starts from the top of the document, where it starts showing on
 // screen, and the row there.
 export function touchPayload({ target, touches }, page, view = globalThis) {
   const selecting = view.getSelection?.()?.isCollapsed === false
   const visible = visibleTop(page, view.document)
+  const drags = touches.length === 1 && !selecting
   return {
-    turns: touches.length === 1 && !selecting && mayTurn(target, page, touches[0].clientY, view.getComputedStyle),
+    turns: drags && mayTurn(target, page, touches[0].clientY, view.getComputedStyle),
+    pulls: drags && mayPull(target, view.getComputedStyle),
     top: page.getBoundingClientRect().top + (view.scrollY || 0),
     visible,
     at: rowShown(page, visible)

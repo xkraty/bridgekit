@@ -7,13 +7,14 @@
 //  by Bridgekit::Pager); contract in docs/components/pager.md.
 //
 //  Web → native:
-//    "connect"    { previous?, next?, position?, rtl, haptic?, again }  the URLs on either side
-//    "touch"      { turns, top, visible, at? }  a finger went down on the page
+//    "connect"    { previous?, next?, above?, below?, pull?, release?, position?, rtl, haptic?, again }
+//                 the URLs on either side, and what is past the top and the bottom
+//    "touch"      { turns, pulls, top, visible, at? }  a finger went down on the page
 //    "jump"       { visible }  the page is loading another by itself: a link
 //    "failed"     {}  the page asked for couldn't be loaded
 //    "disconnect" {}
-//  Native → web, as the reply to "connect", when a swipe is let go:
-//    { direction: "previous" | "next" }  the web loads that page into its frame
+//  Native → web, as the reply to "connect", when a swipe or a pull is let go:
+//    { direction: "previous" | "next" | "above" | "below" }  the web loads that page into its frame
 //
 //  Two spare web views hold the neighbours, off either side of the screen. A
 //  sideways drag puts a picture of the page over it and moves the three
@@ -25,7 +26,10 @@
 //  A jump, to a page that wasn't beside this one, slides the picture away
 //  over the new page once that is there.
 //
-//  Only the pager's content moves: what the page has above it stays, and so
+//  Pulling past the end of the page (PagerPull.swift) goes the same way: the
+//  picture slides up or down off the page above or below, once it is there.
+//
+//  In a swipe only the pager's content moves: what the page has above it stays, and so
 //  does the screen. Up and down stays the page's scroll, and the back swipe
 //  from the screen's edge still works.
 //
@@ -55,6 +59,10 @@ public final class PagerComponent: BridgeComponent {
     private(set) var request: Pager.Request?
     private(set) var stage: Pager.Stage?
     private(set) var pan: Pager.Pan?
+    let pull = Pager.Pull()
+    private var pulledTo: Pager.Direction?
+    /// Whose pull to refresh gives way to the page above.
+    private weak var refreshing: VisitableView?
     private var touch = Pager.Touch()
     private var timeout: Task<Void, Never>?
     private weak var pausedScroll: UIPanGestureRecognizer?
@@ -99,11 +107,14 @@ public final class PagerComponent: BridgeComponent {
     // The spare web views are only kept for the screen that is showing.
     override public func onViewDidDisappear() {
         reset()
+        pull.detach()
         stage?.clear()
     }
 
     override public func onViewWillAppear() {
-        if phase == .idle { loadNeighbours() }
+        guard phase == .idle else { return }
+        loadNeighbours()
+        installPull()
     }
 
     private func connect(_ request: Pager.Request) {
@@ -111,6 +122,7 @@ public final class PagerComponent: BridgeComponent {
         let isForward = request.position.map { $0 >= self.request?.position ?? $0 } ?? true
         self.request = request
         install()
+        installPull()
 
         switch phase {
         case .idle:
@@ -128,6 +140,9 @@ public final class PagerComponent: BridgeComponent {
     private func remove() {
         request = nil
         reset()
+        pull.detach()
+        refreshing?.allowsPullToRefresh = true
+        refreshing = nil
         stage?.removeFromSuperview()
         stage = nil
         pan?.view?.removeGestureRecognizer(pan!)
@@ -226,6 +241,43 @@ public final class PagerComponent: BridgeComponent {
                      top: visible > 0 ? visible + webView.scrollView.adjustedContentInset.top : 0)
     }
 
+    // MARK: A pull past the end
+
+    private func installPull() {
+        guard let request, let scroll = webView?.scrollView else { return }
+        // Pulling down can't do both.
+        if request.above == nil {
+            refreshing?.allowsPullToRefresh = true
+            refreshing = nil
+        } else if refreshing == nil, let view = (viewController as? Visitable)?.visitableView, view.allowsPullToRefresh {
+            view.allowsPullToRefresh = false
+            refreshing = view
+        }
+        guard request.above != nil || request.below != nil else { return pull.detach() }
+        pull.mayPull = { [weak self] in self?.phase == .idle && self?.touch.pulls == true }
+        pull.onRelease = { [weak self] in self?.pulled(to: $0) }
+        pull.attach(to: scroll, request: request)
+    }
+
+    /// The page as it was let go stays as a picture until the other is there.
+    func pulled(to direction: Pager.Direction) {
+        guard phase == .idle, let stage, let webView, let view = viewController?.view else { return }
+        phase = .jumping
+        pulledTo = direction
+        playHaptic()
+        stage.region = Pager.Region(page: webView.convert(webView.bounds, to: view), top: 0)
+        stage.show(pictureOf: webView, alone: true)
+        // Under it the page is back in place at once: where the next one
+        // opens is measured from there, and a bounce would move it again.
+        pull.settle()
+        reply(to: "connect", with: Pager.Turn(direction: direction))
+        giveUpLater()
+    }
+
+    private func playHaptic() {
+        if let haptic = request?.haptic.flatMap(Haptic.Kind.init(rawValue:)) { Haptic.play(haptic) }
+    }
+
     // MARK: A jump
 
     private func jump(visible: CGFloat) {
@@ -239,6 +291,14 @@ public final class PagerComponent: BridgeComponent {
     private func leave(isForward: Bool) {
         guard let stage, !UIAccessibility.isReduceMotionEnabled else { return finish() }
         phase = .leaving
+        if let pulledTo {
+            stage.isUpright = true
+            stage.slide(to: pulledTo == .below ? -stage.bounds.height : stage.bounds.height, velocity: 0) { [weak self] in
+                guard let self, phase == .leaving else { return }
+                finish()
+            }
+            return
+        }
         let isToLeft = isForward != (request?.rtl ?? false)
         stage.slide(to: isToLeft ? -stage.bounds.width : stage.bounds.width, velocity: 0) { [weak self] in
             guard let self, phase == .leaving else { return }
@@ -261,7 +321,7 @@ public final class PagerComponent: BridgeComponent {
               Pager.turns(offset: offset, velocity: velocity, width: stage.bounds.width) else { return goBack(velocity) }
 
         phase = .turning(from: request.sides, painted: false, settled: false)
-        if let haptic = request.haptic.flatMap(Haptic.Kind.init(rawValue:)) { Haptic.play(haptic) }
+        playHaptic()
         // Asked for now rather than once it has slid in: it is usually there
         // by then.
         reply(to: "connect", with: Pager.Turn(direction: direction))
@@ -313,6 +373,7 @@ public final class PagerComponent: BridgeComponent {
         pausedScroll?.isEnabled = true
         pausedScroll = nil
         phase = .idle
+        pulledTo = nil
         stage?.hidePicture()
     }
 }
@@ -321,7 +382,13 @@ public final class PagerComponent: BridgeComponent {
 @MainActor
 enum Pager {
     enum Direction: String, Encodable {
-        case previous, next
+        case previous, next, above, below
+    }
+
+    /// What is past the top or the bottom of the page.
+    struct Other: Decodable, Equatable {
+        let label: String
+        var detail: String?
     }
 
     /// The URLs on either side of a page.
@@ -333,6 +400,11 @@ enum Pager {
     struct Request: Decodable, Equatable {
         var previous: String?
         var next: String?
+        var above: Other?
+        var below: Other?
+        /// The words shown while pulling: keep on, and let go.
+        var pull: String?
+        var release: String?
         var position: Double?
         var rtl = false
         var haptic: String?
@@ -348,6 +420,10 @@ enum Pager {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             previous = try container.decodeIfPresent(String.self, forKey: .previous)
             next = try container.decodeIfPresent(String.self, forKey: .next)
+            above = try container.decodeIfPresent(Other.self, forKey: .above)
+            below = try container.decodeIfPresent(Other.self, forKey: .below)
+            pull = try container.decodeIfPresent(String.self, forKey: .pull)
+            release = try container.decodeIfPresent(String.self, forKey: .release)
             position = try container.decodeIfPresent(Double.self, forKey: .position)
             rtl = try container.decodeIfPresent(Bool.self, forKey: .rtl) ?? false
             haptic = try container.decodeIfPresent(String.self, forKey: .haptic)
@@ -355,7 +431,7 @@ enum Pager {
         }
 
         private enum CodingKeys: String, CodingKey {
-            case previous, next, position, rtl, haptic, again
+            case previous, next, above, below, pull, release, position, rtl, haptic, again
         }
 
         var sides: Sides { Sides(previous: previous, next: next) }
@@ -367,7 +443,12 @@ enum Pager {
         }
 
         func url(at direction: Direction) -> URL? {
-            (direction == .next ? next : previous).flatMap(URL.init(string:))
+            switch direction {
+            case .previous: previous.flatMap(URL.init(string:))
+            case .next: next.flatMap(URL.init(string:))
+            // Not loaded ahead: the web knows where they are.
+            case .above, .below: nil
+            }
         }
     }
 
@@ -381,6 +462,7 @@ enum Pager {
         }
 
         var turns = false
+        var pulls = false
         /// Where the pager starts, from the top of the document.
         var top: CGFloat = 0
         /// Where it starts showing, from the top of the page's visible part.
@@ -392,13 +474,14 @@ enum Pager {
         init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             turns = try container.decodeIfPresent(Bool.self, forKey: .turns) ?? false
+            pulls = try container.decodeIfPresent(Bool.self, forKey: .pulls) ?? false
             top = try container.decodeIfPresent(CGFloat.self, forKey: .top) ?? 0
             visible = try container.decodeIfPresent(CGFloat.self, forKey: .visible) ?? 0
             at = try container.decodeIfPresent(Row.self, forKey: .at)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case turns, top, visible, at
+            case turns, pulls, top, visible, at
         }
     }
 
@@ -491,8 +574,11 @@ enum Pager {
         }
 
         var offset: CGFloat = 0 {
-            didSet { strip.transform = CGAffineTransform(translationX: offset, y: 0) }
+            didSet { strip.transform = CGAffineTransform(translationX: isUpright ? 0 : offset, y: isUpright ? offset : 0) }
         }
+
+        /// Whether the picture leaves up or down, after a pull.
+        var isUpright = false
 
         // (UIResponder has a next of its own.)
         private(set) var before: Neighbour?
@@ -558,6 +644,7 @@ enum Pager {
         func hidePicture() {
             strip.layer.removeAllAnimations()
             offset = 0
+            isUpright = false
             picture?.removeFromSuperview()
             picture = nil
             backgroundColor = .clear

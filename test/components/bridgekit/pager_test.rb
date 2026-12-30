@@ -49,6 +49,27 @@ module Bridgekit
       assert_selector "[data-bridgekit--pager-position-value='2461405']"
     end
 
+    test "what is above and below are links too, with the words for a pull" do
+      render_inline(Pager.new(previous: "/days/29", pull_label: "Sigue", release_label: "Suelta")) do |pager|
+        pager.with_above label: "Ana", href: nil
+        pager.with_below label: "Luis", detail: "3 bookings", href: "/days/30?person=luis"
+        "The day"
+      end
+
+      assert_no_selector ".bridgekit-pager__link--above"
+      below = page.find("a.bridgekit-pager__link--below[href='/days/30?person=luis']", text: "Luis")
+      assert_equal "below", below["data-bridgekit--pager-target"]
+      assert_equal "3 bookings", below["data-detail"]
+      assert_equal "true", below["data-bridgekit--pager-web-fresh-param"]
+      assert_selector "[data-bridgekit--pager-pull-value='Sigue'][data-bridgekit--pager-release-value='Suelta']"
+      assert_selector ".bridgekit-pager__page", text: "The day"
+    end
+
+    test "no words for a pull without one" do
+      render_pager
+      assert_no_selector "[data-bridgekit--pager-pull-value]"
+    end
+
     test "show is a link's or a field's data" do
       assert_equal({ bridgekit_pager_show: "pager" }, Pager.show)
       assert_equal({ x: 1, bridgekit_pager_show: "week", bridgekit_pager_url: "/days?day={value}" },

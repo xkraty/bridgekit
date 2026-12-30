@@ -5,7 +5,10 @@
 // A plain Stimulus controller (not a bridge one): it is the pager in
 // browsers, and in the apps the native swipe clicks the same links.
 //
-// Beside its own two links, any link or field on the page with
+// The links above and below lead to a page of another kind of neighbour (the
+// next person): it opens at its start, unless it has the same row.
+//
+// Beside its own links, any link or field on the page with
 // data-bridgekit-pager-show="<the frame's id>" (Bridgekit::Pager.show) turns
 // it; the link to the page that shows gets aria-current="page".
 //
@@ -35,7 +38,7 @@ export default class extends Controller {
     const isPreview = document.documentElement.hasAttribute("data-turbo-preview")
     if (shown && shown !== location.href && !isPreview) history.replaceState(history.state, "", shown)
     this.#mark()
-    if (window.scrollY === 0) this.#start()
+    if (window.scrollY === 0 && this.#startOf(this.page)) this.#start()
     this.#resume()
   }
 
@@ -48,12 +51,12 @@ export default class extends Controller {
     if (event.defaultPrevented || !isPlainClick(event) || !this.frame) return
 
     event.preventDefault()
-    this.show(event.currentTarget.href)
+    this.show(event.currentTarget.href, event.params)
   }
 
   // Loading the frame here rather than leaving a link to Turbo: a Turbo
   // action on a frame link makes it a full visit in Hotwire Native.
-  show(href) {
+  show(href, { fresh = false } = {}) {
     const frame = this.frame
     // A second click on the same link: the frame wouldn't load it again.
     if (this.loading?.signal.aborted === false && frame.src === href) return
@@ -79,7 +82,8 @@ export default class extends Controller {
     on("turbo:frame-render", () => {
       this.loading.abort()
       const pager = frame.querySelector(".bridgekit-pager")
-      if (row) this.#scrollTo(row, pager?.querySelector(".bridgekit-pager__page"))
+      const page = pager?.querySelector(".bridgekit-pager__page")
+      if (page && !(row && this.#scrollTo(row, page)) && fresh) this.#start(page)
       this.dispatch("change", { target: frame, detail: { url: href, label: pager?.getAttribute("aria-label") || null } })
     })
     on("turbo:fetch-request-error", () => {
@@ -161,13 +165,20 @@ export default class extends Controller {
   }
 
   // Where a page asks to open: 8:00, say, with the night above it.
-  #start() {
-    const start = this.page?.querySelector("[data-bridgekit-pager-start]")
-    if (start) window.scrollTo(0, start.getBoundingClientRect().top + window.scrollY - visibleTop(this.page) - (parseFloat(getComputedStyle(start).scrollMarginTop) || 0))
+  #startOf(page) {
+    return page?.querySelector("[data-bridgekit-pager-start]")
+  }
+
+  // Or else at its top, if that is scrolled away.
+  #start(page = this.page) {
+    const start = this.#startOf(page) ?? page
+    window.scrollTo(0, start.getBoundingClientRect().top + window.scrollY - visibleTop(page) - (parseFloat(getComputedStyle(start).scrollMarginTop) || 0))
   }
 
   #scrollTo(row, page = this.page) {
     const y = page && scrollToRow(page, row)
-    if (typeof y === "number") window.scrollTo(0, y)
+    if (typeof y !== "number") return false
+    window.scrollTo(0, y)
+    return true
   }
 }

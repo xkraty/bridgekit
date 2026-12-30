@@ -1,12 +1,12 @@
 // node --test test/javascript/ — which drags turn a pager's page.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { isPlainClick, mayTurn, rowShown, scrollToRow, touchPayload, visibleTop } from "../../app/javascript/bridgekit/helpers/pager.js"
+import { isPlainClick, mayPull, mayTurn, rowShown, scrollToRow, touchPayload, visibleTop } from "../../app/javascript/bridgekit/helpers/pager.js"
 
 // Just enough of an element: a parent chain, a box, and a class to ignore.
-function element({ parent = null, ignored = false, scrollWidth = 100, overflowX = "visible", top = 0, bottom = top, rows = [] } = {}) {
+function element({ parent = null, ignored = false, scrollWidth = 100, overflowX = "visible", scrollHeight = 100, overflowY = "visible", top = 0, bottom = top, rows = [] } = {}) {
   return {
-    parentElement: parent, scrollWidth, clientWidth: 100, overflowX,
+    parentElement: parent, scrollWidth, clientWidth: 100, overflowX, scrollHeight, clientHeight: 100, overflowY,
     contains(other) {
       for (let node = other; node; node = node.parentElement) if (node === this) return true
       return false
@@ -20,7 +20,7 @@ function element({ parent = null, ignored = false, scrollWidth = 100, overflowX 
     ignored
   }
 }
-const styleOf = ({ overflowX }) => ({ overflowX })
+const styleOf = ({ overflowX, overflowY }) => ({ overflowX, overflowY })
 const body = element()
 const page = element({ parent: body, top: 80 })
 
@@ -50,10 +50,18 @@ test("a drag on what scrolls sideways doesn't; on what is only clipped it does",
   assert.equal(mayTurn(element({ parent: clipped }), page, 100, styleOf), true)
 })
 
+test("a pull is the page's, unless something inside scrolls or keeps the finger", () => {
+  const row = element({ parent: page })
+  assert.equal(mayPull(row, styleOf), true)
+  assert.equal(mayPull(element({ parent: element({ parent: page, ignored: true }) }), styleOf), false)
+  const list = element({ parent: element({ parent: page }), scrollHeight: 400, overflowY: "auto" })
+  assert.equal(mayPull(element({ parent: list }), styleOf), false)
+})
+
 test("touchPayload measures the pager from the top of the document", () => {
   const view = { scrollY: 200, document: { elementFromPoint: () => page }, getComputedStyle: styleOf, getSelection: () => ({ isCollapsed: true }) }
   const one = { target: page, touches: [ { clientY: 100 } ] }
-  assert.deepEqual(touchPayload(one, page, view), { turns: true, top: 280, visible: 80, at: null })
+  assert.deepEqual(touchPayload(one, page, view), { turns: true, pulls: true, top: 280, visible: 80, at: null })
   assert.equal(touchPayload({ ...one, touches: [ ...one.touches, { clientY: 1 } ] }, page, view).turns, false)
   assert.equal(touchPayload(one, page, { ...view, getSelection: () => ({ isCollapsed: false }) }).turns, false)
 })

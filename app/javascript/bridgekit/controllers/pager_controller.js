@@ -5,20 +5,23 @@
 // Rendered by Bridgekit::Pager; contract in docs/components/pager.md.
 //
 // Web → native:
-//   "connect"    { previous, next, position, rtl, haptic, again }  the URLs on either
-//                side, or null; sent once the page is painted (so after every
+//   "connect"    { previous, next, above, below, pull, release, position, rtl, haptic,
+//                again }  the URLs on either side, or null; what is past the
+//                top and the bottom ({ label, detail }, or null), and the
+//                words shown while pulling there; sent once the page is painted (so after every
 //                page turned too) and when they change. again: is true on a
 //                repeat, in case the first was dropped
-//   "touch"      { turns, top, visible, at }  a finger went down: whether
-//                dragging it may turn the page, where the pager starts in the
+//   "touch"      { turns, pulls, top, visible, at }  a finger went down:
+//                whether dragging it sideways may turn the page, and up or
+//                down may pull it past its end, where the pager starts in the
 //                document and on screen, and the row there ({ value, y, past },
 //                or null). iOS asks for it with bridgekit--pager:touch when
 //                the page never got the touch: one that stopped its scrolling
 //   "jump"       { visible }  the page itself is loading another: a link
 //   "failed"     {}  the page asked for couldn't be loaded
 //   "disconnect" {}
-// Native → web, as the reply to "connect", when a swipe is let go:
-//   { direction: "previous" | "next" }  clicks that link; bridgekit--pager-web
+// Native → web, as the reply to "connect", when a swipe or a pull is let go:
+//   { direction: "previous" | "next" | "above" | "below" }  clicks that link; bridgekit--pager-web
 //   loads it, and the new page's pager connects
 //
 // The native side plays the haptic itself. Inert in browsers.
@@ -28,12 +31,12 @@ import { touchPayload, visibleTop } from "bridgekit/helpers/pager"
 
 export default class extends BridgeComponent {
   static component = "pager"
-  static targets = ["nav", "previous", "next", "page"]
-  static values = { haptic: String, position: Number }
+  static targets = ["nav", "previous", "next", "above", "below", "page"]
+  static values = { haptic: String, position: Number, pull: String, release: String }
 
   connect() {
     super.connect()
-    if (this.hasNavTarget) this.observer = watchItems(this.navTarget, () => this.#show(), { attributes: ["href"] })
+    if (this.hasNavTarget) this.observer = watchItems(this.navTarget, () => this.#show(), { attributes: ["href", "data-detail"] })
     // On the document: short content leaves bare page below the pager, and a
     // finger there should turn it too.
     this.touched = event => this.send("touch", touchPayload(event, this.pageTarget))
@@ -78,17 +81,26 @@ export default class extends BridgeComponent {
     const data = {
       previous: this.hasPreviousTarget ? this.previousTarget.href : null,
       next: this.hasNextTarget ? this.nextTarget.href : null,
+      above: this.#past("above"),
+      below: this.#past("below"),
+      pull: this.pullValue,
+      release: this.releaseValue,
       position: this.hasPositionValue ? this.positionValue : null,
       rtl: getComputedStyle(this.element).direction === "rtl",
       haptic: this.hapticValue || null,
       again
     }
     this.send("connect", data, ({ data: { direction } }) => {
-      const link = direction === "next" ? this.hasNextTarget && this.nextTarget : this.hasPreviousTarget && this.previousTarget
+      const link = this.targets.find(direction)
       if (!link) return this.failed()
 
       this.swiped = true
       link.click()
     })
+  }
+
+  #past(side) {
+    const link = this.targets.find(side)
+    return link ? { label: link.textContent.trim(), detail: link.dataset.detail || null } : null
   }
 }

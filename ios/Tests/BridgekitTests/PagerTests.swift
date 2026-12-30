@@ -147,6 +147,42 @@ struct PagerTests {
         #expect(component.stage?.picture == nil)
     }
 
+    @Test func aPullLetGoFarEnoughLeadsToThePageBelow() async throws {
+        receive("connect", #"{"previous":"about:blank#tue","below":{"label":"Luis","detail":"3 bookings"},"pull":"Keep on","release":"Let go"}"#)
+        #expect(component.pull.below.superview === webView.scrollView)
+        #expect(component.pull.above.other == nil)
+
+        receive("touch", #"{"turns":true,"pulls":false}"#)
+        component.pull.letGo(at: 90)
+        #expect(component.phase == .idle)
+        receive("touch", #"{"turns":true,"pulls":true}"#)
+        component.pull.letGo(at: 70)
+        component.pull.letGo(at: -90)
+        #expect(component.phase == .idle)
+
+        component.pull.letGo(at: 90)
+        #expect(component.phase == .jumping)
+        #expect(component.stage?.picture != nil)
+        try await eventually { !bridge.replies.isEmpty }
+        #expect(bridge.replies.map(\.jsonData) == [#"{"direction":"below"}"#])
+
+        receive("disconnect")
+        receive("connect", #"{"previous":"about:blank#tue2","above":{"label":"Ana"}}"#)
+        #expect(component.stage?.offset == -800 || UIAccessibility.isReduceMotionEnabled)
+        try await eventually { component.phase == .idle }
+        #expect(component.pull.above.other?.label == "Ana")
+        #expect(component.pull.below.other == nil)
+
+        receive("disconnect")
+        #expect(component.pull.above.superview == nil)
+    }
+
+    @Test func aPullIsMeasuredFromTheEnds() {
+        #expect(Pager.Pull.distance(offset: 550, top: -50, bottom: 500) == 50)
+        #expect(Pager.Pull.distance(offset: -90, top: -50, bottom: 500) == -40)
+        #expect(Pager.Pull.distance(offset: 200, top: -50, bottom: 500) == 0)
+    }
+
     @Test func anEndResistsAndNeverTurns() async throws {
         receive("connect", #"{"previous":null,"next":"about:blank#b"}"#)
         #expect(component.stage?.before == nil)
