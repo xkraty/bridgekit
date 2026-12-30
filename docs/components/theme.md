@@ -42,12 +42,5 @@ the `AppCompatDelegate` night mode); see [events](../events.md).
 
 - **iOS:** `overrideUserInterfaceStyle` on every window of the app.
 - **Android:** `AppCompatDelegate.setDefaultNightMode`, which recreates the
-  activities. If the toolbar's back arrow doesn't follow a forced dark mode,
-  tint it in `values-night/themes.xml`:
-
-  ```xml
-  <item name="toolbarNavigationButtonStyle">@style/Toolbar.Navigation.Tinted</item>
-  <style name="Toolbar.Navigation.Tinted" parent="Widget.AppCompat.Toolbar.Button.Navigation">
-      <item name="tint">?colorOnSurface</item>
-  </style>
-  ```
+  activities. For the toolbar's back arrow, which Hotwire Native draws in
+  black, see [the README](../../README.md#android).

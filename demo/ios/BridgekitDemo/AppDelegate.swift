@@ -15,12 +15,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Hotwire.config.backButtonDisplayMode = .minimal
 
         // A pushed page hides the tab bar; a tab's own first page keeps it.
-        Hotwire.config.defaultViewController = { url in
-            let controller = HotwireWebViewController(url: url)
-            let path = { (url: URL) in url.path.isEmpty ? "/" : url.path }
-            controller.hidesBottomBarWhenPushed = !HotwireTab.all.contains { path($0.url) == path(url) }
-            return controller
-        }
+        Hotwire.config.hideTabBarWhenPushed = true
         #if DEBUG
         Hotwire.config.debugLoggingEnabled = true
         #endif

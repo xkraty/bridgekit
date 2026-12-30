@@ -6,7 +6,8 @@ import UIKit
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
-    private lazy var tabBarController = HotwireTabBarController(navigatorDelegate: self)
+    // tabs: which tabs there are, or none, is the server's (demo/rails/app/views/layouts/_tabs.html.erb).
+    private lazy var tabBarController = BridgekitTabBarController(url: Demo.url, navigatorDelegate: self)
     private var notificationTaps: BridgekitObservation?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
@@ -15,7 +16,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window = UIWindow(windowScene: windowScene)
         window?.rootViewController = tabBarController
         window?.makeKeyAndVisible()
-        tabBarController.load(HotwireTab.all)
+        tabBarController.start()
 
         // push: a tapped notification's page; replay, as a cold launch's tap comes first.
         notificationTaps = Bridgekit.observe(.notificationURL, replay: true) { [weak self] url in
@@ -47,13 +48,4 @@ extension SceneDelegate: NavigatorDelegate {
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
         .accept
     }
-}
-
-extension HotwireTab {
-    /// Two tabs: tab-action and tab-badge need a tab bar, and tab-badge's
-    /// page badges the second one.
-    static let all: [HotwireTab] = [
-        HotwireTab(title: "Components", image: UIImage(systemName: "square.grid.2x2")!, url: Demo.url),
-        HotwireTab(title: "Inbox", image: UIImage(systemName: "tray")!, url: Demo.url.appendingPathComponent("components/tab-badge"))
-    ]
 }

@@ -5,12 +5,14 @@
 // Rendered by Bridgekit::Pager; contract in docs/components/pager.md.
 //
 // Web → native:
-//   "connect"    { previous, next, rtl, haptic, again }  the URLs on either
+//   "connect"    { previous, next, position, rtl, haptic, again }  the URLs on either
 //                side, or null; sent once the page is painted (so after every
 //                page turned too) and when they change. again: is true on a
 //                repeat, in case the first was dropped
-//   "touch"      { turns, top }  a finger went down: whether dragging it may
-//                turn the page, and where the pager starts in the document
+//   "touch"      { turns, top, visible, at }  a finger went down: whether
+//                dragging it may turn the page, where the pager starts in the
+//                document and on screen, and the row there ({ value, y }, or null)
+//   "jump"       { visible }  the page itself is loading another: a link
 //   "failed"     {}  the page asked for couldn't be loaded
 //   "disconnect" {}
 // Native → web, as the reply to "connect", when a swipe is let go:
@@ -20,12 +22,12 @@
 // The native side plays the haptic itself. Inert in browsers.
 import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
 import { watchItems } from "bridgekit/helpers/items"
-import { touchPayload } from "bridgekit/helpers/pager"
+import { touchPayload, visibleTop } from "bridgekit/helpers/pager"
 
 export default class extends BridgeComponent {
   static component = "pager"
   static targets = ["nav", "previous", "next", "page"]
-  static values = { haptic: String }
+  static values = { haptic: String, position: Number }
 
   connect() {
     super.connect()
@@ -53,6 +55,13 @@ export default class extends BridgeComponent {
     this.send("disconnect")
   }
 
+  // A swipe shows the page turning by itself; anything else that turns it (a
+  // link, VoiceOver) is told, for the app to slide it.
+  turning() {
+    if (!this.swiped) this.send("jump", { visible: visibleTop(this.pageTarget) })
+    this.swiped = false
+  }
+
   failed() {
     this.send("failed")
   }
@@ -61,13 +70,17 @@ export default class extends BridgeComponent {
     const data = {
       previous: this.hasPreviousTarget ? this.previousTarget.href : null,
       next: this.hasNextTarget ? this.nextTarget.href : null,
+      position: this.hasPositionValue ? this.positionValue : null,
       rtl: getComputedStyle(this.element).direction === "rtl",
       haptic: this.hapticValue || null,
       again
     }
     this.send("connect", data, ({ data: { direction } }) => {
       const link = direction === "next" ? this.hasNextTarget && this.nextTarget : this.hasPreviousTarget && this.previousTarget
-      link ? link.click() : this.failed()
+      if (!link) return this.failed()
+
+      this.swiped = true
+      link.click()
     })
   }
 }

@@ -10,6 +10,7 @@
     <%= yield :head %>
   </head>
   <body>
+    <%= render "layouts/tabs" %>
     <main>
       <%= render Bridgekit::Toast.new(message: notice) %>
       <%= render Bridgekit::Toast.new(message: alert, style: :error, haptic: :error, class: "error") %>

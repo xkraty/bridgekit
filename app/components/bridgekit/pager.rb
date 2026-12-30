@@ -20,15 +20,27 @@ module Bridgekit
   # pager, stays put. Every page renders its own Pager with the same id:.
   # Links and forms in the content still go to the whole page.
   #
+  # A link elsewhere on the page, such as a day in a week above the pager,
+  # jumps to any page with Pager.show; position: says which way it slides.
+  #
+  #   <%= link_to date.day, day_path(date), data: Bridgekit::Pager.show %>
+  #
   # Each page turned plays haptic: (nil for none) in the apps.
   class Pager < ViewComponent::Base
     CONTROLLER = "bridgekit--pager"
     WEB_CONTROLLER = "bridgekit--pager-web"
 
-    def initialize(label: nil, id: "pager", previous: nil, next: nil, previous_label: "Previous", next_label: "Next",
+    # data: for a link that shows its page in the pager id:, or, with url:,
+    # for a field that picks one (a date): {value} in it becomes the field's.
+    def self.show(id: "pager", url: nil, data: nil)
+      (data || {}).to_h.merge({ bridgekit_pager_show: id, bridgekit_pager_url: url&.gsub(/%7Bvalue%7D/i, "{value}") }.compact)
+    end
+
+    def initialize(label: nil, id: "pager", position: nil, previous: nil, next: nil, previous_label: "Previous", next_label: "Next",
                    haptic: :selection, **html_attributes)
       @label = label
       @id = id
+      @position = position
       @previous = previous.presence
       @next = binding.local_variable_get(:next).presence # next is a keyword
       @previous_label = previous_label
@@ -64,8 +76,8 @@ module Bridgekit
 
       def data
         data = DataAttributes.merge(@html_attributes[:data], controller: WEB_CONTROLLER)
-        DataAttributes.merge(data, controller: CONTROLLER, haptic: @haptic&.to_s,
-                                   action: "#{WEB_CONTROLLER}:failed->#{CONTROLLER}#failed")
+        DataAttributes.merge(data, controller: CONTROLLER, haptic: @haptic&.to_s, position: @position,
+                                   action: "#{WEB_CONTROLLER}:turning->#{CONTROLLER}#turning #{WEB_CONTROLLER}:failed->#{CONTROLLER}#failed")
       end
   end
 end

@@ -14,7 +14,12 @@ class PagerTest {
         assertEquals("https://e.test/29", request.url(Pager.PREVIOUS))
         assertNull(request.url(Pager.NEXT))
         assertTrue(request.again)
-        assertEquals(PagerTouch(turns = true, top = 120.5f), PagerTouch.decode("""{"turns":true,"top":120.5}"""))
+        assertEquals(
+            PagerTouch(true, 120.5f, 90f, PagerTouch.Row(540.0, 90.0)),
+            PagerTouch.decode("""{"turns":true,"top":120.5,"visible":90,"at":{"value":540,"y":90}}""")
+        )
+        assertEquals(PagerTouch(visible = 90f), PagerTouch.decode("""{"visible":90}"""))
+        assertEquals(PagerTouch(top = 10f), PagerTouch.decode("""{"top":10,"at":null}"""))
     }
 
     @Test

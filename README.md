@@ -67,6 +67,8 @@ bridgekit/
 | `calendar-event` | A button that adds an event to the phone's calendar, prefilled; the person checks it and taps Add | `EKEventEditViewController` (no permission on iOS 17+) | `ACTION_INSERT` on `CalendarContract.Events` | [calendar-event](docs/components/calendar-event.md) |
 | `subtitle` | A line under the screen's title: the day, a count | `UINavigationItem.subtitle` (iOS 26+) | `Toolbar.subtitle` | [subtitle](docs/components/subtitle.md) |
 | `tab-badge` | A badge on one of the app's tabs, from any page | `UITab` / tab bar item `badgeValue` | Material badge on the bottom navigation | [tab-badge](docs/components/tab-badge.md) |
+| `tabs` | The app's tab bar from Rails: up to five tabs, a menu per state (admin), or none on a landing or sign-in page | `BridgekitTabBarController`, a `HotwireTabBarController` | `BridgekitTabs`, five slots and Hotwire's bottom navigation | [tabs](docs/components/tabs.md) |
+| `overscroll` | The colours behind the page past its top and bottom edges | `WKWebView.underPageBackgroundColor` | Nothing to do: Android stretches the page | [overscroll](docs/components/overscroll.md) |
 | `stripe-payment` | Stripe's payment sheet, configured by the server at tap time (separate install) | `PaymentSheet` (StripePaymentSheet) | `PaymentSheet` (com.stripe:paymentsheet) | [stripe-payment](docs/components/stripe-payment.md) |
 | `stripe-onboarding` | Stripe Connect's account onboarding, full screen (separate install) | Connect embedded `AccountOnboardingController` | Connect embedded `AccountOnboardingController` | [stripe-onboarding](docs/components/stripe-onboarding.md) |
 | `stripe-link` | stripe-onboarding's link mode: Stripe-hosted onboarding in a secure browser sheet, no Stripe SDK | `ASWebAuthenticationSession` | Custom Tab | [stripe-onboarding](docs/components/stripe-onboarding.md#link-mode) |
@@ -438,6 +440,34 @@ link to the `.ics` file, which browsers download.
 A line under the native title (iOS 26+ and Android), and a badge on the
 app's second tab (`0`/`nil` clears it).
 
+### tabs
+
+```erb
+<% if Current.user %>
+  <%= render Bridgekit::Tabs.new(:main) do |tabs| %>
+    <% tabs.with_tab title: "Agenda", href: agenda_path, icon: "calendar" %>
+    <% tabs.with_tab title: "Settings", href: settings_path, icon: "gearshape" %>
+  <% end %>
+<% else %>
+  <%= render Bridgekit::Tabs.none %>
+<% end %>
+```
+
+The app's tab bar, in the layout. Another name (`:admin`) is another menu:
+the tabs change and start afresh. `Tabs.none` is a screen without a tab
+bar, which is also how the first launch starts. The app sets up
+`BridgekitTabBarController` (iOS) or `BridgekitTabs` (Android) once: see
+[tabs](docs/components/tabs.md#native-rendering).
+
+### overscroll
+
+```erb
+<%= render Bridgekit::Overscroll.new(top: "#1E293B", bottom: "#FFFFFF") %>
+```
+
+What shows on iOS when the page is pulled past its edges. A colour can be
+`{ light:, dark: }`; `bottom:` is `top:`'s unless given.
+
 ### stripe-payment and stripe-onboarding
 
 ```erb
@@ -598,6 +628,20 @@ Hotwire.registerBridgeComponents(
 
 minSdk 28. `segments` draws Material buttons and `confirm` a Material
 dialog, so the app theme must be a Material Components or Material 3 theme.
+Hotwire Native draws the toolbar's back arrow and close icon in black, which
+hardly shows in dark mode. The app's theme tints them:
+
+```xml
+<!-- in the app's theme -->
+<item name="toolbarStyle">@style/Widget.App.Toolbar</item>
+
+<style name="Widget.App.Toolbar" parent="Widget.Material3.Toolbar">
+    <item name="navigationIconTint">?attr/colorOnSurface</item>
+</style>
+```
+
+(`parent="Widget.MaterialComponents.Toolbar"` with a Material Components theme.)
+
 The contact picker needs no `READ_CONTACTS`; `contacts` needs
 `<uses-permission android:name="android.permission.READ_CONTACTS" />` in the
 app's manifest, and asks for it at runtime. `lock` needs

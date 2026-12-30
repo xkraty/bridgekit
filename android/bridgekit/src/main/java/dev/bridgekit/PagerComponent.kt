@@ -40,8 +40,9 @@ import kotlin.math.roundToInt
  * Bridgekit::Pager); contract in docs/components/pager.md.
  *
  * Web → native:
- *   "connect"    { previous?, next?, rtl, haptic?, again }  the URLs on either side
- *   "touch"      { turns, top }  a finger went down on the page
+ *   "connect"    { previous?, next?, position?, rtl, haptic?, again }  the URLs on either side
+ *   "touch"      { turns, top, visible, at? }  a finger went down on the page
+ *   "jump"       { visible }  the page is loading another by itself: a link
  *   "failed"     {}  the page asked for couldn't be loaded
  *   "disconnect" {}
  * Native → web, as the reply to "connect", when a swipe is let go:
@@ -54,6 +55,9 @@ import kotlin.math.roundToInt
  * stays on screen until the web has painted the same page under it. With no
  * page on that side the content resists and springs back.
  *
+ * A jump, to a page that wasn't beside this one, slides the picture away
+ * over the new page once that is there.
+ *
  * Only the pager's content moves: what the page has above it stays, and so
  * does the screen. Up and down stays the page's scroll, and a swipe from the
  * screen's edge stays the system's back gesture. It doesn't outlive the page
@@ -64,7 +68,7 @@ class PagerComponent(
     private val bridgeDelegate: BridgeDelegate<HotwireDestination>
 ) : BridgeComponent<HotwireDestination>(name, bridgeDelegate) {
 
-    private enum class Phase { IDLE, DRAGGING, TURNING, RETURNING }
+    private enum class Phase { IDLE, DRAGGING, TURNING, RETURNING, JUMPING, LEAVING }
 
     private var phase = Phase.IDLE
     private var request: PagerRequest? = null
@@ -91,9 +95,10 @@ class PagerComponent(
         when (message.event) {
             "connect" -> PagerRequest.decode(message.jsonData)?.let { connect(it, message.metadata?.url) }
             "touch" -> PagerTouch.decode(message.jsonData)?.let { drag?.answer(it) }
-            "failed" -> if (phase == Phase.TURNING) goBack()
+            "jump" -> PagerTouch.decode(message.jsonData)?.let { jump(it.visible) }
+            "failed" -> if (phase == Phase.TURNING) goBack() else if (phase == Phase.JUMPING) finish()
             // The page being turned goes before the new one connects.
-            "disconnect" -> if (phase != Phase.TURNING) remove()
+            "disconnect" -> if (phase != Phase.TURNING && phase != Phase.JUMPING) remove()
             else -> Log.w(TAG, "Unknown $name event: ${message.event}")
         }
     }
@@ -109,6 +114,7 @@ class PagerComponent(
 
     private fun connect(request: PagerRequest, url: String?) {
         val isRepeat = request.again && this.request?.hasSameSides(request) == true
+        val isForward = (request.position ?: 0.0) >= (this.request?.position ?: request.position ?: 0.0)
         this.request = request
         page.shown(url)
         val isNew = stage == null
@@ -120,7 +126,8 @@ class PagerComponent(
                 painted = true
                 finishTurn()
             }
-            Phase.DRAGGING, Phase.RETURNING -> Unit
+            Phase.JUMPING -> if (!request.again) leave(isForward)
+            Phase.DRAGGING, Phase.RETURNING, Phase.LEAVING -> Unit
         }
     }
 
@@ -162,10 +169,29 @@ class PagerComponent(
 
     private fun mayBegin() = phase == Phase.IDLE && request != null && stage != null
 
-    private fun begin(top: Float) {
+    private fun jump(visible: Float) {
+        val stage = stage ?: return
+        if (phase != Phase.IDLE) return
+        phase = Phase.JUMPING
+        stage.show(webView, visible, alone = true)
+        stage.postDelayed(giveUp, Pager.TIMEOUT_MS)
+    }
+
+    private fun leave(isForward: Boolean) {
+        val stage = stage ?: return
+        phase = Phase.LEAVING
+        val isToLeft = isForward != (request?.rtl ?: false)
+        val width = stage.width.toFloat()
+        stage.slideTo(if (isToLeft) -width else width, 0f) { if (phase == Phase.LEAVING) finish() }
+    }
+
+    private fun begin(touch: PagerTouch) {
         phase = Phase.DRAGGING
         pausedRefresh = (webView.parent as? View)?.takeIf { it.isEnabled }?.apply { isEnabled = false }
-        stage?.show(webView, top * webView.resources.displayMetrics.density)
+        stage?.run {
+            show(webView, touch.visible)
+            align(webView, touch)
+        }
     }
 
     private fun moveTo(offset: Float) {
@@ -234,6 +260,7 @@ class PagerComponent(
 internal data class PagerRequest(
     val previous: String? = null,
     val next: String? = null,
+    val position: Double? = null,
     val rtl: Boolean = false,
     val haptic: String? = null,
     val again: Boolean = false
@@ -250,9 +277,22 @@ internal data class PagerRequest(
     }
 }
 
-/** pager's "touch": [top] is in CSS px from the top of the document. */
+/**
+ * pager's "touch" (and "jump", with [visible] alone), in CSS px: where the
+ * pager starts from the [top] of the document, where it starts showing on
+ * screen, and the row there.
+ */
 @Serializable
-internal data class PagerTouch(val turns: Boolean = false, val top: Float = 0f) {
+internal data class PagerTouch(
+    val turns: Boolean = false,
+    val top: Float = 0f,
+    val visible: Float = 0f,
+    val at: Row? = null
+) {
+    /** A row of the page's (an hour), and where it is on screen. */
+    @Serializable
+    data class Row(val value: Double, val y: Double)
+
     companion object {
         fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "pager")
     }
@@ -308,6 +348,10 @@ internal object Pager {
           return page ? page.getBoundingClientRect().top + window.scrollY : null
         })()
     """.trimIndent()
+
+    /** Has a neighbour open at the row this page is at (bridgekit--pager-web). */
+    fun alignScript(row: PagerTouch.Row) =
+        "document.dispatchEvent(new CustomEvent('bridgekit--pager:align', { detail: { value: ${row.value}, y: ${row.y} } }))"
 }
 
 /**
@@ -318,7 +362,7 @@ internal object Pager {
 internal class PagerDrag(
     private val webView: WebView,
     private val mayBegin: () -> Boolean,
-    private val onBegin: (top: Float) -> Unit,
+    private val onBegin: (touch: PagerTouch) -> Unit,
     private val onMove: (offset: Float) -> Unit,
     private val onLetGo: (offset: Float, velocity: Float) -> Unit,
     private val onCancel: () -> Unit
@@ -373,8 +417,8 @@ internal class PagerDrag(
         val x = event.rawX - downX
         val y = event.rawY - downY
         if (abs(y) > slop && abs(y) >= abs(x) || touch?.turns == false) declined = true
-        val top = touch?.top
-        if (declined || top == null || abs(x) <= slop || abs(x) <= abs(y) || !mayBegin()) return false
+        val touch = touch
+        if (declined || touch == null || abs(x) <= slop || abs(x) <= abs(y) || !mayBegin()) return false
 
         dragging = true
         startX = event.rawX
@@ -384,7 +428,7 @@ internal class PagerDrag(
             webView.onTouchEvent(it)
             it.recycle()
         }
-        onBegin(top)
+        onBegin(touch)
         return true
     }
 
@@ -473,11 +517,11 @@ internal class PagerStage(
         next = null
     }
 
-    /** Puts a picture of the page over it, from [top] (px from the top of the document) down. */
-    fun show(webView: WebView, top: Float) {
+    /** Puts a picture of the page over it, from [visible] (CSS px on screen) down; [alone], without the neighbours. */
+    fun show(webView: WebView, visible: Float, alone: Boolean = false) {
         hidePicture()
         if (width == 0 || height == 0) return
-        clipBounds = Rect(0, (top - webView.scrollY).roundToInt().coerceIn(0, height), width, height)
+        clipBounds = Rect(0, (visible * resources.displayMetrics.density).roundToInt().coerceIn(0, height), width, height)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val background = MaterialColors.getColor(this, android.R.attr.colorBackground, Color.WHITE)
         Canvas(bitmap).run {
@@ -490,9 +534,18 @@ internal class PagerStage(
             addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         }
         // Behind a page pulled past its end, or a neighbour still loading.
-        setBackgroundColor(background)
-        listOfNotNull(previous, next).forEach { it.align(webView.scrollY.toFloat(), top) }
+        if (!alone) setBackgroundColor(background)
+        listOfNotNull(previous, next).forEach { it.webView.visibility = if (alone) INVISIBLE else VISIBLE }
         place()
+    }
+
+    /** Scrolls the neighbours to where the page is. */
+    fun align(webView: WebView, touch: PagerTouch) {
+        val top = touch.top * resources.displayMetrics.density
+        listOfNotNull(previous, next).forEach { neighbour ->
+            neighbour.align(webView.scrollY.toFloat(), top)
+            touch.at?.let { neighbour.webView.evaluateJavascript(Pager.alignScript(it), null) }
+        }
     }
 
     fun hidePicture() {
@@ -502,6 +555,7 @@ internal class PagerStage(
         picture = null
         background = null
         clipBounds = null
+        listOfNotNull(previous, next).forEach { it.webView.visibility = VISIBLE }
         offset = 0f
     }
 

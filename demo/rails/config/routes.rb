@@ -7,6 +7,7 @@ Rails.application.routes.draw do
 
   # What the demo pages post to.
   post "echo", to: "demo#echo", as: :echo
+  post "menu", to: "demo#menu", as: :menu
   post "uploads", to: "demo#upload", as: :uploads
   get "files/sample.pdf", to: "demo#sample_pdf", as: :sample_pdf
   get "files/sample.ics", to: "demo#sample_ics", as: :sample_ics

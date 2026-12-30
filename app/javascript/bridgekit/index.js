@@ -21,6 +21,7 @@ import LogoController from "bridgekit/controllers/logo_controller"
 import MapsController from "bridgekit/controllers/maps_controller"
 import MenuController from "bridgekit/controllers/menu_controller"
 import NavButtonController from "bridgekit/controllers/nav_button_controller"
+import OverscrollController from "bridgekit/controllers/overscroll_controller"
 import PagerController from "bridgekit/controllers/pager_controller"
 import PagerWebController from "bridgekit/controllers/pager_web_controller"
 import PermissionsController from "bridgekit/controllers/permissions_controller"
@@ -45,6 +46,7 @@ import StripePaymentController from "bridgekit/controllers/stripe_payment_contro
 import SubtitleController from "bridgekit/controllers/subtitle_controller"
 import TabActionController from "bridgekit/controllers/tab_action_controller"
 import TabBadgeController from "bridgekit/controllers/tab_badge_controller"
+import TabsController from "bridgekit/controllers/tabs_controller"
 import ThemeController from "bridgekit/controllers/theme_controller"
 import TitleMenuController from "bridgekit/controllers/title_menu_controller"
 import ToastController from "bridgekit/controllers/toast_controller"
@@ -71,6 +73,7 @@ export const controllers = {
   "bridgekit--maps": MapsController,
   "bridgekit--menu": MenuController,
   "bridgekit--nav-button": NavButtonController,
+  "bridgekit--overscroll": OverscrollController,
   "bridgekit--pager": PagerController,
   "bridgekit--pager-web": PagerWebController,
   "bridgekit--permissions": PermissionsController,
@@ -95,6 +98,7 @@ export const controllers = {
   "bridgekit--subtitle": SubtitleController,
   "bridgekit--tab-action": TabActionController,
   "bridgekit--tab-badge": TabBadgeController,
+  "bridgekit--tabs": TabsController,
   "bridgekit--theme": ThemeController,
   "bridgekit--title-menu": TitleMenuController,
   "bridgekit--toast": ToastController,

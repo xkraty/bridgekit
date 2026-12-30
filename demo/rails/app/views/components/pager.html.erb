@@ -5,9 +5,19 @@
   link = ->(date) { component_path("pager", day: date.iso8601) if (date - today).abs <= 14 }
 %>
 
-<p>Above the pager: this line stays.</p>
+<div style="position:sticky;top:0;z-index:1;background:Canvas;padding:.5rem 0">
+  <p>Above the pager: this stays.</p>
+  <nav style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center">
+    <% (today - 3..today + 3).each do |date| %>
+      <%= link_to date.strftime("%a %-d"), component_path("pager", day: date.iso8601), data: Bridgekit::Pager.show %>
+    <% end %>
+    <input type="date" aria-label="Jump to a day" min="<%= today - 14 %>" max="<%= today + 14 %>"
+           <%= tag.attributes(data: Bridgekit::Pager.show(url: component_path("pager", day: "{value}"))) %>>
+  </nav>
+  <style>a[aria-current="page"] { font-weight: 700; text-decoration: none }</style>
+</div>
 
-<%= render Bridgekit::Pager.new(label: day.strftime("%A %-d %B"), previous: link.(day - 1), previous_label: "‹ Previous day",
+<%= render Bridgekit::Pager.new(label: day.strftime("%A %-d %B"), position: day.jd, previous: link.(day - 1), previous_label: "‹ Previous day",
                                 next: link.(day + 1), next_label: "Next day ›") do %>
   <div class="card">
     <h2><%= day.strftime("%A %-d %B") %></h2>
@@ -25,8 +35,8 @@
   <% end %>
 
   <ul class="list">
-    <% (day.yday % 9 + 6).times do |index| %>
-      <li><a href="<%= next_component_path("pager", from: "a booking") %>"><%= format("%02d:00", 8 + index) %> · Booking <%= index + 1 %></a></li>
+    <% 24.times do |index| %>
+      <li data-bridgekit-pager-at="<%= index * 60 %>"<%= ' style="padding-bottom:3rem"'.html_safe if (index + day.yday) % 4 == 0 %>><a href="<%= next_component_path("pager", from: "a booking") %>"><%= format("%02d:00", index) %> · Booking <%= index + 1 %></a></li>
     <% end %>
   </ul>
 

@@ -1,10 +1,10 @@
 // node --test test/javascript/ — which drags turn a pager's page.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { isPlainClick, mayTurn, touchPayload } from "../../app/javascript/bridgekit/helpers/pager.js"
+import { isPlainClick, mayTurn, rowShown, scrollToRow, touchPayload, visibleTop } from "../../app/javascript/bridgekit/helpers/pager.js"
 
 // Just enough of an element: a parent chain, a box, and a class to ignore.
-function element({ parent = null, ignored = false, scrollWidth = 100, overflowX = "visible", top = 0 } = {}) {
+function element({ parent = null, ignored = false, scrollWidth = 100, overflowX = "visible", top = 0, bottom = top, rows = [] } = {}) {
   return {
     parentElement: parent, scrollWidth, clientWidth: 100, overflowX,
     contains(other) {
@@ -15,7 +15,8 @@ function element({ parent = null, ignored = false, scrollWidth = 100, overflowX 
       for (let node = this; node; node = node.parentElement) if (node.ignored) return node
       return null
     },
-    getBoundingClientRect: () => ({ top }),
+    getBoundingClientRect: () => ({ top, bottom, left: 0, width: 100 }),
+    querySelectorAll: () => rows,
     ignored
   }
 }
@@ -50,11 +51,31 @@ test("a drag on what scrolls sideways doesn't; on what is only clipped it does",
 })
 
 test("touchPayload measures the pager from the top of the document", () => {
-  const view = { scrollY: 200, getComputedStyle: styleOf, getSelection: () => ({ isCollapsed: true }) }
+  const view = { scrollY: 200, document: { elementFromPoint: () => page }, getComputedStyle: styleOf, getSelection: () => ({ isCollapsed: true }) }
   const one = { target: page, touches: [ { clientY: 100 } ] }
-  assert.deepEqual(touchPayload(one, page, view), { turns: true, top: 280 })
+  assert.deepEqual(touchPayload(one, page, view), { turns: true, top: 280, visible: 80, at: null })
   assert.equal(touchPayload({ ...one, touches: [ ...one.touches, { clientY: 1 } ] }, page, view).turns, false)
   assert.equal(touchPayload(one, page, { ...view, getSelection: () => ({ isCollapsed: false }) }).turns, false)
+})
+
+test("the pager shows from under a sticky header", () => {
+  const scrolled = element({ parent: body, top: -300 })
+  const header = element({ parent: body, bottom: 90 })
+  const button = element({ parent: header, bottom: 60 })
+  assert.equal(visibleTop(scrolled, { elementFromPoint: (x, y) => y < 90 ? button : scrolled }), 90)
+  assert.equal(visibleTop(scrolled, { elementFromPoint: () => scrolled }), 0)
+  assert.equal(visibleTop(page, { elementFromPoint: () => null }), 80)
+})
+
+test("the next page opens at the same row", () => {
+  const row = (at, top) => ({ ...element({ top, bottom: top + 50 }), dataset: { bridgekitPagerAt: String(at) } })
+  const day = element({ rows: [ row(540, 20), row(600, 70), row(660, 120) ] })
+  assert.deepEqual(rowShown(day, 90), { value: 600, y: 70 })
+  const next = element({ rows: [ row(480, 300), row(570, 500), row(690, 900) ] })
+  assert.equal(scrollToRow(next, { value: 600, y: 70 }, 0), 430)
+  assert.equal(scrollToRow(next, { value: 60, y: 70 }, 0), 230)
+  assert.equal(rowShown(element(), 0), null)
+  assert.equal(scrollToRow(element(), { value: 1, y: 0 }, 0), null)
 })
 
 test("a click for a new tab stays the browser's", () => {

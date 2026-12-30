@@ -4,5 +4,11 @@
     <style name="Theme.BridgekitDemo" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/brand</item>
         <item name="colorOnPrimary">@color/brand_on</item>
+        <item name="toolbarStyle">@style/Widget.BridgekitDemo.Toolbar</item>
+    </style>
+
+    <!-- Hotwire Native's back arrow and close icon are plain black: this shows them in dark mode too. -->
+    <style name="Widget.BridgekitDemo.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="navigationIconTint">?attr/colorOnSurface</item>
     </style>
 </resources>

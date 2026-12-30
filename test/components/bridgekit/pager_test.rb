@@ -34,7 +34,7 @@ module Bridgekit
 
       pager = page.find("turbo-frame#week > .bridgekit-pager.calendar")
       assert_equal "bridgekit--pager bridgekit--pager-web clock", pager["data-controller"]
-      assert_equal "bridgekit--pager-web:failed->bridgekit--pager#failed x->clock#y", pager["data-action"]
+      assert_equal "bridgekit--pager-web:turning->bridgekit--pager#turning bridgekit--pager-web:failed->bridgekit--pager#failed x->clock#y", pager["data-action"]
     end
 
     test "each page plays a selection haptic, or another type, or none" do
@@ -42,6 +42,17 @@ module Bridgekit
       assert_selector "[data-bridgekit--pager-haptic-value='selection']"
       render_inline(Pager.new(haptic: nil)) { "" }
       assert_no_selector "[data-bridgekit--pager-haptic-value]"
+    end
+
+    test "position: goes to the native half" do
+      render_inline(Pager.new(position: 2461405)) { "" }
+      assert_selector "[data-bridgekit--pager-position-value='2461405']"
+    end
+
+    test "show is a link's or a field's data" do
+      assert_equal({ bridgekit_pager_show: "pager" }, Pager.show)
+      assert_equal({ x: 1, bridgekit_pager_show: "week", bridgekit_pager_url: "/days?day={value}" },
+                   Pager.show(id: "week", url: "/days?day=%7Bvalue%7D", data: { x: 1 }))
     end
 
     private

@@ -23,13 +23,51 @@ export function mayTurn(target, page, y, styleOf = globalThis.getComputedStyle) 
   return true
 }
 
-// "touch"'s data: whether the drag may turn the page, and where the pager's
-// content starts, in CSS px from the top of the document.
+// How far down the screen the pager starts showing, in CSS px: its own top,
+// or the bottom of what stays over it (a sticky header).
+export function visibleTop(page, root = globalThis.document) {
+  const { top, left, width } = page.getBoundingClientRect()
+  let y = Math.max(0, top)
+  for (let covers = 0; covers < 5; covers++) {
+    let over = root.elementFromPoint(left + width / 2, y + 1)
+    if (!over || page.contains(over) || over.contains(page)) break
+    while (over.parentElement && !over.parentElement.contains(page)) over = over.parentElement
+    const { bottom } = over.getBoundingClientRect()
+    if (bottom <= y) break
+    y = bottom
+  }
+  return y
+}
+
+const rowsOf = page => [ ...page.querySelectorAll("[data-bridgekit-pager-at]") ]
+const valueOf = row => Number(row.dataset.bridgekitPagerAt)
+
+// The row at the top of what shows (an hour of the day), as its value and
+// where it is on screen; null in a page that marks none.
+export function rowShown(page, visible) {
+  const row = rowsOf(page).find(row => row.getBoundingClientRect().bottom > visible + 8)
+  return row ? { value: valueOf(row), y: row.getBoundingClientRect().top } : null
+}
+
+// How far to scroll a page so its row of that value, or the last one before
+// it, is where the other page's was. null when it marks none.
+export function scrollToRow(page, { value, y }, scrollY = globalThis.scrollY) {
+  const rows = rowsOf(page)
+  const row = rows.filter(row => valueOf(row) <= value).at(-1) ?? rows[0]
+  return row ? Math.max(0, row.getBoundingClientRect().top + scrollY - y) : null
+}
+
+// "touch"'s data: whether the drag may turn the page, where the pager's
+// content starts from the top of the document, where it starts showing on
+// screen, and the row there.
 export function touchPayload({ target, touches }, page, view = globalThis) {
   const selecting = view.getSelection?.()?.isCollapsed === false
+  const visible = visibleTop(page, view.document)
   return {
     turns: touches.length === 1 && !selecting && mayTurn(target, page, touches[0].clientY, view.getComputedStyle),
-    top: page.getBoundingClientRect().top + (view.scrollY || 0)
+    top: page.getBoundingClientRect().top + (view.scrollY || 0),
+    visible,
+    at: rowShown(page, visible)
   }
 }
 

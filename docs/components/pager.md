@@ -31,6 +31,7 @@ For actions under a list row, see [swipe](swipe.md).
 | Option | Default | Meaning |
 |---|---|---|
 | `previous:`, `next:` | none | The URLs of the pages on either side. Leave one out at an end: the content resists the swipe and springs back. |
+| `position:` | none | A number that grows from page to page (`@day.jd`), so a [jump](#jumping-to-a-page) slides the right way. |
 | `previous_label:`, `next_label:` | "Previous", "Next" | The links' text, in browsers and for screen readers. Pass translations. |
 | `label:` | none | What this page is ("Wednesday 30 December"): the pager's accessible name, also sent with `change`. |
 | `id:` | `"pager"` | The Turbo Frame's id. The same on every page the pager moves between. |
@@ -43,6 +44,37 @@ same `id:`, and its own `previous:` and `next:`.
 
 Put the pager last on the page: in the apps everything from its top to the
 bottom of the screen slides. One pager per page.
+
+## Jumping to a page
+
+A header above the pager, such as a week, turns it to any page:
+
+```erb
+<% @week.each do |date| %>
+  <%= link_to date.day, day_path(date), data: Bridgekit::Pager.show %>
+<% end %>
+<%= f.date_field :day, data: Bridgekit::Pager.show(url: day_path("{value}")) %>
+```
+
+`show` takes the pager's `id:` when it isn't `"pager"`. On a link it shows
+the link's page; on a field, with `url:`, the page of the value picked. The
+link to the page that shows gets `aria-current="page"`, after a swipe too,
+to style in CSS. In the apps the old page slides away over the new one.
+
+A sticky or fixed header stays still as well: the pages slide under it.
+
+## Opening at the same row
+
+Pages are the same height down as the one they replace. Where rows differ in
+height, mark them with a number, such as the minutes since midnight, and the
+next page opens with the same one at the top, or the last before it:
+
+```erb
+<li data-bridgekit-pager-at="540">9:00</li>
+```
+
+A page opened from elsewhere starts at its row with
+`data-bridgekit-pager-start`, if any, under the row's `scroll-margin-top`.
 
 ## Behaviour
 
@@ -101,14 +133,19 @@ mark_as_read unless request.headers["X-Sec-Purpose"] == "prefetch"
 The pages' scripts run in the spare web views too, but no native component
 answers there.
 
+The pages loaded ahead only need the pager: a page may leave out its header
+when `X-Sec-Purpose` is `prefetch`, and for the frame's own request
+(`turbo_frame_request?`).
+
 ## Messages
 
 Web → native:
 
 | Event | Data |
 |---|---|
-| `connect` | `{ previous: string \| null, next: string \| null, rtl: boolean, haptic: string \| null, again: boolean }`: absolute URLs. Sent once the page is painted, so also after every page turned, and when the URLs change. |
-| `touch` | `{ turns: boolean, top: number }`, for every finger that goes down: whether a drag from there may turn the page, and where the pager's content starts, in CSS px from the top of the document |
+| `connect` | `{ previous: string \| null, next: string \| null, position: number \| null, rtl: boolean, haptic: string \| null, again: boolean }`: absolute URLs. Sent once the page is painted, so also after every page turned, and when the URLs change. |
+| `touch` | `{ turns: boolean, top: number, visible: number, at: { value, y } \| null }`, for every finger that goes down, in CSS px: whether a drag from there may turn the page; where the pager starts from the top of the document, and where it starts showing on screen, under a sticky header; and the marked row there |
+| `jump` | `{ visible: number }`: the page is loading another by itself, from a link. A `connect` or `failed` follows. |
 | `failed` | `{}`: the page asked for couldn't be loaded |
 | `disconnect` | `{}` |
 

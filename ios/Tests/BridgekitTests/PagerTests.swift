@@ -60,7 +60,7 @@ struct PagerTests {
 
     @Test func onlyThePagersContentMoves() throws {
         receive("connect", Self.wednesday)
-        receive("touch", #"{"turns":true,"top":120}"#)
+        receive("touch", #"{"turns":true,"top":120,"visible":120,"at":null}"#)
         component.begin()
         component.drag(to: -100)
 
@@ -112,6 +112,34 @@ struct PagerTests {
         try await eventually { component.phase == .idle }
         #expect(component.stage?.offset == 0)
         #expect(component.request?.next == "about:blank#thu")
+    }
+
+    @Test func aJumpSlidesThePictureAwayOverTheNewPage() async throws {
+        receive("connect", #"{"previous":"about:blank#tue","next":"about:blank#thu","position":10}"#)
+        receive("jump", #"{"visible":90}"#)
+        let stage = try #require(component.stage)
+        #expect(component.phase == .jumping)
+        #expect(stage.frame.minY == 90)
+        #expect(stage.picture != nil)
+        #expect(stage.after?.webView.isHidden == true)
+        #expect(stage.backgroundColor == .clear)
+
+        receive("disconnect")
+        receive("connect", #"{"previous":"about:blank#a","next":"about:blank#b","position":3}"#)
+        #expect(component.phase == .leaving || UIAccessibility.isReduceMotionEnabled)
+        #expect(stage.offset == 400 || UIAccessibility.isReduceMotionEnabled)
+        try await eventually { component.phase == .idle }
+        #expect(stage.picture == nil)
+        #expect(stage.after?.webView.isHidden == false)
+        #expect(bridge.replies.isEmpty)
+    }
+
+    @Test func aJumpThatFailsShowsThePageAgain() {
+        receive("connect", Self.wednesday)
+        receive("jump", #"{"visible":0}"#)
+        receive("failed")
+        #expect(component.phase == .idle)
+        #expect(component.stage?.picture == nil)
     }
 
     @Test func anEndResistsAndNeverTurns() async throws {
