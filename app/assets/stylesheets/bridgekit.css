@@ -60,6 +60,28 @@
     -webkit-touch-callout: none;
   }
 
+  /* pager: a link either side in browsers. In the apps a swipe turns the
+     page, and the links are only there for VoiceOver and TalkBack. */
+  .bridgekit-pager__nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+  }
+  .bridgekit-pager__link--above::before { content: "↑ " / ""; }
+  .bridgekit-pager__link--below::before { content: "↓ " / ""; }
+  .bridgekit-pager__link--next { margin-inline-start: auto; }
+  [data-bridge-components~="pager"] .bridgekit-pager { position: relative; }
+  [data-bridge-components~="pager"] .bridgekit-pager__nav {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  turbo-frame:has(> .bridgekit-pager) { display: block; }
+
   /* The other way round: the contact picker and contacts have no web
      version, so they show only where the app registered the native half.
      data-bridgekit-requires="contacts" (or any component's name) hides any
@@ -119,6 +141,7 @@
   :root:not([data-bridge-components~="shortcuts"]) [data-bridgekit-requires~="shortcuts"],
   :root:not([data-bridge-components~="app-update"]) [data-bridgekit-requires~="app-update"],
   :root:not([data-bridge-components~="section-index"]) [data-bridgekit-requires~="section-index"],
+  :root:not([data-bridge-components~="pager"]) [data-bridgekit-requires~="pager"],
   :root:not([data-bridge-components~="swipe-gesture"]) [data-bridgekit-requires~="swipe-gesture"] {
     display: none !important;
   }

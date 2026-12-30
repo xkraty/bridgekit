@@ -24,6 +24,8 @@ import MapsController from "bridgekit/controllers/maps_controller"
 import MenuController from "bridgekit/controllers/menu_controller"
 import NavButtonController from "bridgekit/controllers/nav_button_controller"
 import OverscrollController from "bridgekit/controllers/overscroll_controller"
+import PagerController from "bridgekit/controllers/pager_controller"
+import PagerWebController from "bridgekit/controllers/pager_web_controller"
 import PermissionsController from "bridgekit/controllers/permissions_controller"
 import PreviewController from "bridgekit/controllers/preview_controller"
 import PushController from "bridgekit/controllers/push_controller"
@@ -77,6 +79,8 @@ export const controllers = {
   "bridgekit--menu": MenuController,
   "bridgekit--nav-button": NavButtonController,
   "bridgekit--overscroll": OverscrollController,
+  "bridgekit--pager": PagerController,
+  "bridgekit--pager-web": PagerWebController,
   "bridgekit--permissions": PermissionsController,
   "bridgekit--preview": PreviewController,
   "bridgekit--push": PushController,
