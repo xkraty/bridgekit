@@ -328,7 +328,7 @@ internal object DayPagerScript {
     """.trimIndent()
 
     val MINUTE = """
-        (() => { const row = $ROWS.find((row) => row.getBoundingClientRect().bottom > 8); return row ? Number(row.dataset.dayPagerMinute) : null })()
+        (() => { const row = $ROWS.find((row) => row.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(row).scrollMarginTop) || 0) > 8); return row ? Number(row.dataset.dayPagerMinute) : null })()
     """.trimIndent()
 
     fun scrollTo(minute: Int) = """

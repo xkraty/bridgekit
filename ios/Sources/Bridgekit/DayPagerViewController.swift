@@ -187,7 +187,7 @@ final class DayPagerViewController: UIViewController {
     private func rendered(_ page: DayPage) {
         guard page.fresh else { return }
         page.fresh = false
-        page.scroll(to: DayPagerScript.start)
+        page.webView.evaluateJavaScript(DayPagerScript.start)
         if page === pages[1], turn != nil { slideIn() }
     }
 
@@ -225,7 +225,7 @@ final class DayPagerViewController: UIViewController {
         guard pages.count == 3 else { return }
         pages[1].webView.evaluateJavaScript(DayPagerScript.minute) { [weak self] result, _ in
             guard let self, pages.count == 3, let minute = (result as? NSNumber)?.intValue else { return }
-            for page in [pages[0], pages[2]] { page.scroll(to: DayPagerScript.row(at: minute)) }
+            for page in [pages[0], pages[2]] { page.webView.evaluateJavaScript(DayPagerScript.scroll(to: minute)) }
         }
     }
 
@@ -358,17 +358,6 @@ final class DayPage {
         webView.evaluateJavaScript("window.Turbo ? Turbo.visit(location.href, { action: 'replace' }) : location.reload()")
     }
 
-    /// To the row a DayPagerScript finds, natively, so it is there at once
-    /// whether the page is on screen or beside it.
-    func scroll(to row: String) {
-        webView.evaluateJavaScript(row) { [weak self] result, _ in
-            guard let scrollView = self?.webView.scrollView, let top = (result as? NSNumber)?.doubleValue else { return }
-            let inset = scrollView.adjustedContentInset
-            let last = scrollView.contentSize.height + inset.bottom - scrollView.bounds.height
-            scrollView.contentOffset.y = max(-inset.top, min(top - inset.top, last))
-        }
-    }
-
     func remove() {
         detach(controller)
         controller = nil
@@ -405,22 +394,28 @@ final class DayPageController: HotwireWebViewController {
 enum DayPagerScript {
     private static let rows = #"[...document.querySelectorAll("[data-day-pager-minute]")]"#
 
-    /// Where a row goes on the page: under its scroll-margin-top, if it has one.
-    private static let top = "row.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(row).scrollMarginTop) || 0)"
+    /// Puts a row at the top, under its scroll-margin-top if it has one. The
+    /// page scrolls itself, so it works beside the screen too.
+    private static let show = "window.scrollTo(0, Math.max(0, row.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(row).scrollMarginTop) || 0)))"
 
     /// The time at the top of the screen; null without marked rows.
     static let minute = """
-    (() => { const row = \(rows).find((row) => row.getBoundingClientRect().bottom > 8); return row ? Number(row.dataset.dayPagerMinute) : null })()
+    (() => { const row = \(rows).find((row) => row.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(row).scrollMarginTop) || 0) > 8); return row ? Number(row.dataset.dayPagerMinute) : null })()
     """
 
-    /// Where the row at a time is on the page, in points from its top.
-    static func row(at minute: Int) -> String {
+    static func scroll(to minute: Int) -> String {
         """
-        (() => { const row = \(rows).findLast((row) => Number(row.dataset.dayPagerMinute) <= \(minute)); return row ? \(top) : null })()
+        (() => { const row = \(rows).findLast((row) => Number(row.dataset.dayPagerMinute) <= \(minute)); if (row) \(show) })()
         """
     }
 
+    /// The first day can be drawn before the pager has a size, and would lose
+    /// its place on getting one: it waits for that.
     static let start = """
-    (() => { const row = document.querySelector("[data-day-pager-start]"); return row ? \(top) : null })()
+    (() => {
+      const open = () => { const row = document.querySelector("[data-day-pager-start]"); if (row) \(show) }
+      if (window.innerHeight > 0) open()
+      else window.addEventListener("resize", open, { once: true })
+    })()
     """
 }
