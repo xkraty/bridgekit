@@ -1,0 +1,34 @@
+<%
+  today = Date.current
+  day = Date.iso8601(params[:day].to_s) rescue today
+  day = day.clamp(today - 14, today + 14)
+  link = ->(date) { component_path("pager", day: date.iso8601) if (date - today).abs <= 14 }
+%>
+
+<p>Above the pager: this line stays.</p>
+
+<%= render Bridgekit::Pager.new(label: day.strftime("%A %-d %B"), previous: link.(day - 1), previous_label: "‹ Previous day",
+                                next: link.(day + 1), next_label: "Next day ›") do %>
+  <div class="card">
+    <h2><%= day.strftime("%A %-d %B") %></h2>
+    <p><%= day == today ? "Today" : "#{pluralize((day - today).to_i.abs, "day")} #{day > today ? "from now" : "ago"}" %></p>
+  </div>
+
+  <div class="card" style="display:flex;gap:.5rem;overflow-x:auto">
+    <% (8..20).each do |hour| %><span style="padding:.4rem .7rem;white-space:nowrap"><%= hour %>:00</span><% end %>
+  </div>
+  <div class="card"><label>Zoom <input type="range" style="width:100%"></label></div>
+
+  <%= render Bridgekit::Swipe.new do |swipe| %>
+    <% swipe.with_trailing_action label: "Call", href: "tel:600000000", tone: :info %>
+    <div class="card">Swipe this row for its own action</div>
+  <% end %>
+
+  <ul class="list">
+    <% (day.yday % 9 + 6).times do |index| %>
+      <li><a href="<%= next_component_path("pager", from: "a booking") %>"><%= format("%02d:00", 8 + index) %> · Booking <%= index + 1 %></a></li>
+    <% end %>
+  </ul>
+
+  <%= render "intro" %>
+<% end %>

@@ -1,0 +1,570 @@
+//
+//  PagerComponent.swift
+//  Bridgekit
+//
+//  The native half of "pager": swiping sideways between pages of the same
+//  kind (days, weeks, clients). The web half is bridgekit--pager (rendered
+//  by Bridgekit::Pager); contract in docs/components/pager.md.
+//
+//  Web → native:
+//    "connect"    { previous?, next?, rtl, haptic?, again }  the URLs on either side
+//    "touch"      { turns, top }  a finger went down on the page
+//    "failed"     {}  the page asked for couldn't be loaded
+//    "disconnect" {}
+//  Native → web, as the reply to "connect", when a swipe is let go:
+//    { direction: "previous" | "next" }  the web loads that page into its frame
+//
+//  Two spare web views hold the neighbours, off either side of the screen. A
+//  sideways drag puts a picture of the page over it and moves the three
+//  together, like a paging UIScrollView. Letting go past the middle, or with
+//  a flick, asks the web for that page and slides the rest of the way; the
+//  neighbour stays on screen until the web has painted the same page under
+//  it. With no page on that side the content resists and springs back.
+//
+//  Only the pager's content moves: what the page has above it stays, and so
+//  does the screen. Up and down stays the page's scroll, and the back swipe
+//  from the screen's edge still works.
+//
+
+import HotwireNative
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
+import WebKit
+
+public final class PagerComponent: BridgeComponent {
+    override public nonisolated class var name: String { "pager" }
+
+    enum Phase: Equatable {
+        case idle
+        case dragging
+        /// Let go towards a page, asked of the web. `from` is what was on
+        /// either side: the new page says something else.
+        case turning(from: Pager.Sides, painted: Bool, settled: Bool)
+        case returning
+    }
+
+    private(set) var phase = Phase.idle
+    private(set) var request: Pager.Request?
+    private(set) var stage: Pager.Stage?
+    private(set) var pan: Pager.Pan?
+    private var top: CGFloat = 0
+    private var timeout: Task<Void, Never>?
+    private weak var pausedScroll: UIPanGestureRecognizer?
+
+    private var viewController: UIViewController? {
+        delegate?.destination as? UIViewController
+    }
+
+    private var webView: WKWebView? {
+        delegate?.webView
+    }
+
+    override public func onReceive(message: Message) {
+        switch message.event {
+        case "connect":
+            guard let request: Pager.Request = message.data() else { return }
+            connect(request)
+        case "touch":
+            guard let touch: Pager.Touch = message.data() else { return }
+            top = touch.top
+            pan?.answer(turns: touch.turns)
+        case "failed":
+            if case .turning = phase { goBack() }
+        case "disconnect":
+            // The page being turned goes before the new one connects.
+            if case .turning = phase { return }
+            remove()
+        default:
+            logger.warning("Unknown pager event: \(message.event)")
+        }
+    }
+
+    // The spare web views are only kept for the screen that is showing.
+    override public func onViewDidDisappear() {
+        reset()
+        stage?.clear()
+    }
+
+    override public func onViewWillAppear() {
+        if phase == .idle { loadNeighbours() }
+    }
+
+    private func connect(_ request: Pager.Request) {
+        let isRepeat = request.again && request.sides == self.request?.sides
+        self.request = request
+        install()
+
+        switch phase {
+        case .idle:
+            if !isRepeat { loadNeighbours() }
+        case .turning(let from, _, let settled) where request.sides != from:
+            phase = .turning(from: from, painted: true, settled: settled)
+            finishTurn()
+        case .turning, .dragging, .returning:
+            break
+        }
+    }
+
+    private func remove() {
+        request = nil
+        reset()
+        stage?.removeFromSuperview()
+        stage = nil
+        pan?.view?.removeGestureRecognizer(pan!)
+        pan = nil
+    }
+
+    // MARK: The views
+
+    private func install() {
+        guard let view = viewController?.view, pan == nil else { return }
+        let stage = Pager.Stage(attributes: { [weak self] in await self?.pageAttributes() })
+        // Right over the web view, under bridgekit's own buttons and strips.
+        if let webView, let container = view.subviews.first(where: { webView.isDescendant(of: $0) }) {
+            view.insertSubview(stage, aboveSubview: container)
+        } else {
+            view.insertSubview(stage, at: 0)
+        }
+        self.stage = stage
+
+        let pan = Pager.Pan()
+        pan.addTarget(self, action: #selector(panned))
+        pan.mayBegin = { [weak self] velocity in self?.mayBegin(velocity) ?? false }
+        view.addGestureRecognizer(pan)
+        if let navigation = viewController?.navigationController {
+            if let edge = navigation.interactivePopGestureRecognizer { pan.require(toFail: edge) }
+            // iOS 26's back swipe from anywhere waits for the pager's.
+            if #available(iOS 26.0, *) { navigation.interactiveContentPopGestureRecognizer?.require(toFail: pan) }
+        }
+        self.pan = pan
+    }
+
+    private func loadNeighbours() {
+        guard let request, let stage, let webView, let view = viewController?.view else { return }
+        stage.region = Pager.Region(page: webView.convert(webView.bounds, to: view), top: 0)
+        stage.load(request)
+    }
+
+    /// The page's data- attributes on <html>, which say what the app draws:
+    /// a neighbour hides the same elements.
+    private func pageAttributes() async -> String? {
+        try? await webView?.evaluateJavaScript(Pager.attributesScript) as? String
+    }
+
+    // MARK: The drag
+
+    private func mayBegin(_ velocity: CGPoint) -> Bool {
+        guard phase == .idle, let request, let viewController, abs(velocity.x) > abs(velocity.y) else { return false }
+        guard request.url(at: request.direction(of: velocity.x)) == nil else { return true }
+        // At an end, iOS 26's back swipe from anywhere may have the drag.
+        guard #available(iOS 26.0, *), let navigation = viewController.navigationController else { return true }
+        let isLeftToRight = viewController.view.effectiveUserInterfaceLayoutDirection == .leftToRight
+        return navigation.viewControllers.count < 2 || (velocity.x > 0) != isLeftToRight
+    }
+
+    @objc private func panned(_ pan: UIPanGestureRecognizer) {
+        let offset = pan.translation(in: pan.view).x
+        switch pan.state {
+        case .began:
+            begin()
+            drag(to: offset)
+        case .changed:
+            drag(to: offset)
+        case .ended:
+            letGo(at: offset, velocity: pan.velocity(in: pan.view).x)
+        case .cancelled, .failed:
+            if phase == .dragging { goBack() }
+        default:
+            break
+        }
+    }
+
+    func begin() {
+        guard phase == .idle, let stage, let webView, let view = viewController?.view else { return }
+        phase = .dragging
+        // A drag that turns the page doesn't scroll it too.
+        pausedScroll = webView.scrollView.panGestureRecognizer
+        pausedScroll?.isEnabled = false
+
+        let scroll = webView.scrollView
+        stage.region = Pager.Region(page: webView.convert(webView.bounds, to: view),
+                                    top: max(0, top * scroll.zoomScale - scroll.contentOffset.y))
+        stage.show(pictureOf: webView, top: top)
+    }
+
+    func drag(to offset: CGFloat) {
+        guard phase == .dragging, let request, let stage else { return }
+        let hasPage = request.url(at: request.direction(of: offset)) != nil
+        stage.offset = hasPage ? offset : Pager.resisted(offset, width: stage.bounds.width)
+    }
+
+    func letGo(at offset: CGFloat, velocity: CGFloat) {
+        guard phase == .dragging, let request, let stage else { return }
+        let direction = request.direction(of: offset)
+        guard request.url(at: direction) != nil,
+              Pager.turns(offset: offset, velocity: velocity, width: stage.bounds.width) else { return goBack(velocity) }
+
+        phase = .turning(from: request.sides, painted: false, settled: false)
+        if let haptic = request.haptic.flatMap(Haptic.Kind.init(rawValue:)) { Haptic.play(haptic) }
+        // Asked for now rather than once it has slid in: it is usually there
+        // by then.
+        reply(to: "connect", with: Pager.Turn(direction: direction))
+        stage.slide(to: offset < 0 ? -stage.bounds.width : stage.bounds.width, velocity: velocity) { [weak self] in
+            guard let self, case .turning(let from, let painted, _) = phase else { return }
+            phase = .turning(from: from, painted: painted, settled: true)
+            finishTurn()
+        }
+        timeout = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Pager.timeout)
+            guard !Task.isCancelled else { return }
+            self?.finish()
+        }
+    }
+
+    private func goBack(_ velocity: CGFloat = 0) {
+        guard let stage else { return }
+        timeout?.cancel()
+        phase = .returning
+        stage.slide(to: 0, velocity: velocity) { [weak self] in
+            guard let self, phase == .returning else { return }
+            finish()
+        }
+    }
+
+    private func finishTurn() {
+        guard phase == .turning(from: turnedFrom, painted: true, settled: true) else { return }
+        finish()
+    }
+
+    private var turnedFrom: Pager.Sides {
+        if case .turning(let from, _, _) = phase { return from }
+        return Pager.Sides()
+    }
+
+    /// The page itself again, with its own neighbours.
+    private func finish() {
+        reset()
+        loadNeighbours()
+    }
+
+    private func reset() {
+        timeout?.cancel()
+        timeout = nil
+        pausedScroll?.isEnabled = true
+        pausedScroll = nil
+        phase = .idle
+        stage?.hidePicture()
+    }
+}
+
+/// The pieces, apart from the component so they can be tested alone.
+@MainActor
+enum Pager {
+    enum Direction: String, Encodable {
+        case previous, next
+    }
+
+    /// The URLs on either side of a page.
+    struct Sides: Equatable, Sendable {
+        var previous: String?
+        var next: String?
+    }
+
+    struct Request: Decodable, Equatable {
+        var previous: String?
+        var next: String?
+        var rtl = false
+        var haptic: String?
+        var again = false
+
+        init(previous: String? = nil, next: String? = nil, rtl: Bool = false) {
+            self.previous = previous
+            self.next = next
+            self.rtl = rtl
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            previous = try container.decodeIfPresent(String.self, forKey: .previous)
+            next = try container.decodeIfPresent(String.self, forKey: .next)
+            rtl = try container.decodeIfPresent(Bool.self, forKey: .rtl) ?? false
+            haptic = try container.decodeIfPresent(String.self, forKey: .haptic)
+            again = try container.decodeIfPresent(Bool.self, forKey: .again) ?? false
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case previous, next, rtl, haptic, again
+        }
+
+        var sides: Sides { Sides(previous: previous, next: next) }
+
+        /// The page a drag of `offset` brings in: to the left the next one,
+        /// or the previous where the page reads right to left.
+        func direction(of offset: CGFloat) -> Direction {
+            (offset < 0) != rtl ? .next : .previous
+        }
+
+        func url(at direction: Direction) -> URL? {
+            (direction == .next ? next : previous).flatMap(URL.init(string:))
+        }
+    }
+
+    struct Touch: Decodable {
+        let turns: Bool
+        let top: CGFloat
+    }
+
+    struct Turn: Encodable {
+        let direction: Direction
+    }
+
+    /// How long a neighbour waits on screen for the page under it.
+    nonisolated static let timeout: UInt64 = 8_000_000_000
+    /// A flick, in points per second, turns the page however short it was.
+    nonisolated static let flick: CGFloat = 400
+
+    /// Whether letting go there turns the page: with a flick the same way,
+    /// or past the middle without one back.
+    nonisolated static func turns(offset: CGFloat, velocity: CGFloat, width: CGFloat) -> Bool {
+        if abs(velocity) > flick { return offset != 0 && (velocity < 0) == (offset < 0) }
+        return abs(offset) > width / 2
+    }
+
+    /// UIScrollView's rubber band.
+    nonisolated static func resisted(_ offset: CGFloat, width: CGFloat) -> CGFloat {
+        guard width > 0 else { return 0 }
+        let pulled = (1 - 1 / (abs(offset) * 0.55 / width + 1)) * width
+        return offset < 0 ? -pulled : pulled
+    }
+
+    struct Placement: Equatable, Sendable {
+        /// How far the neighbour is scrolled.
+        let scroll: CGFloat
+        /// How far down its web view moves, when it has less above the pager
+        /// than is scrolled away.
+        let down: CGFloat
+    }
+
+    /// Where a neighbour goes so that its pager starts level with the page's.
+    nonisolated static func placement(scroll: CGFloat, top: CGFloat, neighbourTop: CGFloat?) -> Placement {
+        let wanted = scroll + (neighbourTop ?? top) - top
+        return Placement(scroll: max(0, wanted), down: max(0, -wanted))
+    }
+
+    static let attributesScript = "JSON.stringify({ ...document.documentElement.dataset })"
+
+    /// Gives a neighbour the page's attributes (a JSON object) and returns
+    /// where its pager starts.
+    static func prepareScript(_ attributes: String) -> String {
+        """
+        (() => {
+          Object.assign(document.documentElement.dataset, \(attributes))
+          const page = document.querySelector('[data-bridgekit--pager-target~="page"]')
+          return page ? page.getBoundingClientRect().top + window.scrollY : null
+        })()
+        """
+    }
+
+    /// The web view's frame in the screen's view, and how far down it the
+    /// pager starts.
+    struct Region: Equatable {
+        var page = CGRect.zero
+        var top: CGFloat = 0
+    }
+
+    /// The part of the screen that moves: the page's picture, with a
+    /// neighbour on either side. Clear and untouchable, so the page shows and
+    /// works through it until a drag.
+    final class Stage: UIView {
+        var region = Region() {
+            didSet {
+                let top = min(region.top, region.page.height)
+                frame = CGRect(x: region.page.minX, y: region.page.minY + top,
+                               width: region.page.width, height: region.page.height - top)
+                place()
+            }
+        }
+
+        var offset: CGFloat = 0 {
+            didSet { strip.transform = CGAffineTransform(translationX: offset, y: 0) }
+        }
+
+        private(set) var previous: Neighbour?
+        private(set) var next: Neighbour?
+        private(set) var picture: UIView?
+        private let strip = UIView()
+        private let attributes: () async -> String?
+        private var rtl = false
+
+        init(attributes: @escaping () async -> String?) {
+            self.attributes = attributes
+            super.init(frame: .zero)
+            clipsToBounds = true
+            isUserInteractionEnabled = false
+            // The page's own links to either side are what VoiceOver uses.
+            accessibilityElementsHidden = true
+            addSubview(strip)
+        }
+
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        func load(_ request: Request) {
+            rtl = request.rtl
+            previous = neighbour(previous, at: request.url(at: .previous))
+            next = neighbour(next, at: request.url(at: .next))
+            place()
+        }
+
+        func clear() {
+            hidePicture()
+            for neighbour in [previous, next] { neighbour?.webView.removeFromSuperview() }
+            previous = nil
+            next = nil
+        }
+
+        func show(pictureOf webView: WKWebView, top: CGFloat) {
+            hidePicture()
+            let area = CGRect(x: 0, y: webView.bounds.height - bounds.height, width: bounds.width, height: bounds.height)
+            let picture = webView.resizableSnapshotView(from: area, afterScreenUpdates: false, withCapInsets: .zero) ?? UIView()
+            picture.frame = bounds
+            strip.addSubview(picture)
+            self.picture = picture
+            // Behind a page pulled past its end, or a neighbour still loading.
+            backgroundColor = webView.underPageBackgroundColor
+
+            for neighbour in [previous, next].compactMap({ $0 }) {
+                let place = neighbour.align(with: webView.scrollView, top: top)
+                neighbour.webView.frame.origin.y = -region.top + place
+            }
+        }
+
+        func hidePicture() {
+            strip.layer.removeAllAnimations()
+            offset = 0
+            picture?.removeFromSuperview()
+            picture = nil
+            backgroundColor = .clear
+        }
+
+        /// Slides the rest of the way at the finger's speed.
+        func slide(to target: CGFloat, velocity: CGFloat, completion: @escaping @MainActor () -> Void) {
+            let distance = target - offset
+            let speed = distance == 0 ? 0 : velocity / distance
+            UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: max(0, speed),
+                           options: [.allowUserInteraction]) {
+                self.offset = target
+            } completion: { _ in
+                completion()
+            }
+        }
+
+        private func neighbour(_ current: Neighbour?, at url: URL?) -> Neighbour? {
+            guard let url else {
+                current?.webView.removeFromSuperview()
+                return nil
+            }
+            let neighbour = current ?? Neighbour(attributes: attributes)
+            if neighbour.webView.superview == nil { strip.addSubview(neighbour.webView) }
+            neighbour.load(url)
+            return neighbour
+        }
+
+        private func place() {
+            let width = region.page.width
+            for (neighbour, side) in [(previous, rtl ? 1 : -1), (next, rtl ? -1 : 1)] {
+                neighbour?.webView.frame = CGRect(x: CGFloat(side) * width, y: -region.top,
+                                                  width: width, height: region.page.height)
+            }
+        }
+    }
+
+    /// The page on one side, loaded ahead in a web view of its own.
+    final class Neighbour: NSObject, WKNavigationDelegate {
+        let webView: WKWebView
+        private let attributes: () async -> String?
+        private var top: CGFloat?
+
+        init(attributes: @escaping () async -> String?) {
+            self.attributes = attributes
+            // The app's own web view, so the server sees the same app and
+            // the same signed-in person. No bridge answers in it.
+            webView = Hotwire.config.makeWebView()
+            super.init()
+            webView.navigationDelegate = self
+            webView.scrollView.contentInsetAdjustmentBehavior = .never
+        }
+
+        func load(_ url: URL) {
+            top = nil
+            var request = URLRequest(url: url)
+            // What Turbo sends when it loads a page ahead.
+            request.setValue("prefetch", forHTTPHeaderField: "X-Sec-Purpose")
+            webView.load(request)
+        }
+
+        /// Scrolls it level with the page; returns how far down it moves.
+        func align(with scroll: UIScrollView, top: CGFloat) -> CGFloat {
+            let inset = scroll.adjustedContentInset
+            let place = Pager.placement(scroll: scroll.contentOffset.y + inset.top, top: top, neighbourTop: self.top)
+            let own = webView.scrollView
+            own.contentInset = inset
+            let furthest = max(0, own.contentSize.height + inset.top + inset.bottom - own.bounds.height)
+            own.contentOffset.y = min(place.scroll, furthest) - inset.top
+            return place.down
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            Task {
+                let script = Pager.prepareScript(await attributes() ?? "{}")
+                top = (try? await webView.evaluateJavaScript(script) as? NSNumber).map { CGFloat($0.doubleValue) }
+            }
+        }
+    }
+
+    /// A one-finger pan that starts sideways, once the page has said that a
+    /// drag from there may turn it.
+    final class Pan: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
+        var mayBegin: ((CGPoint) -> Bool)?
+        private var turns: Bool?
+
+        init() {
+            super.init(target: nil, action: nil)
+            maximumNumberOfTouches = 1
+            delegate = self
+        }
+
+        /// The page's answer to the finger that went down.
+        func answer(turns: Bool) {
+            self.turns = turns
+            if !turns, state == .possible { state = .failed }
+        }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            if numberOfTouches == 0 { turns = nil }
+            super.touchesBegan(touches, with: event)
+        }
+
+        // Held until the page answers, a few milliseconds.
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+            if turns == true { super.touchesMoved(touches, with: event) }
+        }
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            turns == true && mayBegin?(velocity(in: view)) == true
+        }
+
+        // The page's own recognizers run all along; its scroll is paused
+        // while the pager moves.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            var view = other.view
+            while let current = view {
+                if current is WKWebView { return true }
+                view = current.superview
+            }
+            return false
+        }
+    }
+}

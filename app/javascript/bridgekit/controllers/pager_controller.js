@@ -1,0 +1,73 @@
+// The web half of the "pager" bridge component: swiping sideways between
+// pages, drawn natively. Native halves:
+// ios/Sources/Bridgekit/PagerComponent.swift and
+// android/bridgekit/src/main/java/dev/bridgekit/PagerComponent.kt.
+// Rendered by Bridgekit::Pager; contract in docs/components/pager.md.
+//
+// Web → native:
+//   "connect"    { previous, next, rtl, haptic, again }  the URLs on either
+//                side, or null; sent once the page is painted (so after every
+//                page turned too) and when they change. again: is true on a
+//                repeat, in case the first was dropped
+//   "touch"      { turns, top }  a finger went down: whether dragging it may
+//                turn the page, and where the pager starts in the document
+//   "failed"     {}  the page asked for couldn't be loaded
+//   "disconnect" {}
+// Native → web, as the reply to "connect", when a swipe is let go:
+//   { direction: "previous" | "next" }  clicks that link; bridgekit--pager-web
+//   loads it, and the new page's pager connects
+//
+// The native side plays the haptic itself. Inert in browsers.
+import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
+import { watchItems } from "bridgekit/helpers/items"
+import { touchPayload } from "bridgekit/helpers/pager"
+
+export default class extends BridgeComponent {
+  static component = "pager"
+  static targets = ["nav", "previous", "next", "page"]
+  static values = { haptic: String }
+
+  connect() {
+    super.connect()
+    if (this.hasNavTarget) this.observer = watchItems(this.navTarget, () => this.#show(), { attributes: ["href"] })
+    // On the document: short content leaves bare page below the pager, and a
+    // finger there should turn it too.
+    this.touched = event => this.send("touch", touchPayload(event, this.pageTarget))
+    document.addEventListener("touchstart", this.touched, { passive: true, capture: true })
+    // Two frames on, what connected is on screen: the native side takes its
+    // picture of the page away then.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!this.element.isConnected) return
+      this.#show()
+      // The bridge drops a message whose URL isn't the web view's, which on
+      // Android can lag behind the page's after a replaceState.
+      this.repeat = setTimeout(() => this.#show({ again: true }), 300)
+    }))
+  }
+
+  disconnect() {
+    this.observer?.disconnect()
+    clearTimeout(this.repeat)
+    document.removeEventListener("touchstart", this.touched, { capture: true })
+    super.disconnect()
+    this.send("disconnect")
+  }
+
+  failed() {
+    this.send("failed")
+  }
+
+  #show({ again = false } = {}) {
+    const data = {
+      previous: this.hasPreviousTarget ? this.previousTarget.href : null,
+      next: this.hasNextTarget ? this.nextTarget.href : null,
+      rtl: getComputedStyle(this.element).direction === "rtl",
+      haptic: this.hapticValue || null,
+      again
+    }
+    this.send("connect", data, ({ data: { direction } }) => {
+      const link = direction === "next" ? this.hasNextTarget && this.nextTarget : this.hasPreviousTarget && this.previousTarget
+      link ? link.click() : this.failed()
+    })
+  }
+}

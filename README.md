@@ -44,6 +44,7 @@ bridgekit/
 | `logo` | An image (light and dark) in place of the screen's title | `UIImageView` title view | `ImageView` in the toolbar | [logo](docs/components/logo.md) |
 | `lock` | Locks the app behind Face ID, a fingerprint or the passcode, on launch and after a while away; the page renders the switch | `LocalAuthentication`, a lock window over the app | `BiometricPrompt`, a lock view over the activity | [lock](docs/components/lock.md) |
 | `section-index` | The A–Z strip down the side of a long list: tap or drag to jump to a section | A native index on the trailing edge, like Contacts', with a selection haptic per letter | A native strip at the end edge, with a tick per letter | [section-index](docs/components/section-index.md) |
+| `pager` | Swiping sideways between days, weeks or clients | The page follows the finger with the next one beside it, like Calendar's days, with a selection haptic; what is above it stays | The same, with a tick; what is above it stays | [pager](docs/components/pager.md) |
 | `swipe` | Actions under a list row, shown by dragging it sideways; a long swipe runs one | The page's own row, with a selection haptic, the native confirm, and iOS 26's back swipe kept off the row | The page's own row, with a tick and the native confirm | [swipe](docs/components/swipe.md) |
 | `toolbar` | A detail screen's actions along the bottom: a group of up to three, a "⋯" menu, one primary apart | The navigation controller's `UIToolbar` (Liquid Glass groups on iOS 26) | A floating pill of icon (or text) buttons and a FAB | [toolbar](docs/components/toolbar.md) |
 | `search` | A search bar in the navigation bar that drives the page's search form as you type | `UISearchController` in the navigation item, or a button in the bottom toolbar (iOS 26) | A `SearchView` toolbar action | [search](docs/components/search.md) |
@@ -309,6 +310,20 @@ Native in the apps, with a selection haptic per letter (`haptic:`): the
 page only scrolls. Browsers get the `<nav>` as a web strip that works the
 same way, styled and placed by the app. Entries without `href:` are dimmed
 placeholders; scrubbing over one lands on the nearest live entry.
+
+### pager
+
+```erb
+<%= render Bridgekit::Pager.new(label: l(@day, format: :long),
+      previous: day_path(@day - 1), previous_label: "Previous day",
+      next: day_path(@day + 1), next_label: "Next day") do %>
+  <%= render @day_entries %>
+<% end %>
+```
+
+Swiping turns the page: only the pager's content moves, from the neighbour's
+URL, and the screen stays. Leave out `previous:` or `next:` at an end.
+Browsers get a link to either side.
 
 ### swipe
 
