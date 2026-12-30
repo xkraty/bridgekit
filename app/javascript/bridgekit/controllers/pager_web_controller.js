@@ -19,11 +19,27 @@
 //   bridgekit--pager-web:failed   on the pager, when it couldn't be loaded, with
 //     { leaving }: whether what came instead is shown whole
 import { Controller } from "@hotwired/stimulus"
-import { askedElsewhere, isPlainClick, rowShown, scrollToRow, visibleTop } from "bridgekit/helpers/pager"
+import { askedElsewhere, isPlainClick, pagerSource, rowShown, scrollToRow, visibleTop } from "bridgekit/helpers/pager"
 
 // Whether this page was loaded, rather than visited by Turbo.
 let isLoaded = true
 globalThis.addEventListener?.("turbo:visit", () => { isLoaded = false })
+
+// As this file runs before any controller connects, the page is still as it
+// came. In a page loaded ahead, the native side asks for it.
+const source = pagerSource(globalThis.document)
+globalThis.document?.addEventListener("bridgekit--pager:source", ({ detail }) => { detail.html = source })
+
+// Going back to a saved page, Android gives it the URL the screen opened
+// with, not the one of the page turned to. Put back before the page is drawn:
+// the bridge drops what a component (a nav button, segments) sends as it
+// connects if the URL changes right after.
+globalThis.document?.addEventListener("turbo:before-render", ({ detail: { newBody } }) => {
+  if (document.documentElement.hasAttribute("data-turbo-preview")) return
+
+  const shown = newBody.querySelector("turbo-frame[data-bridgekit-pager-shown]")?.dataset.bridgekitPagerShown
+  if (shown && shown !== location.href) history.replaceState(history.state, "", shown)
+})
 
 export default class extends Controller {
   connect() {
@@ -33,11 +49,10 @@ export default class extends Controller {
     // From the native side, to a page loaded ahead: where is this row? It
     // does the scrolling, as it knows what covers the web view.
     document.addEventListener("bridgekit--pager:align", this.align)
-    this.showAsked = ({ detail }) => { if (this.frame) this.show(detail.url) }
+    this.showAsked = ({ detail }) => { if (this.frame) this.show(detail.url, { html: detail.html }) }
     document.addEventListener("bridgekit--pager:show", this.showAsked)
-    // Going back to a saved page, Android gives it the URL the screen opened
-    // with, not the one of the page turned to. Not in a preview: the screen
-    // is opening again, and the page asked for is on its way.
+    // For a saved page drawn without a turbo:before-render (above). Not in a
+    // preview: the screen is opening again, and the page asked for is on its way.
     const { bridgekitPagerShown: shown } = this.frame?.dataset ?? {}
     const isPreview = document.documentElement.hasAttribute("data-turbo-preview")
     if (shown && shown !== location.href && !isPreview) history.replaceState(history.state, "", shown)
@@ -60,7 +75,8 @@ export default class extends Controller {
 
   // Loading the frame here rather than leaving a link to Turbo: a Turbo
   // action on a frame link makes it a full visit in Hotwire Native.
-  show(href, { fresh = false, still = false } = {}) {
+  // html: the frame as a page loaded ahead has it, so it isn't fetched again.
+  show(href, { fresh = false, still = false, html = null } = {}) {
     const frame = this.frame
     // A second click on the same link: the frame wouldn't load it again.
     if (this.loading?.signal.aborted === false && frame.src === href) return
@@ -74,20 +90,41 @@ export default class extends Controller {
     }
     const opened = frame.dataset.bridgekitPagerOpened ??= location.href
     let row = null
+    let isPlaced = false
+    const place = () => {
+      if (isPlaced) return
+      isPlaced = true
+      const page = frame.querySelector(".bridgekit-pager .bridgekit-pager__page")
+      if (page && !(row && this.#scrollTo(row, page)) && fresh) this.#start(page)
+    }
 
-    on("turbo:before-frame-render", () => {
+    // Turbo takes an answer it already has here, as from its own prefetches.
+    // Without one, the page may be loading ahead still: Chromium would hold
+    // this request back for that one, for 20 seconds, unless it skips the cache.
+    on("turbo:before-fetch-request", ({ detail }) => {
+      if (detail.url.href !== href) return
+      if (!html) detail.fetchOptions.cache = "no-store"
+      else detail.fetchRequest = { response: Promise.resolve(new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } })) }
+    })
+    on("turbo:before-frame-render", ({ detail }) => {
       row = rowShown(this.page, visibleTop(this.page))
       // Before the new content connects: the bridge drops a component's
       // message whose URL isn't the one the web view shows.
       history.replaceState(history.state, "", href)
       frame.dataset.bridgekitPagerShown = href
       this.#remember(opened, href)
+      // Scrolled as it goes in: by turbo:frame-render it has been on screen
+      // for a frame or two, where the other page was.
+      const { render } = detail
+      if (render) detail.render = (...elements) => {
+        render(...elements)
+        place()
+      }
     })
     on("turbo:frame-render", () => {
       this.loading.abort()
       const pager = frame.querySelector(".bridgekit-pager")
-      const page = pager?.querySelector(".bridgekit-pager__page")
-      if (page && !(row && this.#scrollTo(row, page)) && fresh) this.#start(page)
+      place()
       this.dispatch("change", { target: frame, detail: { url: href, label: pager?.getAttribute("aria-label") || null } })
       // A listener may have changed the links.
       this.#mark(frame)

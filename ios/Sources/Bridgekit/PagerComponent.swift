@@ -15,14 +15,20 @@
 //    "disconnect" {}
 //  Native → web, as the reply to "connect", when a swipe or a pull is let go:
 //    { direction: "previous" | "next" | "above" | "below" }  the web loads that page into its frame
+//    { direction, url, html? }  the same, to a web half that says "urls": the page by its URL, as it was loaded ahead
 //    { url }  the same for any page: a visit that PagerRouteDecisionHandler brought here
 //
-//  Two spare web views hold the neighbours, off either side of the screen. A
+//  Spare web views hold the neighbours, off either side of the screen, and one
+//  page more where the swipes are going. A
 //  sideways drag puts a picture of the page over it and moves the three
 //  together, like a paging UIScrollView. Letting go past the middle, or with
 //  a flick, asks the web for that page and slides the rest of the way; the
 //  neighbour stays on screen until the web has painted the same page under
 //  it. With no page on that side the content resists and springs back.
+//
+//  Another swipe needn't wait for that: it goes on from the page that came in,
+//  and the one after it is loaded meanwhile. The web is then asked for the
+//  last page only.
 //
 //  A jump, to a page that wasn't beside this one, slides the picture away
 //  over the new page once that is there.
@@ -47,9 +53,8 @@ public final class PagerComponent: BridgeComponent {
     enum Phase: Equatable {
         case idle
         case dragging
-        /// Let go towards a page, asked of the web. `from` is what was on
-        /// either side: the new page says something else.
-        case turning(from: Pager.Sides, painted: Bool, settled: Bool)
+        /// Let go towards a page, asked of the web (`turn`).
+        case turning(settled: Bool)
         case returning
         /// The page is loading another by itself, under a picture of this one.
         case jumping
@@ -57,6 +62,12 @@ public final class PagerComponent: BridgeComponent {
     }
 
     private(set) var phase = Phase.idle
+    /// From the first swipe let go until the web has painted the page.
+    private(set) var turn: Pager.Turning?
+    /// The page the web shows, by its last "connect".
+    private var url: String?
+    /// Where the content was as the finger took it: 0, but for a page still sliding in.
+    private var start: CGFloat = 0
     private(set) var request: Pager.Request?
     private(set) var stage: Pager.Stage?
     private(set) var pan: Pager.Pan?
@@ -66,6 +77,9 @@ public final class PagerComponent: BridgeComponent {
     private weak var refreshing: VisitableView?
     private var touch = Pager.Touch()
     private var timeout: Task<Void, Never>?
+    /// The web isn't asked for a page that is still loading ahead: it would be
+    /// the same request twice.
+    private var waiting: Task<Void, Never>?
     /// A page to show once this one is still.
     private var asked: URL?
     /// The page asked for turned out to have no pager, and is about to be
@@ -86,7 +100,7 @@ public final class PagerComponent: BridgeComponent {
         case "connect":
             guard let request: Pager.Request = message.data() else { return }
             isLeaving = false
-            connect(request)
+            connect(request, url: message.metadata?.url)
         case "touch":
             guard let touch: Pager.Touch = message.data() else { return }
             self.touch = touch
@@ -99,16 +113,15 @@ public final class PagerComponent: BridgeComponent {
             isLeaving = failure?.leaving == true
             asked = nil
             switch phase {
-            case .turning: goBack()
+            // Back to the page it started from, if the web still has that.
+            case .turning: turn?.goesOn == true ? finish() : goBack()
             case .jumping: finish()
+            case .dragging: turn?.hasFailed = true
             default: break
             }
         case "disconnect":
             // The page being turned goes before the new one connects.
-            switch phase {
-            case .turning, .jumping: break
-            default: remove()
-            }
+            if turn == nil, phase != .jumping { remove() }
         default:
             logger.warning("Unknown pager event: \(message.event)")
         }
@@ -127,25 +140,36 @@ public final class PagerComponent: BridgeComponent {
         installPull()
     }
 
-    private func connect(_ request: Pager.Request) {
+    private func connect(_ request: Pager.Request, url: String?) {
         let isRepeat = request.again && request.sides == self.request?.sides
         // The bridge may have dropped the first message of a new page.
         let isSame = request.again && self.request?.isSamePage(as: request) == true
         let isForward = request.position.map { $0 >= self.request?.position ?? $0 } ?? true
         self.request = request
+        self.url = url
         if let viewController { Pager.screens.setObject(self, forKey: viewController) }
         install()
         installPull()
 
+        if let turn {
+            if turn.isPage(request, at: url) {
+                self.turn?.isPainted = true
+            } else if turn.goesOn {
+                // A page passed on the way; what was asked of the one before
+                // it may have gone with that.
+                self.turn?.isPainted = false
+                askForPage()
+            }
+        }
+
         switch phase {
         case .idle:
             if !isRepeat { loadNeighbours() }
-        case .turning(let from, _, let settled) where request.sides != from:
-            phase = .turning(from: from, painted: true, settled: settled)
+        case .turning:
             finishTurn()
         case .jumping where !isSame:
             leave(isForward: isForward)
-        case .turning, .dragging, .returning, .jumping, .leaving:
+        case .dragging, .returning, .jumping, .leaving:
             break
         }
     }
@@ -191,9 +215,14 @@ public final class PagerComponent: BridgeComponent {
             view.insertSubview(stage, at: 0)
         }
         self.stage = stage
+        stage.onLoaded = { [weak self] in
+            guard let self, waiting != nil else { return }
+            askForPage()
+        }
 
         let pan = Pager.Pan()
         pan.addTarget(self, action: #selector(panned))
+        pan.goesOn = { [weak self] in self?.goesOn(at: $0) ?? false }
         pan.ask = { [weak self] in self?.ask(at: $0) }
         pan.mayBegin = { [weak self] velocity in self?.mayBegin(velocity) ?? false }
         view.addGestureRecognizer(pan)
@@ -205,10 +234,11 @@ public final class PagerComponent: BridgeComponent {
         self.pan = pan
     }
 
-    private func loadNeighbours() {
+    /// again: also the ones that are already there.
+    private func loadNeighbours(again: Bool = true) {
         guard let request, let stage, let webView, let view = viewController?.view else { return }
         stage.region = Pager.Region(page: webView.convert(webView.bounds, to: view), top: 0)
-        stage.load(request)
+        stage.load(request, again: again)
     }
 
     /// The page's data- attributes on <html>, which say what the app draws:
@@ -226,9 +256,22 @@ public final class PagerComponent: BridgeComponent {
         webView.evaluateJavaScript(Pager.touchScript(x: onPage.x, y: onPage.y - webView.scrollView.adjustedContentInset.top))
     }
 
+    /// Whether a swipe can go on from the page that is coming in, or has: it
+    /// is loaded, and the web can be asked for the one after it.
+    private var mayGoOn: Bool {
+        guard case .turning = phase, request?.urls == true else { return false }
+        return stage?.sides != nil
+    }
+
+    /// Under it the web may have another page, or none for a moment: there is
+    /// nobody to ask about that finger.
+    private func goesOn(at point: CGPoint) -> Bool {
+        mayGoOn && stage?.frame.contains(point) == true
+    }
+
     private func mayBegin(_ velocity: CGPoint) -> Bool {
-        guard phase == .idle, let request, let viewController, abs(velocity.x) > abs(velocity.y) else { return false }
-        guard request.url(at: request.direction(of: velocity.x)) == nil else { return true }
+        guard phase == .idle || mayGoOn, let request, let viewController, abs(velocity.x) > abs(velocity.y) else { return false }
+        guard stage?.url(at: request.direction(of: velocity.x)) == nil else { return true }
         // At an end, iOS 26's back swipe from anywhere may have the drag.
         guard #available(iOS 26.0, *), let navigation = viewController.navigationController else { return true }
         let isLeftToRight = viewController.view.effectiveUserInterfaceLayoutDirection == .leftToRight
@@ -253,8 +296,15 @@ public final class PagerComponent: BridgeComponent {
     }
 
     func begin() {
+        if mayGoOn, let stage {
+            timeout?.cancel()
+            phase = .dragging
+            start = stage.catchSlide()
+            return
+        }
         guard phase == .idle, let stage, let webView, let view = viewController?.view else { return }
         phase = .dragging
+        start = 0
         // A drag that turns the page doesn't scroll it too.
         pausedScroll = webView.scrollView.panGestureRecognizer
         pausedScroll?.isEnabled = false
@@ -341,30 +391,64 @@ public final class PagerComponent: BridgeComponent {
 
     func drag(to offset: CGFloat) {
         guard phase == .dragging, let request, let stage else { return }
-        let hasPage = request.url(at: request.direction(of: offset)) != nil
-        stage.offset = hasPage ? offset : Pager.resisted(offset, width: stage.bounds.width)
+        let moved = start + offset - stage.rest
+        let hasPage = stage.url(at: request.direction(of: moved)) != nil
+        stage.offset = stage.rest + (hasPage ? moved : Pager.resisted(moved, width: stage.bounds.width))
     }
 
     func letGo(at offset: CGFloat, velocity: CGFloat) {
         guard phase == .dragging, let request, let stage else { return }
-        let direction = request.direction(of: offset)
-        guard request.url(at: direction) != nil,
-              Pager.turns(offset: offset, velocity: velocity, width: stage.bounds.width) else { return goBack(velocity) }
+        guard turn?.hasFailed != true else { return finish() }
+        let moved = start + offset - stage.rest
+        let direction = request.direction(of: moved)
+        guard let url = stage.url(at: direction),
+              Pager.turns(offset: moved, velocity: velocity, width: stage.bounds.width) else { return stay(velocity) }
 
-        phase = .turning(from: request.sides, painted: false, settled: false)
         playHaptic()
+        turn = Pager.Turning(from: request.sides, direction: direction, url: url.absoluteString, goesOn: turn != nil)
+        stage.turn(to: direction)
         // Asked for now rather than once it has slid in: it is usually there
         // by then.
-        reply(to: "connect", with: Pager.Turn(direction: direction))
-        stage.slide(to: offset < 0 ? -stage.bounds.width : stage.bounds.width, velocity: velocity) { [weak self] in
-            guard let self, case .turning(let from, let painted, _) = phase else { return }
-            phase = .turning(from: from, painted: painted, settled: true)
+        askForPage()
+        slideIn(velocity)
+    }
+
+    /// Not far enough: the page that was there comes back.
+    private func stay(_ velocity: CGFloat = 0) {
+        turn == nil ? goBack(velocity) : slideIn(velocity)
+    }
+
+    /// isLate: not waiting for it any longer.
+    private func askForPage(isLate: Bool = false) {
+        waiting?.cancel()
+        waiting = nil
+        guard let turn, let request else { return }
+        if request.urls, !isLate, stage?.current?.isLoading == true {
+            waiting = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: Pager.lateness)
+                guard !Task.isCancelled else { return }
+                self?.askForPage(isLate: true)
+            }
+            return
+        }
+        let answer = request.urls ? Pager.Turn(direction: turn.direction, url: turn.url, html: stage?.current?.page?.html)
+                                  : Pager.Turn(direction: turn.direction)
+        reply(to: "connect", with: answer)
+    }
+
+    private func slideIn(_ velocity: CGFloat) {
+        guard let stage else { return }
+        phase = .turning(settled: false)
+        stage.slide(to: stage.rest, velocity: velocity) { [weak self] in
+            guard let self, case .turning = phase else { return }
+            phase = .turning(settled: true)
             finishTurn()
         }
         giveUpLater()
     }
 
     private func giveUpLater() {
+        timeout?.cancel()
         timeout = Task { [weak self] in
             try? await Task.sleep(nanoseconds: Pager.timeout)
             guard !Task.isCancelled else { return }
@@ -383,28 +467,27 @@ public final class PagerComponent: BridgeComponent {
     }
 
     private func finishTurn() {
-        guard phase == .turning(from: turnedFrom, painted: true, settled: true) else { return }
+        guard phase == .turning(settled: true), turn?.isPainted == true else { return }
         finish()
-    }
-
-    private var turnedFrom: Pager.Sides {
-        if case .turning(let from, _, _) = phase { return from }
-        return Pager.Sides()
     }
 
     /// The page itself again, with its own neighbours.
     private func finish() {
         reset()
-        loadNeighbours()
+        loadNeighbours(again: false)
         showAsked()
     }
 
     private func reset() {
         timeout?.cancel()
         timeout = nil
+        waiting?.cancel()
+        waiting = nil
         pausedScroll?.isEnabled = true
         pausedScroll = nil
         phase = .idle
+        turn = nil
+        start = 0
         pulledTo = nil
         stage?.hidePicture()
     }
@@ -427,6 +510,15 @@ enum Pager {
     struct Sides: Equatable, Sendable {
         var previous: String?
         var next: String?
+
+        func url(at direction: Direction) -> URL? {
+            switch direction {
+            case .previous: previous.flatMap(URL.init(string:))
+            case .next: next.flatMap(URL.init(string:))
+            // Not loaded ahead: the web knows where they are.
+            case .above, .below: nil
+            }
+        }
     }
 
     struct Request: Decodable, Equatable {
@@ -440,6 +532,8 @@ enum Pager {
         var position: Double?
         var rtl = false
         var haptic: String?
+        /// Whether the web takes a swipe's page by its URL.
+        var urls = false
         var again = false
 
         init(previous: String? = nil, next: String? = nil, rtl: Bool = false) {
@@ -459,11 +553,12 @@ enum Pager {
             position = try container.decodeIfPresent(Double.self, forKey: .position)
             rtl = try container.decodeIfPresent(Bool.self, forKey: .rtl) ?? false
             haptic = try container.decodeIfPresent(String.self, forKey: .haptic)
+            urls = try container.decodeIfPresent(Bool.self, forKey: .urls) ?? false
             again = try container.decodeIfPresent(Bool.self, forKey: .again) ?? false
         }
 
         private enum CodingKeys: String, CodingKey {
-            case previous, next, above, below, pull, release, position, rtl, haptic, again
+            case previous, next, above, below, pull, release, position, rtl, haptic, urls, again
         }
 
         func isSamePage(as other: Request) -> Bool {
@@ -480,14 +575,37 @@ enum Pager {
             (offset < 0) != rtl ? .next : .previous
         }
 
-        func url(at direction: Direction) -> URL? {
-            switch direction {
-            case .previous: previous.flatMap(URL.init(string:))
-            case .next: next.flatMap(URL.init(string:))
-            // Not loaded ahead: the web knows where they are.
-            case .above, .below: nil
-            }
+    }
+
+    /// A swipe, or several, on the way to a page.
+    struct Turning: Equatable {
+        /// What was on either side of the page the web had: the new page says
+        /// something else.
+        let from: Sides
+        let direction: Direction
+        let url: String
+        /// Whether it left from a page the web hadn't got to yet.
+        let goesOn: Bool
+        var isPainted = false
+        var hasFailed = false
+
+        func isPage(_ request: Request, at url: String?) -> Bool {
+            goesOn ? url == self.url : request.sides != from
         }
+    }
+
+    /// What a page loaded ahead says of itself.
+    struct Page: Decodable, Equatable {
+        /// Where its pager starts.
+        var top: CGFloat?
+        var previous: String?
+        var next: String?
+        /// Its frame, as the server sent it.
+        var html: String?
+        /// How high it is: its web view says no less than its own height.
+        var height: CGFloat?
+
+        var sides: Sides { Sides(previous: previous, next: next) }
     }
 
     struct Touch: Decodable {
@@ -525,6 +643,8 @@ enum Pager {
 
     struct Turn: Encodable {
         let direction: Direction
+        var url: String?
+        var html: String?
     }
 
     struct Failure: Decodable {
@@ -547,6 +667,12 @@ enum Pager {
 
     /// How long a neighbour waits on screen for the page under it.
     nonisolated static let timeout: UInt64 = 8_000_000_000
+    /// How long the web waits for a page loading ahead before it asks itself.
+    nonisolated static let lateness: UInt64 = 1_500_000_000
+    /// How often a page loaded ahead is asked about itself, 50 ms apart.
+    nonisolated static let asks = 40
+    /// After how many it is shown anyway.
+    nonisolated static let patience = 6
     /// A flick, in points per second, turns the page however short it was.
     nonisolated static let flick: CGFloat = 400
 
@@ -578,16 +704,49 @@ enum Pager {
         return Placement(scroll: max(0, wanted), down: max(0, -wanted))
     }
 
-    static let attributesScript = "JSON.stringify({ ...document.documentElement.dataset })"
+    /// Waits for a page to have been drawn as it now is.
+    static let drawnScript = """
+        await Promise.race([
+          new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))),
+          new Promise(done => setTimeout(done, 200))
+        ])
+        """
 
-    /// Gives a neighbour the page's attributes (a JSON object) and returns
-    /// where its pager starts.
+    static let attributesScript = """
+        (() => {
+          const root = document.documentElement
+          const page = document.querySelector('[data-bridgekit--pager-target~="page"]')
+          return JSON.stringify({
+            dataset: { ...root.dataset }, height: root.clientHeight,
+            top: page && page.getBoundingClientRect().top + window.scrollY
+          })
+        })()
+        """
+
+    /// Gives a neighbour the page's attributes and height (attributesScript's
+    /// answer) and returns
+    /// what it says of itself (Page).
     static func prepareScript(_ attributes: String) -> String {
         """
         (() => {
-          Object.assign(document.documentElement.dataset, \(attributes))
+          const shown = \(attributes)
+          const root = document.documentElement
+          Object.assign(root.dataset, shown.dataset)
           const page = document.querySelector('[data-bridgekit--pager-target~="page"]')
-          return page ? page.getBoundingClientRect().top + window.scrollY : null
+          // As high as the page has room for its own: here there may be nothing
+          // above the pager, and on iOS the web view goes on under the bars.
+          const top = page ? page.getBoundingClientRect().top + window.scrollY : 0
+          if (page && shown.height && getComputedStyle(root).height === window.innerHeight + "px") {
+            root.style.height = shown.height - Math.max(0, (shown.top ?? top) - top) + "px"
+          }
+          const link = name => document.querySelector(`[data-bridgekit--pager-target~="${name}"]`)?.href
+          const source = {}
+          document.dispatchEvent(new CustomEvent("bridgekit--pager:source", { detail: source }))
+          return page && JSON.stringify({
+            top: page.getBoundingClientRect().top + window.scrollY,
+            height: Math.max(root.offsetHeight, document.body.scrollHeight),
+            previous: link("previous"), next: link("next"), html: source.html
+          })
         })()
         """
     }
@@ -625,7 +784,7 @@ enum Pager {
                 let top = min(region.top, region.page.height)
                 frame = CGRect(x: region.page.minX, y: region.page.minY + top,
                                width: region.page.width, height: region.page.height - top)
-                place()
+                for place in pages.keys { put(place) }
             }
         }
 
@@ -636,13 +795,39 @@ enum Pager {
         /// Whether the picture leaves up or down, after a pull.
         var isUpright = false
 
-        // (UIResponder has a next of its own.)
-        private(set) var before: Neighbour?
-        private(set) var after: Neighbour?
+        /// The pages in a row by their place in it, 0 being the page's own
+        /// picture. Swipes in a row go further along it.
+        private var pages: [Int: Neighbour] = [:]
+        /// The one in the middle of the screen, or on its way there.
+        private(set) var index = 0
+        /// Which way the swipes go: one more page is kept loaded there, so
+        /// the next quick swipe finds it.
+        private var heading = Direction.next
+        /// Out of reach, for the next page to load.
+        private var spares: [Neighbour] = []
+
         private(set) var picture: UIView?
         private let strip = UIView()
         private let attributes: @MainActor () async -> String?
-        private var rtl = false
+        private var request = Request()
+        private var anchor: Anchor?
+        private var slides = 0
+        /// The page in the middle has loaded, or won't.
+        var onLoaded: (() -> Void)?
+
+        // (UIResponder has a next of its own.)
+        var before: Neighbour? { pages[index - 1] }
+        var after: Neighbour? { pages[index + 1] }
+        /// The one after that, where the swipes are going.
+        var further: Neighbour? { pages[index + (heading == .next ? 2 : -2)] }
+        /// nil for the page the swipes started from.
+        var current: Neighbour? { pages[index] }
+
+        /// What is on either side of it, once that is known.
+        var sides: Sides? { index == 0 ? request.sides : current?.page?.sides }
+
+        /// The offset with that page in the middle.
+        var rest: CGFloat { -x(of: index) }
 
         init(attributes: @escaping @MainActor () async -> String?) {
             self.attributes = attributes
@@ -658,18 +843,82 @@ enum Pager {
             fatalError("init(coder:) has not been implemented")
         }
 
-        func load(_ request: Request) {
-            rtl = request.rtl
-            before = neighbour(before, at: request.url(at: .previous))
-            after = neighbour(after, at: request.url(at: .next))
-            place()
+        func url(at direction: Direction) -> URL? {
+            sides?.url(at: direction)
+        }
+
+        /// The page's own neighbours. Unless again, one that is there already,
+        /// from a swipe, only changes places.
+        func load(_ request: Request, again: Bool = true) {
+            self.request = request
+            spares += pages.values
+            pages = [:]
+            index = 0
+            anchor = nil
+            if !again { reclaim() }
+            loadAround()
+            for (place, neighbour) in pages {
+                if neighbour.view.superview == nil { strip.addSubview(neighbour.view) }
+                put(place)
+            }
+            for neighbour in spares { neighbour.view.removeFromSuperview() }
+            // One is enough for the next swipes.
+            spares = Array(spares.suffix(1))
+        }
+
+        /// The pages to have loaded: on either side, and the one after that
+        /// where the swipes are going, once its URL is known.
+        private var wanted: [(place: Int, url: URL)] {
+            let step = heading == .next ? 1 : -1
+            let further = request.urls ? pages[index + step]?.page?.sides.url(at: heading) : nil
+            return [(index - 1, sides?.url(at: .previous)), (index + 1, sides?.url(at: .next)), (index + 2 * step, further)]
+                .compactMap { place, url in url.map { (place, $0) } }
+        }
+
+        /// Puts those that are loaded in their new places. Twice, as the
+        /// further ones are known by the nearer. Behind, a second one is only
+        /// kept, for turning around, and not loaded.
+        private func reclaim() {
+            for _ in 1...2 {
+                let step = heading == .next ? 1 : -1
+                let behind = pages[index - step]?.page?.sides.url(at: heading == .next ? .previous : .next)
+                for (place, url) in wanted + (behind.map { [(index - 2 * step, $0)] } ?? []) where pages[place] == nil {
+                    guard let found = spares.firstIndex(where: { $0.url == url && ($0.page != nil || $0.isLoading) }) else { continue }
+                    pages[place] = spares.remove(at: found)
+                }
+            }
+        }
+
+        /// A swipe was let go: the page on that side is the one to rest at,
+        /// and the one after it is loaded.
+        func turn(to direction: Direction) {
+            index += direction == .next ? 1 : -1
+            heading = direction
+            for place in pages.keys where abs(place - index) > 2 {
+                guard let neighbour = pages.removeValue(forKey: place) else { continue }
+                neighbour.view.removeFromSuperview()
+                spares.append(neighbour)
+            }
+            loadAround()
+        }
+
+        private func loadAround() {
+            // The picture is at 0.
+            for (place, url) in wanted where place != 0 && pages[place] == nil {
+                let neighbour = spares.popLast() ?? makeNeighbour()
+                pages[place] = neighbour
+                strip.addSubview(neighbour.view)
+                put(place)
+                neighbour.load(url)
+            }
         }
 
         func clear() {
             hidePicture()
-            for neighbour in [before, after] { neighbour?.view.removeFromSuperview() }
-            before = nil
-            after = nil
+            for neighbour in pages.values { neighbour.view.removeFromSuperview() }
+            pages = [:]
+            spares = []
+            index = 0
         }
 
         /// alone: over the page itself, without its neighbours.
@@ -680,63 +929,93 @@ enum Pager {
             picture.frame = bounds
             strip.addSubview(picture)
             self.picture = picture
-            for neighbour in [before, after] { neighbour?.view.isHidden = alone }
+            for neighbour in pages.values { neighbour.view.isHidden = alone }
             // Behind a page pulled past its end, or a neighbour still loading.
             if !alone { backgroundColor = webView.underPageBackgroundColor }
         }
 
-        /// Scrolls the neighbours to where the page is.
+        /// Scrolls the neighbours to where the page is, and those still
+        /// loading once they are there.
         func align(with scroll: UIScrollView, touch: Touch) {
-            for neighbour in [before, after].compactMap({ $0 }) {
-                let down = neighbour.align(with: scroll, top: touch.top)
-                neighbour.view.frame.origin.y = -region.top + down
-                if let row = touch.at { neighbour.align(with: scroll, row: row) { [weak self, weak neighbour] in
-                    guard let self, let neighbour else { return }
-                    neighbour.view.frame.origin.y = -region.top
-                } }
+            anchor = Anchor(scroll: scroll.contentOffset.y, inset: scroll.adjustedContentInset, touch: touch)
+            for neighbour in pages.values { align(neighbour) }
+        }
+
+        private func align(_ neighbour: Neighbour) {
+            guard let anchor else { return }
+            neighbour.view.frame.origin.y = -region.top + neighbour.align(with: anchor)
+            guard let row = anchor.touch.at else { return }
+            neighbour.align(with: anchor, row: row) { [weak self, weak neighbour] in
+                guard let self, let neighbour else { return }
+                neighbour.view.frame.origin.y = -region.top
             }
         }
 
         func hidePicture() {
+            slides += 1
             strip.layer.removeAllAnimations()
             offset = 0
             isUpright = false
             picture?.removeFromSuperview()
             picture = nil
             backgroundColor = .clear
-            for neighbour in [before, after] { neighbour?.view.isHidden = false }
+            for neighbour in pages.values { neighbour.view.isHidden = false }
         }
 
         /// Slides the rest of the way at the finger's speed.
         func slide(to target: CGFloat, velocity: CGFloat, completion: @escaping @MainActor () -> Void) {
             let distance = target - offset
             let speed = distance == 0 ? 0 : velocity / distance
+            slides += 1
+            let slide = slides
             UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: max(0, speed),
                            options: [.allowUserInteraction]) {
                 self.offset = target
-            } completion: { _ in
+            } completion: { [weak self] _ in
+                guard self?.slides == slide else { return }
                 completion()
             }
         }
 
-        private func neighbour(_ current: Neighbour?, at url: URL?) -> Neighbour? {
-            guard let url else {
-                current?.view.removeFromSuperview()
-                return nil
+        /// Stops where it is on screen, for a finger to take over. Returns the offset there.
+        func catchSlide() -> CGFloat {
+            slides += 1
+            let shown = strip.layer.presentation()?.affineTransform().tx ?? offset
+            strip.layer.removeAllAnimations()
+            offset = shown
+            return shown
+        }
+
+        private func makeNeighbour() -> Neighbour {
+            let neighbour = Neighbour(attributes: attributes)
+            neighbour.onReady = { [weak self, weak neighbour] in
+                guard let self, let neighbour, pages.values.contains(where: { $0 === neighbour }) else { return }
+                align(neighbour)
+                loadAround()
             }
-            let neighbour = current ?? Neighbour(attributes: attributes)
-            if neighbour.view.superview == nil { strip.addSubview(neighbour.view) }
-            neighbour.load(url)
+            neighbour.onLoaded = { [weak self, weak neighbour] in
+                guard let self, let neighbour, neighbour === current else { return }
+                onLoaded?()
+            }
             return neighbour
         }
 
-        private func place() {
-            let width = region.page.width
-            for (neighbour, side) in [(before, rtl ? 1 : -1), (after, rtl ? -1 : 1)] {
-                neighbour?.view.frame = CGRect(x: CGFloat(side) * width, y: -region.top,
-                                                  width: width, height: region.page.height)
-            }
+        /// Where a page is in the strip, sideways.
+        private func x(of place: Int) -> CGFloat {
+            CGFloat(request.rtl ? -place : place) * region.page.width
         }
+
+        private func put(_ place: Int) {
+            pages[place]?.view.frame = CGRect(x: x(of: place), y: -region.top,
+                                              width: region.page.width, height: region.page.height)
+        }
+    }
+
+    /// Where the page is as a drag starts, for its neighbours to be there too.
+    struct Anchor {
+        let scroll: CGFloat
+        let inset: UIEdgeInsets
+        let touch: Touch
     }
 
     /// The page on one side, loaded ahead in a web view of its own.
@@ -744,8 +1023,16 @@ enum Pager {
         /// Where the page goes; its web view is only made to load one.
         let view = UIView()
         private(set) var webView: WKWebView?
+        private(set) var url: URL?
+        /// nil until it has loaded.
+        private(set) var page: Page?
+        /// Until it has said all of itself, or failed.
+        private(set) var isLoading = false {
+            didSet { if oldValue, !isLoading { onLoaded?() } }
+        }
+        var onReady: (() -> Void)?
+        var onLoaded: (() -> Void)?
         private let attributes: @MainActor () async -> String?
-        private var top: CGFloat?
 
         init(attributes: @escaping @MainActor () async -> String?) {
             self.attributes = attributes
@@ -760,51 +1047,110 @@ enum Pager {
             webView.scrollView.contentInsetAdjustmentBehavior = .never
             webView.frame = view.bounds
             webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            webView.alpha = 0
             view.addSubview(webView)
             self.webView = webView
             return webView
         }
 
         func load(_ url: URL) {
-            top = nil
+            self.url = url
+            page = nil
             guard ["http", "https"].contains(url.scheme?.lowercased()) else { return }
+            isLoading = true
+            // It still shows the page it had, which isn't this one. Clear
+            // rather than hidden, so the new one is drawn meanwhile.
+            webView?.alpha = 0
             var request = URLRequest(url: url)
             // What Turbo sends when it loads a page ahead.
             request.setValue("prefetch", forHTTPHeaderField: "X-Sec-Purpose")
             (webView ?? makeWebView()).load(request)
         }
 
+        func loaded(_ page: Page) {
+            self.page = page
+            onReady?()
+        }
+
         /// Scrolls it level with the page; returns how far down it moves.
-        func align(with scroll: UIScrollView, top: CGFloat) -> CGFloat {
-            let inset = scroll.adjustedContentInset
-            let place = Pager.placement(scroll: scroll.contentOffset.y + inset.top, top: top, neighbourTop: self.top)
-            guard let own = webView?.scrollView else { return place.down }
-            own.contentInset = inset
-            own.contentOffset.y = min(place.scroll, furthest(inset)) - inset.top
+        func align(with anchor: Anchor) -> CGFloat {
+            let top = anchor.touch.top
+            let scroll = anchor.scroll + anchor.inset.top
+            guard let own = webView?.scrollView, let page else {
+                return Pager.placement(scroll: scroll, top: top, neighbourTop: page?.top).down
+            }
+            own.contentInset = anchor.inset
+            // A shorter page than the one that shows can't be scrolled as far.
+            let most = max(0, spare(anchor.inset) + top - (page.top ?? top))
+            let place = Pager.placement(scroll: min(scroll, most), top: top, neighbourTop: page.top)
+            own.contentOffset.y = place.scroll - anchor.inset.top
             return place.down
         }
 
         /// Scrolls it to the row the page is at, if it has it. Not from its
         /// own JavaScript, which would leave the bars' insets out.
-        func align(with scroll: UIScrollView, row: Touch.Row, done: @escaping @MainActor () -> Void) {
+        func align(with anchor: Anchor, row: Touch.Row, done: @escaping @MainActor () -> Void) {
             guard let webView else { return }
-            let inset = scroll.adjustedContentInset
             Task {
                 guard let place = try? await webView.evaluateJavaScript(Pager.alignScript(row)) as? NSNumber else { return }
-                webView.scrollView.contentOffset.y = min(CGFloat(place.doubleValue), furthest(inset)) - inset.top
+                webView.scrollView.contentOffset.y = min(CGFloat(place.doubleValue), max(0, spare(anchor.inset))) - anchor.inset.top
                 done()
             }
         }
 
-        private func furthest(_ inset: UIEdgeInsets) -> CGFloat {
+        /// How much higher it is than what shows of it.
+        private func spare(_ inset: UIEdgeInsets) -> CGFloat {
             guard let own = webView?.scrollView else { return 0 }
-            return max(0, own.contentSize.height + inset.top + inset.bottom - own.bounds.height)
+            let isShort = own.contentSize.height <= own.bounds.height
+            let height = isShort ? page?.height ?? own.contentSize.height : own.contentSize.height
+            return height + inset.top + inset.bottom - own.bounds.height
+        }
+
+        /// Seen once it is drawn, and where the page is: until then it may
+        /// be the page it had, or this one elsewhere.
+        private func reveal() async {
+            guard let webView, webView.alpha == 0 else { return }
+            let url = url
+            _ = try? await webView.callAsyncJavaScript(Pager.drawnScript, contentWorld: .page)
+            guard url == self.url else { return }
+            webView.alpha = 1
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+            failed(error)
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+            failed(error)
+        }
+
+        /// Not by asking another page of it.
+        private func failed(_ error: any Error) {
+            if (error as NSError).code != NSURLErrorCancelled { isLoading = false }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            let url = url
             Task {
                 let script = Pager.prepareScript(await attributes() ?? "{}")
-                top = (try? await webView.evaluateJavaScript(script) as? NSNumber).map { CGFloat($0.doubleValue) }
+                // Its JavaScript may not have started: until it has, the page
+                // can't say what it was sent as, nor where a row is.
+                for time in 1...Pager.asks {
+                    let answer = try? await webView.evaluateJavaScript(script) as? String
+                    // Another page may have been asked of it meanwhile.
+                    guard url == self.url else { return }
+                    guard let answer, let page = try? JSONDecoder().decode(Page.self, from: Data(answer.utf8)) else {
+                        return isLoading = false
+                    }
+                    if page != self.page { loaded(page) }
+                    // A web half from before this never says.
+                    if page.html != nil || time == Pager.patience {
+                        isLoading = false
+                        await reveal()
+                    }
+                    if page.html != nil { return }
+                    try? await Task.sleep(nanoseconds: 50_000_000)
+                }
             }
         }
     }
@@ -813,10 +1159,14 @@ enum Pager {
     /// drag from there may turn it.
     final class Pan: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
         var mayBegin: ((CGPoint) -> Bool)?
+        /// Whether a finger there goes on from a page still coming in, which
+        /// can't be asked.
+        var goesOn: ((CGPoint) -> Bool)?
         /// Asks the page about a finger it hasn't answered for.
         var ask: ((CGPoint) -> Void)?
         private var turns: Bool?
         private var hasAsked = false
+        private var isGoingOn = false
 
         init() {
             super.init(target: nil, action: nil)
@@ -827,20 +1177,21 @@ enum Pager {
         /// The page's answer to the finger that went down.
         func answer(turns: Bool) {
             self.turns = turns
-            if !turns, state == .possible { state = .failed }
+            if !turns, !isGoingOn, state == .possible { state = .failed }
         }
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             if numberOfTouches == 0 {
                 turns = nil
                 hasAsked = false
+                isGoingOn = touches.first.map { goesOn?($0.location(in: view)) == true } ?? false
             }
             super.touchesBegan(touches, with: event)
         }
 
         // Held until the page answers, a few milliseconds.
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-            if turns == true {
+            if turns == true || isGoingOn {
                 super.touchesMoved(touches, with: event)
             } else if turns == nil, !hasAsked, let touch = touches.first {
                 hasAsked = true
@@ -849,7 +1200,7 @@ enum Pager {
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            turns == true && mayBegin?(velocity(in: view)) == true
+            (turns == true || isGoingOn) && mayBegin?(velocity(in: view)) == true
         }
 
         // The page's own recognizers run all along; its scroll is paused

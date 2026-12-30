@@ -102,6 +102,12 @@ export function pageColor(root = globalThis.document) {
   return `#${[ ...brush.getImageData(0, 0, 1, 1).data ].slice(0, 3).map(part => part.toString(16).padStart(2, "0")).join("")}`
 }
 
+// The pager's frame as the server sent it, before anything on the page has
+// touched it, for the app to hand to the page that turns to it. null without one.
+export function pagerSource(root) {
+  return root?.querySelector?.(".bridgekit-pager")?.closest("turbo-frame")?.outerHTML ?? null
+}
+
 // A click that asks for a new tab or a download is the browser's.
 export function isPlainClick({ button = 0, metaKey, ctrlKey, shiftKey, altKey }) {
   return button === 0 && !metaKey && !ctrlKey && !shiftKey && !altKey

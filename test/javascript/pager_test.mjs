@@ -1,7 +1,7 @@
 // node --test test/javascript/ — which drags turn a pager's page.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { askedElsewhere, isPlainClick, mayPull, mayTurn, rowShown, scrollToRow, touchPayload, visibleTop } from "../../app/javascript/bridgekit/helpers/pager.js"
+import { askedElsewhere, isPlainClick, mayPull, mayTurn, pagerSource, rowShown, scrollToRow, touchPayload, visibleTop } from "../../app/javascript/bridgekit/helpers/pager.js"
 
 // Just enough of an element: a parent chain, a box, and a class to ignore.
 function element({ parent = null, ignored = false, scrollWidth = 100, overflowX = "visible", scrollHeight = 100, overflowY = "visible", top = 0, bottom = top, rows = [] } = {}) {
@@ -101,4 +101,12 @@ test("a page asked for elsewhere is taken once, unless it was long ago", () => {
   items.set("bridgekit-pager:asked", "1000 https://e.test/a")
   assert.equal(askedElsewhere(storage, 100_000), null)
   assert.equal(items.size, 0)
+})
+
+test("a page loaded ahead gives the pager's frame as it came, or nothing without one", () => {
+  const pager = { closest: name => name === "turbo-frame" ? { outerHTML: "<turbo-frame>…</turbo-frame>" } : null }
+  assert.equal(pagerSource({ querySelector: () => pager }), "<turbo-frame>…</turbo-frame>")
+  assert.equal(pagerSource({ querySelector: () => ({ closest: () => null }) }), null)
+  assert.equal(pagerSource({ querySelector: () => null }), null)
+  assert.equal(pagerSource(undefined), null)
 })
