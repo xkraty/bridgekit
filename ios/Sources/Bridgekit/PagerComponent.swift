@@ -149,6 +149,7 @@ public final class PagerComponent: BridgeComponent {
 
         let pan = Pager.Pan()
         pan.addTarget(self, action: #selector(panned))
+        pan.ask = { [weak self] in self?.ask(at: $0) }
         pan.mayBegin = { [weak self] velocity in self?.mayBegin(velocity) ?? false }
         view.addGestureRecognizer(pan)
         if let navigation = viewController?.navigationController {
@@ -172,6 +173,13 @@ public final class PagerComponent: BridgeComponent {
     }
 
     // MARK: The drag
+
+    /// The page never gets a touch that stops its scrolling, so it is asked.
+    private func ask(at point: CGPoint) {
+        guard let webView, let view = pan?.view else { return }
+        let onPage = webView.convert(point, from: view)
+        webView.evaluateJavaScript(Pager.touchScript(x: onPage.x, y: onPage.y - webView.scrollView.adjustedContentInset.top))
+    }
 
     private func mayBegin(_ velocity: CGPoint) -> Bool {
         guard phase == .idle, let request, let viewController, abs(velocity.x) > abs(velocity.y) else { return false }
@@ -364,10 +372,12 @@ enum Pager {
     }
 
     struct Touch: Decodable {
-        /// A row of the page's (an hour), and where it is on screen.
+        /// A row of the page's (an hour), where the page shows from on
+        /// screen, and how much of the row is above that.
         struct Row: Codable {
             let value: Double
             let y: Double
+            var past: Double?
         }
 
         var turns = false
@@ -445,7 +455,12 @@ enum Pager {
 
     /// Has a neighbour open at the row this page is at (bridgekit--pager-web).
     static func alignScript(_ row: Touch.Row) -> String {
-        "document.dispatchEvent(new CustomEvent('bridgekit--pager:align', { detail: { value: \(row.value), y: \(row.y) } }))"
+        "document.dispatchEvent(new CustomEvent('bridgekit--pager:align', { detail: { value: \(row.value), y: \(row.y), past: \(row.past ?? 0) } }))"
+    }
+
+    /// Has the page answer for a finger it never got (bridgekit--pager).
+    static func touchScript(x: CGFloat, y: CGFloat) -> String {
+        "document.dispatchEvent(new CustomEvent('bridgekit--pager:touch', { detail: { x: \(x), y: \(y) } }))"
     }
 
     /// The web view's frame in the screen's view, and how far down it the
@@ -629,7 +644,10 @@ enum Pager {
     /// drag from there may turn it.
     final class Pan: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
         var mayBegin: ((CGPoint) -> Bool)?
+        /// Asks the page about a finger it hasn't answered for.
+        var ask: ((CGPoint) -> Void)?
         private var turns: Bool?
+        private var hasAsked = false
 
         init() {
             super.init(target: nil, action: nil)
@@ -644,13 +662,21 @@ enum Pager {
         }
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-            if numberOfTouches == 0 { turns = nil }
+            if numberOfTouches == 0 {
+                turns = nil
+                hasAsked = false
+            }
             super.touchesBegan(touches, with: event)
         }
 
         // Held until the page answers, a few milliseconds.
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-            if turns == true { super.touchesMoved(touches, with: event) }
+            if turns == true {
+                super.touchesMoved(touches, with: event)
+            } else if turns == nil, !hasAsked, let touch = touches.first {
+                hasAsked = true
+                ask?(touch.location(in: view))
+            }
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {

@@ -2,14 +2,14 @@
   today = Date.current
   day = Date.iso8601(params[:day].to_s) rescue today
   day = day.clamp(today - 14, today + 14)
-  link = ->(date) { component_path("pager", day: date.iso8601) if (date - today).abs <= 14 }
+  link = ->(date) { component_path("pager", day: (date.iso8601 unless date == today)) if (date - today).abs <= 14 }
 %>
 
 <div style="position:sticky;top:0;z-index:1;background:Canvas;padding:.5rem 0">
   <p>Above the pager: this stays.</p>
   <nav style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center">
     <% (today - 3..today + 3).each do |date| %>
-      <%= link_to date.strftime("%a %-d"), component_path("pager", day: date.iso8601), data: Bridgekit::Pager.show %>
+      <%= link_to date.strftime("%a %-d"), link.(date), data: Bridgekit::Pager.show %>
     <% end %>
     <input type="date" aria-label="Jump to a day" min="<%= today - 14 %>" max="<%= today + 14 %>"
            <%= tag.attributes(data: Bridgekit::Pager.show(url: component_path("pager", day: "{value}"))) %>>

@@ -42,19 +42,24 @@ export function visibleTop(page, root = globalThis.document) {
 const rowsOf = page => [ ...page.querySelectorAll("[data-bridgekit-pager-at]") ]
 const valueOf = row => Number(row.dataset.bridgekitPagerAt)
 
-// The row at the top of what shows (an hour of the day), as its value and
-// where it is on screen; null in a page that marks none.
+// The row at the top of what shows (an hour of the day): its value, how far
+// down the screen the page shows from, and how much of the row is above that.
+// null in a page that marks none.
 export function rowShown(page, visible) {
   const row = rowsOf(page).find(row => row.getBoundingClientRect().bottom > visible + 8)
-  return row ? { value: valueOf(row), y: row.getBoundingClientRect().top } : null
+  return row ? { value: valueOf(row), y: visible, past: visible - row.getBoundingClientRect().top } : null
 }
 
 // How far to scroll a page so its row of that value, or the last one before
-// it, is where the other page's was. null when it marks none.
-export function scrollToRow(page, { value, y }, scrollY = globalThis.scrollY) {
+// it, is where the other page's was; a shorter row still shows its end. null
+// when it marks none.
+export function scrollToRow(page, { value, y, past = 0 }, scrollY = globalThis.scrollY) {
   const rows = rowsOf(page)
   const row = rows.filter(row => valueOf(row) <= value).at(-1) ?? rows[0]
-  return row ? Math.max(0, row.getBoundingClientRect().top + scrollY - y) : null
+  if (!row) return null
+
+  const { top, bottom } = row.getBoundingClientRect()
+  return Math.max(0, top + scrollY - y + Math.min(past, Math.max(0, bottom - top - 9)))
 }
 
 // "touch"'s data: whether the drag may turn the page, where the pager's

@@ -10,17 +10,22 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.MotionEvent
+import android.view.PixelCopy
 import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.Window
 import android.view.animation.DecelerateInterpolator
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ImageView
+import androidx.fragment.app.DialogFragment
 import com.google.android.material.color.MaterialColors
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
@@ -90,6 +95,10 @@ class PagerComponent(
     }
 
     private val webView: WebView get() = bridgeDelegate.destination.navigator.session.webView
+
+    /** The window the page is in: its own for a page shown as a sheet. */
+    private val window: Window?
+        get() = bridgeDelegate.destination.fragment.let { (it as? DialogFragment)?.dialog?.window ?: it.activity?.window }
 
     override fun onReceive(message: Message) {
         when (message.event) {
@@ -173,7 +182,7 @@ class PagerComponent(
         val stage = stage ?: return
         if (phase != Phase.IDLE) return
         phase = Phase.JUMPING
-        stage.show(webView, visible, alone = true)
+        stage.show(webView, visible, window, alone = true)
         stage.postDelayed(giveUp, Pager.TIMEOUT_MS)
     }
 
@@ -189,7 +198,7 @@ class PagerComponent(
         phase = Phase.DRAGGING
         pausedRefresh = (webView.parent as? View)?.takeIf { it.isEnabled }?.apply { isEnabled = false }
         stage?.run {
-            show(webView, touch.visible)
+            show(webView, touch.visible, window)
             align(webView, touch)
         }
     }
@@ -289,9 +298,9 @@ internal data class PagerTouch(
     val visible: Float = 0f,
     val at: Row? = null
 ) {
-    /** A row of the page's (an hour), and where it is on screen. */
+    /** A row of the page's (an hour), where the page shows from on screen, and how much of the row is above that. */
     @Serializable
-    data class Row(val value: Double, val y: Double)
+    data class Row(val value: Double, val y: Double, val past: Double = 0.0)
 
     companion object {
         fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "pager")
@@ -351,7 +360,7 @@ internal object Pager {
 
     /** Has a neighbour open at the row this page is at (bridgekit--pager-web). */
     fun alignScript(row: PagerTouch.Row) =
-        "document.dispatchEvent(new CustomEvent('bridgekit--pager:align', { detail: { value: ${row.value}, y: ${row.y} } }))"
+        "document.dispatchEvent(new CustomEvent('bridgekit--pager:align', { detail: { value: ${row.value}, y: ${row.y}, past: ${row.past} } }))"
 }
 
 /**
@@ -518,7 +527,7 @@ internal class PagerStage(
     }
 
     /** Puts a picture of the page over it, from [visible] (CSS px on screen) down; [alone], without the neighbours. */
-    fun show(webView: WebView, visible: Float, alone: Boolean = false) {
+    fun show(webView: WebView, visible: Float, window: Window?, alone: Boolean = false) {
         hidePicture()
         if (width == 0 || height == 0) return
         clipBounds = Rect(0, (visible * resources.displayMetrics.density).roundToInt().coerceIn(0, height), width, height)
@@ -531,12 +540,46 @@ internal class PagerStage(
         }
         picture = ImageView(context).also {
             it.setImageBitmap(bitmap)
+            window?.let { window -> sharpen(it, bitmap, window) }
             addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         }
         // Behind a page pulled past its end, or a neighbour still loading.
         if (!alone) setBackgroundColor(background)
         listOfNotNull(previous, next).forEach { it.webView.visibility = if (alone) INVISIBLE else VISIBLE }
         place()
+    }
+
+    /**
+     * A web view drawn into a bitmap gets some of what scrolls inside the
+     * page wrong (a sideways row comes out squashed), so the picture becomes
+     * a copy of the screen, a frame later. What the app has over the page (a
+     * floating button) is on that copy too: there the drawn one is kept.
+     */
+    private fun sharpen(picture: ImageView, drawn: Bitmap, window: Window) {
+        val at = IntArray(2).also(::getLocationInWindow)
+        val copy = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val over = whatIsOver()
+        try {
+            PixelCopy.request(window, Rect(at[0], at[1], at[0] + width, at[1] + height), copy, { result ->
+                if (result == PixelCopy.SUCCESS && picture.parent === this) {
+                    val canvas = Canvas(copy)
+                    over.forEach { canvas.drawBitmap(drawn, it, it, null) }
+                    picture.setImageBitmap(copy)
+                }
+            }, Handler(Looper.getMainLooper()))
+        } catch (error: IllegalArgumentException) {
+            Log.w(TAG, "No copy of the screen for pager, keeping the drawn one", error)
+        }
+    }
+
+    /** Where the screen's other views cover this one, with room for their shadows. */
+    private fun whatIsOver(): List<Rect> {
+        val host = parent as? ViewGroup ?: return emptyList()
+        val shadow = (SHADOW_DP * resources.displayMetrics.density).roundToInt()
+        return (0 until host.childCount).map(host::getChildAt)
+            .filter { it !== this && it.isShown && (it.z > z || host.indexOfChild(it) > host.indexOfChild(this)) }
+            .map { Rect(it.left - left - shadow, it.top - top - shadow, it.right - left + shadow, it.bottom - top + shadow) }
+            .filter { it.intersect(0, 0, width, height) }
     }
 
     /** Scrolls the neighbours to where the page is. */
@@ -608,6 +651,7 @@ internal class PagerStage(
 
     private companion object {
         const val SLIDE_MS = 300L
+        const val SHADOW_DP = 12
     }
 }
 

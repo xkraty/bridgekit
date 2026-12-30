@@ -11,7 +11,9 @@
 //                repeat, in case the first was dropped
 //   "touch"      { turns, top, visible, at }  a finger went down: whether
 //                dragging it may turn the page, where the pager starts in the
-//                document and on screen, and the row there ({ value, y }, or null)
+//                document and on screen, and the row there ({ value, y, past },
+//                or null). iOS asks for it with bridgekit--pager:touch when
+//                the page never got the touch: one that stopped its scrolling
 //   "jump"       { visible }  the page itself is loading another: a link
 //   "failed"     {}  the page asked for couldn't be loaded
 //   "disconnect" {}
@@ -36,6 +38,11 @@ export default class extends BridgeComponent {
     // finger there should turn it too.
     this.touched = event => this.send("touch", touchPayload(event, this.pageTarget))
     document.addEventListener("touchstart", this.touched, { passive: true, capture: true })
+    this.pointed = ({ detail: { x, y } }) => {
+      const target = document.elementFromPoint(x, y)
+      if (target) this.touched({ target, touches: [ { clientY: y } ] })
+    }
+    document.addEventListener("bridgekit--pager:touch", this.pointed)
     // Two frames on, what connected is on screen: the native side takes its
     // picture of the page away then.
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -51,6 +58,7 @@ export default class extends BridgeComponent {
     this.observer?.disconnect()
     clearTimeout(this.repeat)
     document.removeEventListener("touchstart", this.touched, { capture: true })
+    document.removeEventListener("bridgekit--pager:touch", this.pointed)
     super.disconnect()
     this.send("disconnect")
   }

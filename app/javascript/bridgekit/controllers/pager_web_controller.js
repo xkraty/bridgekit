@@ -23,6 +23,10 @@ export default class extends Controller {
     for (const name of [ "click", "change" ]) document.addEventListener(name, this.asked)
     // From the native side, to a page loaded ahead: open where this one is.
     document.addEventListener("bridgekit--pager:align", this.align)
+    // Going back to a saved page, Android gives it the URL the screen opened
+    // with, not the one of the page turned to.
+    const { bridgekitPagerShown: shown } = this.frame?.dataset ?? {}
+    if (shown && shown !== location.href) history.replaceState(history.state, "", shown)
     this.#mark()
     if (window.scrollY === 0) this.#start()
   }
@@ -60,6 +64,7 @@ export default class extends Controller {
       // Before the new content connects: the bridge drops a component's
       // message whose URL isn't the one the web view shows.
       history.replaceState(history.state, "", href)
+      frame.dataset.bridgekitPagerShown = href
     })
     on("turbo:frame-render", () => {
       this.loading.abort()

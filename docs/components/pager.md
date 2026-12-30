@@ -147,7 +147,7 @@ Web → native:
 | Event | Data |
 |---|---|
 | `connect` | `{ previous: string \| null, next: string \| null, position: number \| null, rtl: boolean, haptic: string \| null, again: boolean }`: absolute URLs. Sent once the page is painted, so also after every page turned, and when the URLs change. |
-| `touch` | `{ turns: boolean, top: number, visible: number, at: { value, y } \| null }`, for every finger that goes down, in CSS px: whether a drag from there may turn the page; where the pager starts from the top of the document, and where it starts showing on screen, under a sticky header; and the marked row there |
+| `touch` | `{ turns: boolean, top: number, visible: number, at: { value, y, past } \| null }`, for every finger that goes down, in CSS px: whether a drag from there may turn the page; where the pager starts from the top of the document, and where it starts showing on screen, under a sticky header; and the marked row there, with how much of it is above that. iOS asks for it, with a `bridgekit--pager:touch` event, when the page never got the touch because it stopped its scrolling |
 | `jump` | `{ visible: number }`: the page is loading another by itself, from a link. A `connect` or `failed` follows. |
 | `failed` | `{}`: the page asked for couldn't be loaded |
 | `disconnect` | `{}` |
