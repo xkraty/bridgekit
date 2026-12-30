@@ -40,6 +40,8 @@ Same options as [title-menu](title-menu.md), except:
   Turbo action would promote the frame load to a full visit. The web half
   selects the tapped item and replaces the URL with its `href:` itself, so a
   refresh or a return to the screen shows the same segment.
+- **`swipe: true`**, with `frame:`, also switches by swiping. See
+  [Swiping](#swiping).
 - **No `destructive:`** (it is not sent).
 - **At most 3 items.** A fourth raises `ArgumentError` when rendering; the web
   half sends only the first three, and the native halves show only three.
@@ -56,6 +58,31 @@ Same options as [title-menu](title-menu.md), except:
   <%= render "calendar/#{@view}" %>
 <% end %>
 ```
+
+## Swiping
+
+`swipe: true` lets a sideways swipe on the frame, or on the blank page around
+it, do what a tap on the next or previous segment does. It is off by default,
+for these and for [segments-bar](segments-bar.md); it needs `frame:`.
+
+- The frame follows the finger. Past a third of its width, or on a flick, the
+  segment on that side is selected and its content comes in; short of that it
+  goes back. After the last segment it resists.
+- **Back:** on iOS 26 a swipe to the right anywhere goes back. On the first
+  segment it still does. On the others it goes to the segment before, and only
+  a drag from the left edge goes back. This is [swipe](swipe.md#native)'s
+  `swipe-gesture`, already in app builds that have that component; an older
+  build goes back instead. Android's back gesture is the edge's only.
+- **In a modal** it works the same. A sheet closes with a drag down, which
+  stays its own.
+- Fields, anything in the frame that scrolls sideways, and a
+  [swipe](swipe.md) row keep their own drags. Add `data-swipe="off"` to
+  anything else that should. Leave `swipe:` off where the frame's whole
+  content is swiped already, like a calendar's days.
+- It is all in the page (`bridgekit--segments-swipe`), so turning it on needs
+  no app release, and it works on touch screens in browsers. With reduced
+  motion nothing slides. The segments themselves stay for keyboards and screen
+  readers.
 
 ## Messages
 

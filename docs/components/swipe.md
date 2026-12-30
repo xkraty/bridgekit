@@ -113,7 +113,8 @@ on the page and the screen is showing, `SwipeGestureComponent` puts a pan
 recognizer on the screen that takes rightward drags first, and the
 navigation controller's `interactiveContentPopGestureRecognizer` waits for
 it to fail. The pan cancels no touches, so the page gets every one, and the
-back swipe from the left edge still works, as in Mail. Rows with only
+back swipe from the left edge still works, as in Mail.
+[Segments with `swipe:`](segments.md#swiping) use it too. Rows with only
 trailing actions leave the back swipe alone. Before iOS 26 nothing changes.
 
 Messages, web → native, no replies:

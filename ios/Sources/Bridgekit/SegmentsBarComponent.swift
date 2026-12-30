@@ -14,9 +14,10 @@
 //    { index }    the tapped segment; the web clicks its element
 //
 //  The bar sits on the screen's own view, and the screen's safe area grows by
-//  its height, so the page starts under it and scrolls behind it. From iOS 26
-//  the scroll edge effect of the navigation bar covers it too; before, it has
-//  the screen's background. When only the selection changes, the control
+//  its height, so the page starts under it and scrolls behind it. The bar has
+//  the screen's background and reaches up behind the navigation bar: the scroll
+//  edge effect of iOS 26 would tint both lighter than the page and let its text
+//  show through the segments. When only the selection changes, the control
 //  stays and moves its selection.
 //
 
@@ -58,7 +59,7 @@ public final class SegmentsBarComponent: BridgeComponent {
             self?.reply(to: "connect", with: Selection(index: index))
         }
         let bar = SegmentsBar(control: control)
-        bar.install(in: viewController, over: (viewController as? Visitable)?.visitableView.webView?.scrollView)
+        bar.install(in: viewController)
         self.bar = bar
         shown = picker
     }
@@ -92,7 +93,7 @@ final class SegmentsBar: UIView {
             control.leadingAnchor.constraint(greaterThanOrEqualTo: layoutMarginsGuide.leadingAnchor),
             control.centerXAnchor.constraint(equalTo: centerXAnchor),
             control.widthAnchor.constraint(lessThanOrEqualToConstant: Self.maxWidth),
-            control.centerYAnchor.constraint(equalTo: centerYAnchor)
+            control.centerYAnchor.constraint(equalTo: bottomAnchor, constant: -Self.height / 2)
         ])
     }
 
@@ -110,7 +111,7 @@ final class SegmentsBar: UIView {
 
     /// The screen's safe area starts under the bar, so the bar ends where it
     /// starts, wherever a collapsing title or a rotation moves it.
-    func install(in viewController: UIViewController, over scrollView: UIScrollView?) {
+    func install(in viewController: UIViewController) {
         guard let view = viewController.view else { return }
         preservesSuperviewLayoutMargins = true
         view.addSubview(self)
@@ -119,18 +120,9 @@ final class SegmentsBar: UIView {
             leadingAnchor.constraint(equalTo: view.leadingAnchor),
             trailingAnchor.constraint(equalTo: view.trailingAnchor),
             bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            heightAnchor.constraint(equalToConstant: Self.height)
+            topAnchor.constraint(equalTo: view.topAnchor)
         ])
 
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *), let scrollView {
-            let interaction = UIScrollEdgeElementContainerInteraction()
-            interaction.scrollView = scrollView
-            interaction.edge = .top
-            addInteraction(interaction)
-            return
-        }
-        #endif
         backgroundColor = view.backgroundColor ?? .systemBackground
     }
 

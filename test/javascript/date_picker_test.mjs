@@ -32,3 +32,16 @@ test("writes a picked value in the mode's format, clears on cleared", () => {
   assert.equal(datePickerValue({ status: "cancelled" }, "date"), null)
   assert.equal(datePickerValue(undefined, "date"), null)
 })
+
+test("a tap picks a date, with a button for today, in the page's language", () => {
+  const request = datePickerRequest(input(), { immediate: true, today: "Oggi", locale: "it" })
+  assert.equal(request.immediate, true)
+  assert.equal(request.today, "Oggi")
+  assert.equal(request.locale, "it")
+})
+
+test("only a date can be immediate", () => {
+  const request = datePickerRequest(input({ type: "time" }), { immediate: true, today: "Oggi" })
+  assert.equal("immediate" in request, false)
+  assert.equal("today" in request, false)
+})

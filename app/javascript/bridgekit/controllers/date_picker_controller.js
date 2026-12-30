@@ -6,37 +6,53 @@
 // docs/components/date-picker.md.
 //
 // Web → native:
-//   "pick"  { mode: "date" | "time" | "datetime", value?, min?, max?, minuteInterval, title?, clearable }
+//   "pick"  { mode: "date" | "time" | "datetime", value?, min?, max?, minuteInterval, title?, clearable,
+//            locale?, immediate?, today? }
 // Native → web, the reply:
 //   { status: "picked" | "cleared" | "cancelled", value? }  value as the input writes it
 //
-// In the app the input is read-only (so the web view's own picker and the
-// keyboard stay away) and a tap opens the sheet; the value picked is written
+// In the app the input is read-only and a tap doesn't focus it, so the web
+// view's own picker and the keyboard stay away (iOS opens its picker for a
+// focused date input even when it is read-only, under the sheet, and keeps
+// the native bar disabled while it is up). A tap opens the sheet; the value picked is written
 // with bubbling input and change events. Browsers never load it, so the
 // input is a plain date field there.
 import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
 import { datePickerRequest, datePickerValue } from "bridgekit/helpers/date_picker"
 
+const MARK = "data-bridgekit--date-picker-locked"
+const keepUnfocused = event => event.preventDefault()
+
 export default class extends BridgeComponent {
   static component = "date-picker"
-  static values = { minuteInterval: Number, title: String }
+  static values = { minuteInterval: Number, title: String, immediate: Boolean, today: String }
 
   #wasReadOnly = false
 
   connect() {
     super.connect()
-    this.#wasReadOnly = this.element.readOnly
+    // Ours, not the page's, when marked: connect runs again on the same input
+    // (native:restore), and a page Turbo cached keeps the read-only it had.
+    this.#wasReadOnly = this.element.readOnly && !this.element.hasAttribute(MARK)
+    if (this.#wasReadOnly) return
     this.element.readOnly = true
+    this.element.setAttribute(MARK, "")
+    this.element.addEventListener("mousedown", keepUnfocused)
   }
 
   disconnect() {
     this.element.readOnly = this.#wasReadOnly
+    this.element.removeAttribute(MARK)
+    this.element.removeEventListener("mousedown", keepUnfocused)
     super.disconnect()
   }
 
   pick(event) {
     if (this.#wasReadOnly || this.element.disabled) return
-    const request = datePickerRequest(this.element, { minuteInterval: this.minuteIntervalValue, title: this.titleValue })
+    const request = datePickerRequest(this.element, {
+      minuteInterval: this.minuteIntervalValue, title: this.titleValue, immediate: this.immediateValue,
+      today: this.todayValue, locale: this.element.closest("[lang]")?.lang
+    })
     if (!request) return
     event.preventDefault()
     this.element.blur()
