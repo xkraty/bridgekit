@@ -1,0 +1,12 @@
+<%= render "intro" %>
+<%= form_with url: echo_path, scope: :booking, class: "card" do |form| %>
+  <%= form.label :note, "Note (stays as you typed it)" %>
+  <%= form.text_field :note %>
+  <p>Invited by</p>
+  <%= render Bridgekit::Autocomplete.new(name: form.field_name(:invited_by_id), title: "Invited by", url: people_path,
+        placeholder: "Search by name", none: "Nobody", empty: "Nobody named “%{query}”") %>
+  <p>Room</p>
+  <%= render Bridgekit::Autocomplete.new(name: form.field_name(:room), title: "Room", value: "garden", text: "Garden",
+        options: [ { value: "garden", title: "Garden", subtitle: "20 people", ios_icon: "leaf" }, { value: "attic", title: "Attic", subtitle: "6 people", ios_icon: "house" } ]) %>
+  <p><%= form.submit "Save" %></p>
+<% end %>

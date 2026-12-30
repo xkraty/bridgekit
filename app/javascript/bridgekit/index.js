@@ -5,6 +5,8 @@
 //   registerBridgekit(application)
 import AddContactController from "bridgekit/controllers/add_contact_controller"
 import AppUpdateController from "bridgekit/controllers/app_update_controller"
+import AutocompleteController from "bridgekit/controllers/autocomplete_controller"
+import AutocompleteWebController from "bridgekit/controllers/autocomplete_web_controller"
 import CalendarEventController from "bridgekit/controllers/calendar_event_controller"
 import ClickController from "bridgekit/controllers/click_controller"
 import FrameSegmentsController from "bridgekit/controllers/frame_segments_controller"
@@ -56,6 +58,8 @@ import { installConfirm } from "bridgekit/confirm"
 export const controllers = {
   "bridgekit--add-contact": AddContactController,
   "bridgekit--app-update": AppUpdateController,
+  "bridgekit--autocomplete": AutocompleteController,
+  "bridgekit--autocomplete-web": AutocompleteWebController,
   "bridgekit--calendar-event": CalendarEventController,
   "bridgekit--click": ClickController,
   "bridgekit--frame-segments": FrameSegmentsController,

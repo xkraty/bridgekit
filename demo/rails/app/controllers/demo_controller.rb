@@ -19,6 +19,18 @@ class DemoController < ApplicationController
     redirect_to component_path("tabs")
   end
 
+  PEOPLE = %w[Ana Bruno Carla Diego Elena Fabio Greta Hugo Irene Jorge Lucía Marta].product(%w[Costa Longo Pérez Ricci])
+                                                                                  .map { |names| names.join(" ") }.freeze
+
+  # autocomplete's options: the first ten with that name.
+  def people
+    found = PEOPLE.each_with_index.select { |name, _| name.downcase.include?(params[:q].to_s.strip.downcase) }
+    options = found.first(10).map do |name, id|
+      { value: id, title: name, subtitle: "Person #{id + 1}", initials: name.scan(/\b\p{Lu}/).join, color: %w[#5856d6 #34c759 #ff9500][id % 3] }
+    end
+    render json: { options:, note: ("Type a name to find the rest." if found.size > 10) }
+  end
+
   # document-scan's file input.
   def upload
     files = Array(params[:files]).compact_blank
