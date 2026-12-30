@@ -6,9 +6,12 @@
 # tab-badge) is listed as "coming" until that class exists, so this demo
 # works on either side of the merge.
 #
+# component: is the bridge component a second page shows an option of
+# (search-bottom shows search's), for its status and docs; the slug otherwise.
+#
 # web: is for a component the page draws itself, with no native half of its
 # own (swipe): what the apps add, shown in place of "registered".
-class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setup, :constant, :web)
+class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setup, :constant, :web, :component)
   GROUPS = [
     "Navigation bar and screen",
     "Feedback",
@@ -20,7 +23,7 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
   ].freeze
 
   def self.all
-    @all ||= CATALOGUE.map { |attributes| new(**{ setup: nil, constant: nil, web: nil }.merge(attributes)) }
+    @all ||= CATALOGUE.map { |attributes| new(**{ setup: nil, constant: nil, web: nil, component: attributes[:slug] }.merge(attributes)) }
   end
 
   def self.find(slug)
@@ -67,6 +70,12 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
     { slug: "search", name: "Search", group: "Navigation bar and screen",
       summary: "A native search bar that drives the page's search form.",
       checks: [ "A search bar under the title (iOS) or a search action (Android).", "Typing filters the list without leaving the screen." ] },
+    { slug: "search-bottom", name: "Search at the bottom", group: "Navigation bar and screen", component: "search",
+      summary: "The same search as a button in the bottom toolbar (iOS 26).",
+      checks: [ "iPhone with iOS 26: a round search button at the bottom right. It opens into the field, above the keyboard.",
+                "Typing filters the list without leaving the screen; ✕ closes the search and shows every fruit again.",
+                "Before iOS 26 and on an iPad the bar is under the title; Android keeps its search action.",
+                "It needs a screen without the tab bar, as this one is." ] },
     { slug: "logo", name: "Logo", group: "Navigation bar and screen",
       summary: "An image in place of the title, light and dark.",
       checks: [ "The bridgekit mark replaces the title.", "It changes in dark mode." ] },
