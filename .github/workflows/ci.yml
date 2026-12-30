@@ -1,14 +1,10 @@
-# bridgekit's checks: the gem (Ruby + the JS helpers) and the Android
-# library on every push and pull request. The Swift package's tests need a
-# macOS runner, which costs ten times the minutes of a Linux one on a private
-# repository, so they run on demand (Actions → CI → Run workflow) or when a
-# pull request carries the "ios" label.
+# bridgekit's checks: the gem (Ruby + the JS helpers), the Android library
+# and the Swift package. They are run on a Mac before a merge, not here:
+# nothing starts by itself, and this only runs by hand (Actions → CI → Run
+# workflow).
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -57,7 +53,6 @@ jobs:
           ./gradlew :app:assembleDebug --no-configuration-cache
 
   ios:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ios')
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
