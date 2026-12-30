@@ -185,7 +185,7 @@ internal class SectionIndexStrip(
     private val padding = PADDING_DP * density
     private var current: Int? = null
 
-    private val liveColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, 0xFF6750A4.toInt())
+    private val liveColor = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, 0xFF6750A4.toInt())
     private val emptyColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, 0xFF1C1B1F.toInt())
         .let { (it and 0x00FFFFFF) or 0x61000000 }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
