@@ -7,8 +7,9 @@ const MINUTE_INTERVALS = [ 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 ]
 // What "pick" sends for an <input type="date|time|datetime-local">: the
 // mode, the value and bounds as the input has them, the minute step (the
 // page's, else the input's step in seconds; one iOS's wheels can show), a
-// title, and whether the field may be cleared.
-export function datePickerRequest(input, { minuteInterval, title } = {}) {
+// title, whether the field may be cleared, the page's language, and for a
+// date whether a tap picks it, with a button for today.
+export function datePickerRequest(input, { minuteInterval, title, immediate, today, locale } = {}) {
   const mode = MODES[input.type]
   if (!mode) return null
   const request = { mode, minuteInterval: minuteStep(minuteInterval, input.step), clearable: !input.required }
@@ -16,6 +17,11 @@ export function datePickerRequest(input, { minuteInterval, title } = {}) {
     if (input[key]) request[key] = input[key]
   }
   if (title) request.title = title
+  if (locale) request.locale = locale
+  if (immediate && mode === "date") {
+    request.immediate = true
+    if (today) request.today = today
+  }
   return request
 }
 
