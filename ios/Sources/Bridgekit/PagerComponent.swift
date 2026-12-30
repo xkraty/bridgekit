@@ -26,7 +26,8 @@
 //  from the screen's edge still works.
 //
 
-import HotwireNative
+// Hotwire.config, a global the app sets up at launch, predates Swift 6.
+@preconcurrency import HotwireNative
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
 import WebKit
@@ -394,10 +395,10 @@ enum Pager {
         private(set) var after: Neighbour?
         private(set) var picture: UIView?
         private let strip = UIView()
-        private let attributes: () async -> String?
+        private let attributes: @MainActor () async -> String?
         private var rtl = false
 
-        init(attributes: @escaping () async -> String?) {
+        init(attributes: @escaping @MainActor () async -> String?) {
             self.attributes = attributes
             super.init(frame: .zero)
             clipsToBounds = true
@@ -484,10 +485,10 @@ enum Pager {
     /// The page on one side, loaded ahead in a web view of its own.
     final class Neighbour: NSObject, WKNavigationDelegate {
         let webView: WKWebView
-        private let attributes: () async -> String?
+        private let attributes: @MainActor () async -> String?
         private var top: CGFloat?
 
-        init(attributes: @escaping () async -> String?) {
+        init(attributes: @escaping @MainActor () async -> String?) {
             self.attributes = attributes
             // The app's own web view, so the server sees the same app and
             // the same signed-in person. No bridge answers in it.
