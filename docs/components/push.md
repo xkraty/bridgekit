@@ -152,7 +152,9 @@ registration failed.
   `UNUserNotificationCenter.setBadgeCount` (iOS 16+).
 - **Android:** `POST_NOTIFICATIONS` is asked for on Android 13+ (the app
   declares it in its manifest); before 13 notifications are on unless the
-  person turned them off. The token comes from
+  person turned them off. A prompt nobody answered, because the activity
+  was closing or recreated, doesn't count: the next page asks again. The
+  token comes from
   `FirebaseMessaging.getInstance().token`. bridgekit compiles against
   `firebase-messaging` but doesn't ship it, so the app adds
   `com.google.firebase:firebase-messaging` and its `google-services.json`;

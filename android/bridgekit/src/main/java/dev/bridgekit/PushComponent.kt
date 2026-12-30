@@ -100,7 +100,9 @@ internal object Push {
 
     fun register(activity: ComponentActivity, asking: Boolean, done: (Reply) -> Unit) {
         val authorization = authorization(activity)
-        if (asking && authorization == UNDETERMINED) return ask(activity) { finish(activity, done) }
+        // Not from an activity on its way out (an app that restarts itself after
+        // sign-in): Android drops the prompt unseen. The next page asks.
+        if (asking && authorization == UNDETERMINED && !activity.isFinishing) return ask(activity) { finish(activity, done) }
         finish(activity, done)
     }
 
@@ -118,10 +120,10 @@ internal object Push {
         waiting += then
         if (asking) return
         asking = true
-        activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply()
         // A null answer: the activity went away with the prompt up; finish()
-        // reads the permission as it stands.
-        PermissionPrompt.launch(activity, Manifest.permission.POST_NOTIFICATIONS, "bridgekit-push") {
+        // reads the permission as it stands, and the next page asks again.
+        PermissionPrompt.launch(activity, Manifest.permission.POST_NOTIFICATIONS, "bridgekit-push") { answer ->
+            if (answer != null) activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply()
             asking = false
             val callbacks = waiting.toList()
             waiting.clear()
