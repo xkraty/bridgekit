@@ -11,6 +11,9 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.navigation.NavController
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import dev.hotwire.core.config.Hotwire
+import dev.hotwire.core.turbo.config.context
+import dev.hotwire.core.turbo.nav.PresentationContext
 import dev.hotwire.navigation.activities.HotwireActivity
 import dev.hotwire.navigation.destinations.HotwireDestination
 import dev.hotwire.navigation.navigator.NavigatorConfiguration
@@ -241,8 +244,13 @@ class BridgekitTabs(
     private fun isOpen(slot: Int) = host(SLOTS[slot])?.navController?.currentBackStackEntry != null
 
     private fun updateVisibility() {
-        val pushed = currentHost()?.navController?.previousBackStackEntry != null
-        val visibility = visibility(pushed)
+        val navigation = currentHost()?.navController
+        val pushed = navigation?.previousBackStackEntry != null
+        // Hotwire Native hides the bar on a modal page itself, but not on one
+        // that comes back when the activity is made again.
+        val location = navigation?.currentBackStackEntry?.arguments?.getString("location")
+        val modal = location != null && Hotwire.config.pathConfiguration.properties(location).context == PresentationContext.MODAL
+        val visibility = if (modal) HotwireBottomNavigationController.Visibility.HIDDEN else visibility(pushed)
         if (controller.visibility != visibility) controller.visibility = visibility
     }
 
