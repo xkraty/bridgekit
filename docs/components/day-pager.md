@@ -39,7 +39,8 @@ address with `history.replaceState` so a reload opens on it.
 
 A day's page may mark its rows with `data-day-pager-minute` (minutes since
 midnight): the day swiped to then opens at the time on screen. It opens first
-at the row with `data-day-pager-start`, if any.
+at the row with `data-day-pager-start`, if any. A row's `scroll-margin-top`
+is kept above it.
 
 ## Web fallback
 

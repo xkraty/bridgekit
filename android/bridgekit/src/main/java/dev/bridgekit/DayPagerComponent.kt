@@ -301,7 +301,7 @@ internal object DayPagerScript {
             BridgekitDayPager.visit(event.detail.url)
           })
           const row = document.querySelector("[data-day-pager-start]")
-          if (row) window.scrollTo(0, Math.max(0, row.getBoundingClientRect().top + window.scrollY))
+          if (row) window.scrollTo(0, Math.max(0, row.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(row).scrollMarginTop) || 0)))
         })()
     """.trimIndent()
 
@@ -319,6 +319,6 @@ internal object DayPagerScript {
     """.trimIndent()
 
     fun scrollTo(minute: Int) = """
-        (() => { const row = $ROWS.findLast((row) => Number(row.dataset.dayPagerMinute) <= $minute); if (row) window.scrollTo(0, Math.max(0, row.getBoundingClientRect().top + window.scrollY)) })()
+        (() => { const row = $ROWS.findLast((row) => Number(row.dataset.dayPagerMinute) <= $minute); if (row) window.scrollTo(0, Math.max(0, row.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(row).scrollMarginTop) || 0))) })()
     """.trimIndent()
 }
