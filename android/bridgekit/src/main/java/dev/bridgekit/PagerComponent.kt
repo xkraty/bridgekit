@@ -55,6 +55,7 @@ import kotlin.math.roundToInt
  *   "disconnect" {}
  * Native → web, as the reply to "connect", when a swipe or a pull is let go:
  *   { direction: "previous" | "next" | "above" | "below" }  the web loads that page into its frame
+ *   { direction, url, html? }  the same, to a web half that says "urls": the page by its URL, as it was loaded ahead
  *   { url }  the same for any page: a visit that [PagerRouteDecisionHandler] brought here
  *
  * Two spare web views hold the neighbours, off either side of the screen. A
@@ -63,6 +64,10 @@ import kotlin.math.roundToInt
  * asks the web for that page and slides the rest of the way; the neighbour
  * stays on screen until the web has painted the same page under it. With no
  * page on that side the content resists and springs back.
+ *
+ * Another swipe needn't wait for that: it goes on from the page that came in,
+ * and the one after it is loaded meanwhile. The web is then asked for the
+ * last page only.
  *
  * A jump, to a page that wasn't beside this one, slides the picture away
  * over the new page once that is there.
@@ -89,10 +94,14 @@ class PagerComponent(
     private var drag: PagerDrag? = null
     private val page = ShownPage("bridgekit--$name")
 
-    /** While turning: what was on either side (the new page says something else), and what has happened. */
-    private var turnedFrom: PagerRequest? = null
-    private var painted = false
+    /** From the first swipe let go until the web has painted the page. */
+    private var turn: PagerTurning? = null
+    /** Whether it has slid all the way in. */
     private var settled = false
+    /** Where the content was as the finger took it: 0, but for a page still sliding in. */
+    private var start = 0f
+    /** The page's last answer about a finger. */
+    private var touch = PagerTouch()
     private val giveUp = Runnable(::finish)
     /** A page to show once this one is still. */
     private var asked: String? = null
@@ -129,15 +138,24 @@ class PagerComponent(
                 isLeaving = false
                 connect(it, message.metadata?.url)
             }
-            "touch" -> PagerTouch.decode(message.jsonData)?.let { drag?.answer(it) }
+            "touch" -> PagerTouch.decode(message.jsonData)?.let {
+                touch = it
+                drag?.answer(it)
+            }
             "jump" -> PagerTouch.decode(message.jsonData)?.let { jump(it.visible) }
             "failed" -> {
                 isLeaving = PagerFailure.decode(message.jsonData)?.leaving == true
                 asked = null
-                if (phase == Phase.TURNING) goBack() else if (phase == Phase.JUMPING) finish()
+                when (phase) {
+                    // Back to the page it started from, if the web still has that.
+                    Phase.TURNING -> if (turn?.goesOn == true) finish() else goBack()
+                    Phase.JUMPING -> finish()
+                    Phase.DRAGGING -> turn = turn?.copy(hasFailed = true)
+                    else -> Unit
+                }
             }
             // The page being turned goes before the new one connects.
-            "disconnect" -> if (phase != Phase.TURNING && phase != Phase.JUMPING) remove()
+            "disconnect" -> if (turn == null && phase != Phase.JUMPING) remove()
             else -> Log.w(TAG, "Unknown $name event: ${message.event}")
         }
     }
@@ -165,12 +183,20 @@ class PagerComponent(
         if (!install()) return
         holdRefresh()
 
+        turn?.let {
+            if (it.isPage(request, url)) {
+                turn = it.copy(isPainted = true)
+            } else if (it.goesOn) {
+                // A page passed on the way; what was asked of the one before
+                // it may have gone with that.
+                turn = it.copy(isPainted = false)
+                askForPage()
+            }
+        }
+
         when (phase) {
             Phase.IDLE -> if (isNew || !isRepeat) loadNeighbours()
-            Phase.TURNING -> if (turnedFrom?.hasSameSides(request) != true) {
-                painted = true
-                finishTurn()
-            }
+            Phase.TURNING -> finishTurn()
             Phase.JUMPING -> if (!isSame) leave(isForward)
             Phase.DRAGGING, Phase.PULLING, Phase.RETURNING, Phase.LEAVING -> Unit
         }
@@ -227,22 +253,30 @@ class PagerComponent(
         stage = null
     }
 
-    private fun loadNeighbours() {
-        request?.let { stage?.load(it) }
+    /** [again]: also the ones that are already there. */
+    private fun loadNeighbours(again: Boolean = true) {
+        request?.let { stage?.load(it, again) }
     }
 
     private fun mayBegin() = phase == Phase.IDLE && request != null && stage != null
 
+    /**
+     * Whether a swipe can go on from the page that is coming in, or has: it
+     * is loaded, and the web can be asked for the one after it.
+     */
+    private fun mayGoOn() = phase == Phase.TURNING && request?.urls == true && stage?.sides != null
+
     private val gestures = object : PagerDrag.Gestures {
-        override fun mayBegin() = this@PagerComponent.mayBegin()
-        override fun onBegin(touch: PagerTouch) = begin(touch)
+        override fun mayBegin() = this@PagerComponent.mayBegin() || mayGoOn()
+        override fun goesOn(y: Float) = mayGoOn() && y >= (stage?.clipBounds?.top ?: 0)
+        override fun onBegin(touch: PagerTouch?) = begin(touch)
         override fun onMove(offset: Float) = moveTo(offset)
         override fun onLetGo(offset: Float, velocity: Float) = letGo(offset, velocity)
         override fun mayPull(direction: String) = this@PagerComponent.mayBegin() && request?.other(direction) != null
         override fun onPull(direction: String, offset: Float) = pull(direction, offset)
         override fun onPullLetGo(direction: String) = pullLetGo(direction)
         override fun onCancel() = when (phase) {
-            Phase.DRAGGING -> goBack()
+            Phase.DRAGGING -> stay(0f)
             Phase.PULLING -> springBack()
             else -> Unit
         }
@@ -323,8 +357,17 @@ class PagerComponent(
         stage.slideTo(if (isToLeft) -width else width, 0f) { if (phase == Phase.LEAVING) finish() }
     }
 
-    private fun begin(touch: PagerTouch) {
+    /** [answer]: what the page said of this finger; none for one that goes on from a page still coming in. */
+    private fun begin(answer: PagerTouch?) {
+        if (mayGoOn()) {
+            phase = Phase.DRAGGING
+            stage?.removeCallbacks(giveUp)
+            start = stage?.catchSlide() ?: 0f
+            return
+        }
+        val touch = answer ?: touch
         phase = Phase.DRAGGING
+        start = 0f
         pausedRefresh = (webView.parent as? View)?.takeIf { it.isEnabled }?.apply { isEnabled = false }
         stage?.run {
             show(webView, touch.visible, window)
@@ -336,33 +379,51 @@ class PagerComponent(
         val request = request ?: return
         val stage = stage ?: return
         if (phase != Phase.DRAGGING) return
-        val hasPage = request.url(request.direction(offset)) != null
-        stage.offset = if (hasPage) offset else Pager.resisted(offset, stage.width.toFloat())
+        val moved = start + offset - stage.rest
+        val hasPage = stage.url(request.direction(moved)) != null
+        stage.offset = stage.rest + if (hasPage) moved else Pager.resisted(moved, stage.width.toFloat())
     }
 
     private fun letGo(offset: Float, velocity: Float) {
         val request = request ?: return
         val stage = stage ?: return
         if (phase != Phase.DRAGGING) return
-        val direction = request.direction(offset)
-        val width = stage.width.toFloat()
+        if (turn?.hasFailed == true) return finish()
+        val moved = start + offset - stage.rest
+        val direction = request.direction(moved)
         val fling = Pager.FLING_DP * stage.resources.displayMetrics.density
-        if (request.url(direction) == null || !Pager.turns(offset, velocity, width, fling)) return goBack()
+        val url = stage.url(direction)
+        if (url == null || !Pager.turns(moved, velocity, stage.width.toFloat(), fling)) return stay(velocity)
 
-        phase = Phase.TURNING
-        turnedFrom = request
-        painted = false
-        settled = false
         request.haptic?.let(::playHaptic)
+        turn = PagerTurning(request, direction, url, goesOn = turn != null)
+        stage.turn(direction)
         // Asked for now rather than once it has slid in: it is usually there
         // by then.
-        replyTo("connect", Messages.json.encodeToString(PagerTurn.serializer(), PagerTurn(direction)))
-        stage.slideTo(if (offset < 0) -width else width, velocity) {
+        askForPage()
+        slideIn(velocity)
+    }
+
+    /** Not far enough: the page that was there comes back. */
+    private fun stay(velocity: Float) = if (turn == null) goBack() else slideIn(velocity)
+
+    private fun askForPage() {
+        val turn = turn ?: return
+        val answer = if (request?.urls == true) PagerTurn(turn.direction, turn.url, stage?.html) else PagerTurn(turn.direction)
+        replyTo("connect", Messages.json.encodeToString(PagerTurn.serializer(), answer))
+    }
+
+    private fun slideIn(velocity: Float) {
+        val stage = stage ?: return
+        phase = Phase.TURNING
+        settled = false
+        stage.slideTo(stage.rest, velocity) {
             if (phase == Phase.TURNING) {
                 settled = true
                 finishTurn()
             }
         }
+        stage.removeCallbacks(giveUp)
         stage.postDelayed(giveUp, Pager.TIMEOUT_MS)
     }
 
@@ -374,19 +435,20 @@ class PagerComponent(
     }
 
     private fun finishTurn() {
-        if (phase == Phase.TURNING && painted && settled) finish()
+        if (phase == Phase.TURNING && turn?.isPainted == true && settled) finish()
     }
 
     /** The page itself again, with its own neighbours. */
     private fun finish() {
         reset()
-        loadNeighbours()
+        loadNeighbours(again = false)
         showAsked()
     }
 
     private fun reset() {
         phase = Phase.IDLE
-        turnedFrom = null
+        turn = null
+        start = 0f
         pulledTo = null
         armed = false
         pausedRefresh?.isEnabled = true
@@ -410,17 +472,19 @@ internal data class PagerRequest(
     val rtl: Boolean = false,
     val haptic: String? = null,
     val background: String? = null,
+    /** Whether the web takes a swipe's page by its URL. */
+    val urls: Boolean = false,
     val again: Boolean = false
 ) {
     /** The page a drag of [offset] brings in: to the left the next one, or the previous where the page reads right to left. */
     fun direction(offset: Float) = if ((offset < 0) != rtl) Pager.NEXT else Pager.PREVIOUS
 
-    fun url(direction: String) = if (direction == Pager.NEXT) next else previous
+    val sides get() = PagerSides(previous, next)
 
     /** What a pull past the top or the bottom leads to. */
     fun other(direction: String) = if (direction == Pager.BELOW) below else above
 
-    fun hasSameSides(other: PagerRequest) = previous == other.previous && next == other.next
+    fun hasSameSides(other: PagerRequest) = sides == other.sides
 
     fun isSamePage(other: PagerRequest) = copy(again = other.again) == other
 
@@ -456,7 +520,38 @@ internal data class PagerTouch(
 }
 
 @Serializable
-internal data class PagerTurn(val direction: String)
+internal data class PagerTurn(val direction: String, val url: String? = null, val html: String? = null)
+
+/** The URLs on either side of a page. */
+internal data class PagerSides(val previous: String? = null, val next: String? = null) {
+    fun url(direction: String) = if (direction == Pager.NEXT) next else previous
+}
+
+/**
+ * A swipe, or several, on the way to a page. [from] is what the web had: the
+ * new page says something else. [goesOn] when it left from a page the web
+ * hadn't got to yet.
+ */
+internal data class PagerTurning(
+    val from: PagerRequest,
+    val direction: String,
+    val url: String,
+    val goesOn: Boolean,
+    val isPainted: Boolean = false,
+    val hasFailed: Boolean = false
+) {
+    fun isPage(request: PagerRequest, at: String?) = if (goesOn) at == url else !from.hasSameSides(request)
+}
+
+/** What a page loaded ahead says of itself: where its pager starts, what is beside it, and its frame as the server sent it. */
+@Serializable
+internal data class PagerPage(val top: Float? = null, val previous: String? = null, val next: String? = null, val html: String? = null) {
+    val sides get() = PagerSides(previous, next)
+
+    companion object {
+        fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "pager")
+    }
+}
 
 @Serializable
 internal data class PagerFailure(val leaving: Boolean = false) {
@@ -512,12 +607,18 @@ internal object Pager {
     /** The page's data- attributes on <html>, which say what the app draws: a neighbour hides the same elements. */
     const val ATTRIBUTES = "({ ...document.documentElement.dataset })"
 
-    /** Gives a neighbour the page's [attributes] (a JSON object) and returns where its pager starts. */
+    /** Gives a neighbour the page's [attributes] (a JSON object) and returns what it says of itself ([PagerPage]). */
     fun prepareScript(attributes: String) = """
         (() => {
           Object.assign(document.documentElement.dataset, $attributes)
           const page = document.querySelector('[data-bridgekit--pager-target~="page"]')
-          return page ? page.getBoundingClientRect().top + window.scrollY : null
+          const link = name => document.querySelector('[data-bridgekit--pager-target~="' + name + '"]')?.href
+          const source = {}
+          document.dispatchEvent(new CustomEvent("bridgekit--pager:source", { detail: source }))
+          return page && {
+            top: page.getBoundingClientRect().top + window.scrollY,
+            previous: link("previous"), next: link("next"), html: source.html
+          }
         })()
     """.trimIndent()
 
@@ -539,7 +640,10 @@ internal object Pager {
 internal class PagerDrag(private val webView: WebView, private val gestures: Gestures) : View.OnTouchListener {
     interface Gestures {
         fun mayBegin(): Boolean
-        fun onBegin(touch: PagerTouch)
+
+        /** Whether a finger there goes on from a page still coming in. The web may have another one, or none: it isn't asked. */
+        fun goesOn(y: Float): Boolean
+        fun onBegin(touch: PagerTouch?)
         fun onMove(offset: Float)
         fun onLetGo(offset: Float, velocity: Float)
         fun mayPull(direction: String): Boolean
@@ -553,6 +657,7 @@ internal class PagerDrag(private val webView: WebView, private val gestures: Ges
     private val slop = ViewConfiguration.get(webView.context).scaledTouchSlop
     private var mode = Mode.OVER
     private var touch: PagerTouch? = null
+    private var isGoingOn = false
 
     /** Whether the finger went up or down first, which leaves only a pull. */
     private var declined = false
@@ -592,6 +697,7 @@ internal class PagerDrag(private val webView: WebView, private val gestures: Ges
                 endTracking()
                 mode = Mode.WATCHING
                 touch = null
+                isGoingOn = gestures.goesOn(event.y)
                 declined = false
                 downX = event.rawX
                 downY = event.rawY
@@ -614,8 +720,9 @@ internal class PagerDrag(private val webView: WebView, private val gestures: Ges
         if (event.actionMasked != MotionEvent.ACTION_MOVE) return false
         val x = event.rawX - downX
         val y = event.rawY - downY
-        if (abs(y) > slop && abs(y) >= abs(x) || touch?.turns == false) declined = true
-        val touch = touch ?: return false
+        if (abs(y) > slop && abs(y) >= abs(x) || touch?.turns == false && !isGoingOn) declined = true
+        val touch = touch
+        if (touch == null && !isGoingOn) return false
 
         if (!declined && abs(x) > slop && abs(x) > abs(y) && gestures.mayBegin()) {
             mode = Mode.DRAGGING
@@ -624,7 +731,7 @@ internal class PagerDrag(private val webView: WebView, private val gestures: Ges
             gestures.onBegin(touch)
             return true
         }
-        return touch.pulls && watchTheEnd(event)
+        return touch?.pulls == true && watchTheEnd(event)
     }
 
     private fun watchTheEnd(event: MotionEvent): Boolean {
@@ -700,15 +807,18 @@ internal class PagerStage(
     context: Context,
     private val attributes: ((String?) -> Unit) -> Unit
 ) : FrameLayout(context) {
-    private var previous: PagerNeighbour? = null
-    private var next: PagerNeighbour? = null
+    private val row: PagerRow<PagerNeighbour> = PagerRow { makeNeighbour() }
     private var picture: ImageView? = null
     private var rtl = false
+    private var at: Pair<Float, PagerTouch>? = null
     private var animator: ValueAnimator? = null
     private var tab: PagerPullTab? = null
 
     /** The page's own colour, behind what moves. */
     private var pageColor: Int? = null
+
+    /** Whether the picture is over the page itself, without the neighbours. */
+    private var isAlone = false
 
     /** What was behind the web view before a pull moved it. */
     private var behind: Drawable? = null
@@ -718,6 +828,15 @@ internal class PagerStage(
             field = value
             place()
         }
+
+    /** What is on either side of the page in the middle, once that is known. */
+    val sides get() = row.sides
+
+    /** The page in the middle as the server sent it, unless it is the one the swipes started from. */
+    val html get() = row.current?.page?.html
+
+    /** The offset with that page in the middle. */
+    val rest get() = -x(row.index)
 
     /** Whether the picture leaves up or down, after a pull. */
     var upright = false
@@ -739,19 +858,26 @@ internal class PagerStage(
         place()
     }
 
-    fun load(request: PagerRequest) {
+    fun url(direction: String) = sides?.url(direction)
+
+    /** The page's own neighbours. Unless [again], one that is there already, from a swipe, only changes places. */
+    fun load(request: PagerRequest, again: Boolean = true) {
         rtl = request.rtl
         pageColor = request.background?.let { runCatching { Color.parseColor(it) }.getOrNull() }
-        previous = neighbour(previous, request.previous)
-        next = neighbour(next, request.next)
+        at = null
+        row.load(request.sides, again).forEach(::discard)
+        place()
+    }
+
+    /** A swipe was let go: the page on that side is the one to rest at, and the one after it is loaded. */
+    fun turn(direction: String) {
+        row.turn(direction)
         place()
     }
 
     fun clear() {
         hidePicture()
-        listOfNotNull(previous, next).forEach(::discard)
-        previous = null
-        next = null
+        row.clear().forEach(::discard)
     }
 
     /** Puts a picture of the page over it, from [visible] (CSS px on screen) down; [alone], without the neighbours. */
@@ -760,7 +886,7 @@ internal class PagerStage(
         if (width == 0 || height == 0) return
         clipBounds = Rect(0, (visible * resources.displayMetrics.density).roundToInt().coerceIn(0, height), width, height)
         val background = pageColor()
-        listOfNotNull(previous, next).forEach { it.webView.visibility = if (alone) INVISIBLE else VISIBLE }
+        isAlone = alone
 
         val picture = ImageView(context)
         this.picture = picture
@@ -861,13 +987,23 @@ internal class PagerStage(
             .filter { it.intersect(0, 0, width, height) }
     }
 
-    /** Scrolls the neighbours to where the page is. */
+    /** Scrolls the neighbours to where the page is, and those still loading once they are there. */
     fun align(webView: WebView, touch: PagerTouch) {
-        val top = touch.top * resources.displayMetrics.density
-        listOfNotNull(previous, next).forEach { neighbour ->
-            neighbour.align(webView.scrollY.toFloat(), top)
-            touch.at?.let(neighbour::align)
-        }
+        at = webView.scrollY.toFloat() to touch
+        row.pages.values.forEach(::align)
+    }
+
+    private fun align(neighbour: PagerNeighbour) {
+        val (scroll, touch) = at ?: return
+        neighbour.align(scroll, touch.top * resources.displayMetrics.density)
+        touch.at?.let(neighbour::align)
+    }
+
+    /** Stops where it is, for a finger to take over. Returns the offset there. */
+    fun catchSlide(): Float {
+        animator?.cancel()
+        animator = null
+        return offset
     }
 
     fun hidePicture() {
@@ -877,7 +1013,7 @@ internal class PagerStage(
         picture = null
         background = null
         clipBounds = null
-        listOfNotNull(previous, next).forEach { it.webView.visibility = VISIBLE }
+        isAlone = false
         offset = 0f
         upright = false
     }
@@ -909,16 +1045,13 @@ internal class PagerStage(
         }
     }
 
-    private fun neighbour(current: PagerNeighbour?, url: String?): PagerNeighbour? {
-        if (url == null) {
-            current?.let(::discard)
-            return null
+    private fun makeNeighbour(): PagerNeighbour = PagerNeighbour(context, attributes).also {
+        it.onReady = {
+            align(it)
+            if (row.isReady(it)) place()
         }
-        val neighbour = current ?: PagerNeighbour(context, attributes).also {
-            addView(it.webView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        }
-        neighbour.load(url)
-        return neighbour
+        // Under the picture, whichever comes first.
+        addView(it.webView, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
     private fun discard(neighbour: PagerNeighbour) {
@@ -929,13 +1062,18 @@ internal class PagerStage(
     /** Nothing moves until the picture is there: the page would show under the neighbour. */
     private fun place() {
         val offset = if (picture?.parent == null) 0f else offset
-        val side = if (rtl) width else -width
         picture?.translationX = if (upright) 0f else offset
         picture?.translationY = if (upright) offset else 0f
         if (upright) return
-        previous?.webView?.translationX = offset + side
-        next?.webView?.translationX = offset - side
+        row.pages.forEach { (place, neighbour) ->
+            neighbour.webView.translationX = offset + x(place)
+            neighbour.webView.visibility = if (isAlone) INVISIBLE else VISIBLE
+        }
+        row.spares.forEach { it.webView.visibility = INVISIBLE }
     }
+
+    /** Where a page is in the row, sideways. */
+    private fun x(place: Int) = (if (rtl) -place else place) * width.toFloat()
 
     private companion object {
         const val SLIDE_MS = 300L
@@ -943,38 +1081,142 @@ internal class PagerStage(
     }
 }
 
+/** A page loaded ahead. */
+internal interface PagerAhead {
+    val url: String?
+
+    /** null until it has loaded. */
+    val page: PagerPage?
+
+    fun load(url: String)
+}
+
+/**
+ * The pages in a row by their place in it, 0 being the one the web shows (its
+ * picture, during a swipe). Swipes in a row go further along it.
+ */
+internal class PagerRow<P : PagerAhead>(private val make: () -> P) {
+    private val places = sortedMapOf<Int, P>()
+    private var own = PagerSides()
+    val pages: Map<Int, P> get() = places
+
+    /** Out of reach, for the next page to load. */
+    var spares = emptyList<P>()
+        private set
+
+    /** The one in the middle of the screen, or on its way there. */
+    var index = 0
+        private set
+
+    /** null for the page the swipes started from. */
+    val current: P? get() = places[index]
+
+    /** What is on either side of it, once that is known. */
+    val sides: PagerSides? get() = if (index == 0) own else current?.page?.sides
+
+    /** The neighbours of the page the web shows; returns the ones there is no more use for. */
+    fun load(sides: PagerSides, again: Boolean): List<P> {
+        val free = (places.values + spares).toMutableList()
+        val wanted = listOf(-1 to sides.previous, 1 to sides.next)
+        own = sides
+        index = 0
+        places.clear()
+        if (!again) for ((place, url) in wanted) {
+            val found = free.firstOrNull { it.url == url && it.page != null } ?: continue
+            free.remove(found)
+            places[place] = found
+        }
+        for ((place, url) in wanted) {
+            if (url == null || place in places) continue
+            places[place] = (free.removeFirstOrNull() ?: make()).also { it.load(url) }
+        }
+        // One is enough for the next swipes.
+        spares = free.take(1)
+        return free.drop(1)
+    }
+
+    fun turn(direction: String) {
+        index += if (direction == Pager.NEXT) 1 else -1
+        val far = places.keys.filter { abs(it - index) > 1 }
+        spares = spares + far.mapNotNull(places::remove)
+        loadAround()
+    }
+
+    /** A page has loaded. Whether others now are, as it is the one in the middle. */
+    fun isReady(page: P): Boolean {
+        if (page !== current) return false
+        loadAround()
+        return true
+    }
+
+    private fun loadAround() {
+        val sides = sides ?: return
+        for ((place, url) in listOf(index - 1 to sides.previous, index + 1 to sides.next)) {
+            if (url == null || place == 0 || place in places) continue
+            val spare = spares.lastOrNull()
+            if (spare != null) spares = spares.dropLast(1)
+            places[place] = (spare ?: make()).also { it.load(url) }
+        }
+    }
+
+    /** Returns them all. */
+    fun clear(): List<P> {
+        val all = places.values + spares
+        places.clear()
+        spares = emptyList()
+        index = 0
+        return all
+    }
+}
+
 /** The page on one side, loaded ahead in a web view of its own. */
-internal class PagerNeighbour(context: Context, private val attributes: ((String?) -> Unit) -> Unit) {
+internal class PagerNeighbour(context: Context, private val attributes: ((String?) -> Unit) -> Unit) : PagerAhead {
     /**
      * The app's own web view, so the server sees the same app and the same
      * signed-in person. No bridge answers in it.
      */
     val webView: WebView = Hotwire.config.makeCustomWebView(context)
     private val density = context.resources.displayMetrics.density
-    private var top: Float? = null
+    override var url: String? = null
+        private set
+    override var page: PagerPage? = null
+        private set
+    var onReady: () -> Unit = {}
 
     init {
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageCommitVisible(view: WebView, url: String?) {
+                view.alpha = 1f
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
+                view.alpha = 1f
+                val asked = this@PagerNeighbour.url
                 attributes { page ->
                     if (!view.isAttachedToWindow) return@attributes
                     view.evaluateJavascript(Pager.prepareScript(page?.takeIf { it != "null" } ?: "{}")) { result ->
-                        top = result?.toFloatOrNull()?.times(density)
+                        // Another page may have been asked of it meanwhile.
+                        if (asked != this@PagerNeighbour.url || result == null || result == "null") return@evaluateJavascript
+                        this@PagerNeighbour.page = PagerPage.decode(result) ?: return@evaluateJavascript
+                        onReady()
                     }
                 }
             }
         }
     }
 
-    fun load(url: String) {
-        top = null
+    override fun load(url: String) {
+        this.url = url
+        page = null
+        // It still shows the page it had, which isn't this one.
+        webView.alpha = 0f
         // What Turbo sends when it loads a page ahead.
         webView.loadUrl(url, mapOf("X-Sec-Purpose" to "prefetch"))
     }
 
     /** Scrolls it level with the page, or moves it down when it can't. */
     fun align(scroll: Float, top: Float) {
-        val place = Pager.placement(scroll, top, this.top)
+        val place = Pager.placement(scroll, top, page?.top?.times(density))
         scrollTo(place.scroll)
         webView.translationY = place.down
     }

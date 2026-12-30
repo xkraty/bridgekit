@@ -178,7 +178,11 @@ it, for 8 seconds at most.
 - **Android:** the system's back gesture from the edges is untouched. Pull
   to refresh is off while a finger turns the page.
 
-A swipe made before the last page has arrived does nothing.
+Swipes can follow each other at once. The next one goes on from the page that
+came in, even while it still slides, and the page after that is loaded
+meanwhile; the web is asked for the last page only. A swipe does nothing only
+while the page in the middle is itself still loading, as what is beside it
+isn't known yet.
 
 These drags are left to the page:
 
@@ -196,8 +200,11 @@ visually hidden in the apps.
 
 ### What it costs the server
 
-Each page shown loads the two beside it as whole pages, so three requests
-instead of one, plus one for the frame when a page is turned. The ones made
+A page opened loads the two beside it as whole pages, so three requests
+instead of one. A swipe then makes one more, for the page after the one it
+turned to: that page is there already, with the one it came from. It is shown
+as it was when it was loaded ahead; a page that comes again (pull to refresh,
+going back to the screen, a visit) loads both sides anew. The ones made
 ahead carry `X-Sec-Purpose: prefetch`, the header Turbo sends for its own.
 Skip what only a person's visit should do (marking as read, counting views):
 
@@ -218,11 +225,14 @@ Web → native:
 
 | Event | Data |
 |---|---|
-| `connect` | `{ previous: string \| null, next: string \| null, above: { label, detail } \| null, below: { label, detail } \| null, pull: string, release: string, position: number \| null, rtl: boolean, haptic: string \| null, background: string \| null, again: boolean }`: absolute URLs, and the page's colour as `#rrggbb`. Sent once the page is painted, so also after every page turned, and when the URLs change. |
+| `connect` | `{ previous: string \| null, next: string \| null, above: { label, detail } \| null, below: { label, detail } \| null, pull: string, release: string, position: number \| null, rtl: boolean, haptic: string \| null, background: string \| null, urls: boolean, again: boolean }`: absolute URLs, and the page's colour as `#rrggbb`. Sent once the page is painted, so also after every page turned, and when the URLs change. |
 | `touch` | `{ turns: boolean, pulls: boolean, top: number, visible: number, at: { value, y, past } \| null }`, for every finger that goes down, in CSS px: whether a drag sideways from there may turn the page, and one up or down pull it past its end; where the pager starts from the top of the document, and where it starts showing on screen, under a sticky header; and the marked row there, with how much of it is above that. iOS asks for it, with a `bridgekit--pager:touch` event, when the page never got the touch because it stopped its scrolling |
 | `jump` | `{ visible: number }`: the page is loading another by itself, from a link. A `connect` or `failed` follows. |
 | `failed` | `{ leaving: boolean }`: the page asked for couldn't be loaded, or, when `leaving`, something with no pager came instead and is about to be visited |
 | `disconnect` | `{}` |
+
+`urls: true` says that the page takes a `url` with a swipe's `direction`. Apps
+from before it ignore it, and send only the `direction`.
 
 `again: true` marks a repeat of the same `connect`, 300 ms later: Hotwire
 drops a message whose URL isn't the web view's, and on Android the web
@@ -233,6 +243,7 @@ Native → web:
 | Reply to | Data | The web then |
 |---|---|---|
 | `connect` | `{ direction: "previous" \| "next" \| "above" \| "below" }`, when a swipe or a pull is let go | Clicks that link; the new page's `connect` follows. |
+| `connect` | `{ direction: "previous" \| "next", url: string, html: string \| null }`, the same from an app that has the page loaded, to a page whose `connect` said `urls` | Shows that page in the frame, without a request when `html` has its frame. After several quick swipes it is the last page, not the next one. |
 | `connect` | `{ url: string }`, for a visit [brought to this screen](#one-screen-for-all-its-pages) while it shows | Loads that page. |
 
 When another screen is on top, the app leaves the page's URL in

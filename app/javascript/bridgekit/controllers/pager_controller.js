@@ -24,6 +24,9 @@
 // Native → web, as the reply to "connect", when a swipe or a pull is let go:
 //   { direction: "previous" | "next" | "above" | "below" }  clicks that link; bridgekit--pager-web
 //   loads it, and the new page's pager connects
+//   { direction, url, html? }  the same, from an app with that page loaded:
+//     what it is there, to show without asking the server again. The page may
+//     be further than the next one, after several quick swipes
 //   { url }  shows that page: the app was asked for it by a link outside
 //   the pager. From another screen, the page finds it in sessionStorage
 //   instead (askedElsewhere in helpers/pager.js)
@@ -94,10 +97,15 @@ export default class extends BridgeComponent {
       rtl: getComputedStyle(this.element).direction === "rtl",
       haptic: this.hapticValue || null,
       background: pageColor(),
+      // That this half takes a swipe's page by its URL.
+      urls: true,
       again
     }
-    this.send("connect", data, ({ data: { direction, url } }) => {
-      if (url) return document.dispatchEvent(new CustomEvent("bridgekit--pager:show", { detail: { url } }))
+    this.send("connect", data, ({ data: { direction, url, html } }) => {
+      if (url) {
+        this.swiped = Boolean(direction)
+        return document.dispatchEvent(new CustomEvent("bridgekit--pager:show", { detail: { url, html } }))
+      }
 
       const link = this.targets.find(direction)
       if (!link) return this.failed()

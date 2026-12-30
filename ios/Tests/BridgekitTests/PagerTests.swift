@@ -98,12 +98,130 @@ struct PagerTests {
         receive("connect", Self.wednesday)
         drag(to: 250)
         receive("connect", #"{"previous":"about:blank#tue","next":"about:blank#thu","again":true}"#)
-        try await eventually {
-            if case .turning(_, _, let settled) = component.phase { return settled }
-            return false
+        try await eventually { component.phase == .turning(settled: true) }
+        #expect(component.turn?.isPainted == false)
+    }
+
+    // Days of a month, for swipes that go on from each other: the web half
+    // takes a page by its URL.
+    private static func day(_ day: Int) -> String {
+        #"{"previous":"about:blank#\#(day - 1)","next":"about:blank#\#(day + 1)","urls":true}"#
+    }
+
+    private func arrive(_ day: Int) {
+        component.didReceive(message: message("pager", "connect", Self.day(day), url: "about:blank#\(day)"))
+    }
+
+    private func load(_ day: Int, in neighbour: Pager.Neighbour?) throws {
+        let neighbour = try #require(neighbour)
+        #expect(neighbour.url?.absoluteString == "about:blank#\(day)")
+        neighbour.loaded(Pager.Page(top: 0, previous: "about:blank#\(day - 1)", next: "about:blank#\(day + 1)", html: "<p>\(day)</p>"))
+    }
+
+    private var asked: [String?] {
+        bridge.replies.map { reply in
+            (try? JSONSerialization.jsonObject(with: Data(reply.jsonData.utf8)) as? [String: Any])?["url"] as? String
         }
-        guard case .turning(_, let painted, _) = component.phase else { Issue.record("not turning"); return }
-        #expect(painted == false)
+    }
+
+    @Test func quickSwipesInARowGoAPageEach() async throws {
+        arrive(10)
+        let stage = try #require(component.stage)
+        try load(11, in: stage.after)
+
+        drag(to: -250)
+        try load(12, in: stage.after)
+        drag(to: -350)
+        try load(13, in: stage.after)
+        drag(to: -350)
+        #expect(stage.index == 3)
+        #expect(stage.rest == -1200)
+        #expect(stage.after?.url?.absoluteString == "about:blank#14")
+        try await eventually { bridge.replies.count == 3 }
+        #expect(asked == ["about:blank#11", "about:blank#12", "about:blank#13"])
+        #expect(bridge.replies.last?.jsonData.contains("<p>13<") == true)
+
+        // The web passes a page on its way: that isn't the end, and it is
+        // asked again, as what it was asked before may be lost.
+        receive("disconnect")
+        arrive(12)
+        try await eventually { component.phase == .turning(settled: true) }
+        #expect(component.turn?.isPainted == false)
+        try await eventually { bridge.replies.count == 4 }
+        #expect(asked.last == "about:blank#13")
+
+        try load(14, in: stage.after)
+        let after = stage.after
+        receive("disconnect")
+        arrive(13)
+        try await eventually { component.phase == .idle }
+        #expect(stage.index == 0)
+        #expect(stage.picture == nil)
+        // Loaded already: it only changes places.
+        #expect(stage.after === after)
+        #expect(stage.after?.page != nil)
+        #expect(stage.after?.view.frame.minX == 400)
+        #expect(stage.before?.url?.absoluteString == "about:blank#12")
+        #expect(webView.scrollView.panGestureRecognizer.isEnabled)
+    }
+
+    @Test func aSwipeBackDuringATurnReturnsToTheFirstPage() async throws {
+        arrive(10)
+        let stage = try #require(component.stage)
+        try load(11, in: stage.after)
+        drag(to: -250)
+        drag(to: 350)
+        #expect(stage.index == 0)
+        #expect(stage.picture != nil)
+        try await eventually { bridge.replies.count == 2 }
+        #expect(asked == ["about:blank#11", "about:blank#10"])
+        arrive(10)
+        try await eventually { component.phase == .idle }
+    }
+
+    @Test func aShortDragDuringATurnLeavesItGoing() async throws {
+        arrive(10)
+        let stage = try #require(component.stage)
+        try load(11, in: stage.after)
+        drag(to: -250)
+        try await eventually { component.phase == .turning(settled: true) }
+        component.begin()
+        component.drag(to: -60)
+        #expect(stage.offset == -460)
+        // The page comes in under the finger.
+        arrive(11)
+        #expect(component.phase == .dragging)
+        component.letGo(at: -60, velocity: 0)
+        #expect(stage.index == 1)
+        try await eventually { component.phase == .idle }
+        #expect(bridge.replies.count == 1)
+        #expect(component.request?.next == "about:blank#12")
+    }
+
+    @Test func aSwipeWaitsForAPageThatHasNotLoaded() throws {
+        arrive(10)
+        let stage = try #require(component.stage)
+        drag(to: -250)
+        component.begin()
+        #expect(component.phase == .turning(settled: false))
+        // Then the one after it is known.
+        #expect(stage.after == nil)
+        try load(11, in: stage.current)
+        #expect(stage.after?.url?.absoluteString == "about:blank#12")
+        component.begin()
+        #expect(component.phase == .dragging)
+    }
+
+    @Test func aFailureAfterSeveralSwipesShowsWhatTheWebHas() throws {
+        arrive(10)
+        let stage = try #require(component.stage)
+        try load(11, in: stage.after)
+        drag(to: -250)
+        drag(to: -350)
+        receive("failed")
+        #expect(component.phase == .idle)
+        #expect(stage.index == 0)
+        #expect(stage.after?.url?.absoluteString == "about:blank#11")
     }
 
     @Test func aShortDragOrAFailedLoadGoesBack() async throws {

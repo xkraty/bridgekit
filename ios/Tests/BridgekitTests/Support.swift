@@ -36,9 +36,9 @@ final class FakeBridge: BridgingDelegate {
     func bridgeDidReceiveMessage(_ message: Message) -> Bool { false }
 }
 
-func message(_ component: String, _ event: String, _ json: String = "{}") -> Message {
+func message(_ component: String, _ event: String, _ json: String = "{}", url: String = "https://example.test/agenda") -> Message {
     Message(id: UUID().uuidString, component: component, event: event,
-            metadata: .init(url: "https://example.test/agenda"), jsonData: json)
+            metadata: .init(url: url), jsonData: json)
 }
 
 let people = """
