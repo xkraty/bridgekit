@@ -233,4 +233,8 @@ Native → web:
 | Reply to | Data | The web then |
 |---|---|---|
 | `connect` | `{ direction: "previous" \| "next" \| "above" \| "below" }`, when a swipe or a pull is let go | Clicks that link; the new page's `connect` follows. |
-| `connect` | `{ url: string }`, for a visit [brought to this screen](#one-screen-for-all-its-pages) | Loads that page. |
+| `connect` | `{ url: string }`, for a visit [brought to this screen](#one-screen-for-all-its-pages) while it shows | Loads that page. |
+
+When another screen is on top, the app leaves the page's URL in
+`sessionStorage` before it goes back (`bridgekit-pager:asked`, with the
+time), and the pager shows that page instead of the one it had.

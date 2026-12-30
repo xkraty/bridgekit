@@ -94,7 +94,8 @@ class PagerComponent(
     private var painted = false
     private var settled = false
     private val giveUp = Runnable(::finish)
-    private var asked = PagerAsked()
+    /** A page to show once this one is still. */
+    private var asked: String? = null
 
     /**
      * The page asked for turned out to have no pager, and is about to be
@@ -125,16 +126,14 @@ class PagerComponent(
     override fun onReceive(message: Message) {
         when (message.event) {
             "connect" -> PagerRequest.decode(message.jsonData)?.let {
-                asked.pageUrl = message.metadata?.url
                 isLeaving = false
                 connect(it, message.metadata?.url)
-                if (phase == Phase.IDLE && !(it.again && asked.tries > 0)) showAsked()
             }
             "touch" -> PagerTouch.decode(message.jsonData)?.let { drag?.answer(it) }
             "jump" -> PagerTouch.decode(message.jsonData)?.let { jump(it.visible) }
             "failed" -> {
                 isLeaving = PagerFailure.decode(message.jsonData)?.leaving == true
-                asked = PagerAsked(pageUrl = asked.pageUrl)
+                asked = null
                 if (phase == Phase.TURNING) goBack() else if (phase == Phase.JUMPING) finish()
             }
             // The page being turned goes before the new one connects.
@@ -156,6 +155,8 @@ class PagerComponent(
 
     private fun connect(request: PagerRequest, url: String?) {
         val isRepeat = request.again && this.request?.hasSameSides(request) == true
+        // The bridge may have dropped the first message of a new page.
+        val isSame = request.again && this.request?.isSamePage(request) == true
         val isForward = (request.position ?: 0.0) >= (this.request?.position ?: request.position ?: 0.0)
         this.request = request
         page.shown(url)
@@ -170,24 +171,26 @@ class PagerComponent(
                 painted = true
                 finishTurn()
             }
-            Phase.JUMPING -> if (!request.again) leave(isForward)
+            Phase.JUMPING -> if (!isSame) leave(isForward)
             Phase.DRAGGING, Phase.PULLING, Phase.RETURNING, Phase.LEAVING -> Unit
         }
     }
 
-    /** Shows a page asked for elsewhere: now, or once this screen is back. Whether it does. */
-    fun show(url: String, isOnScreen: Boolean): Boolean {
+    /** Shows a page asked for elsewhere, on this screen. Whether it does. */
+    fun show(url: String): Boolean {
         if (isLeaving) {
             isLeaving = false
             return false
         }
-        asked = PagerAsked(url, asked.pageUrl)
-        if (isOnScreen && phase == Phase.IDLE && request != null) showAsked()
+        asked = url
+        if (phase == Phase.IDLE) showAsked()
         return true
     }
 
     private fun showAsked() {
-        val url = asked.next() ?: return
+        val url = asked ?: return
+        if (request == null) return
+        asked = null
         replyTo("connect", Messages.json.encodeToString(PagerShow.serializer(), PagerShow(url)))
     }
 
@@ -419,6 +422,8 @@ internal data class PagerRequest(
 
     fun hasSameSides(other: PagerRequest) = previous == other.previous && next == other.next
 
+    fun isSamePage(other: PagerRequest) = copy(again = other.again) == other
+
     companion object {
         fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "pager")
     }
@@ -462,30 +467,6 @@ internal data class PagerFailure(val leaving: Boolean = false) {
 
 @Serializable
 internal data class PagerShow(val url: String)
-
-/**
- * A page asked for elsewhere. Coming back, the screen first shows the page
- * it had, perhaps twice (a saved copy, then the page), and a load begun in
- * the first goes with it: it is asked for once more then.
- */
-internal class PagerAsked(private var url: String? = null, var pageUrl: String? = null) {
-    var tries = 0
-        private set
-
-    /**
-     * The page to ask the web for, if it is still to be shown. The first
-     * time even when it is the one that shows: it may have changed.
-     */
-    fun next(): String? {
-        val url = url ?: return null
-        if (tries > 0 && (tries >= 2 || url == pageUrl)) {
-            this.url = null
-            return null
-        }
-        tries++
-        return url
-    }
-}
 
 /** The rules, apart from the views so they can be tested alone. */
 internal object Pager {

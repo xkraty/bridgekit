@@ -210,39 +210,48 @@ struct PagerTests {
     @Test func aPageAskedForElsewhereIsAskedOfTheWeb() async throws {
         let friday = try #require(URL(string: "https://example.test/friday"))
         receive("connect", Self.wednesday)
-        #expect(component.show(friday, isOnScreen: true))
+        #expect(component.show(friday))
         try await eventually { bridge.replies.count == 1 }
         #expect(bridge.replies.last?.jsonData == #"{"url":"https:\/\/example.test\/friday"}"#)
     }
 
-    @Test func aPageAskedForWaitsForItsScreenAndAsksTwiceAtMost() {
-        var asked = Pager.Asked(url: "b", pageURL: "a")
-        #expect(asked.next() == "b")
-        #expect(asked.next() == "b")
-        #expect(asked.next() == nil)
+    @Test func aPageAskedForDuringADragWaitsForItsEnd() async throws {
+        let friday = try #require(URL(string: "https://example.test/friday"))
+        receive("connect", Self.wednesday)
+        component.begin()
+        #expect(component.show(friday))
+        #expect(bridge.replies.isEmpty)
+        component.letGo(at: 0, velocity: 0)
+        try await eventually { bridge.replies.count == 1 }
+    }
 
-        asked = Pager.Asked(url: "a", pageURL: "a")
-        #expect(asked.next() == "a")
-        #expect(asked.next() == nil)
+    @Test func aJumpEndsWithTheRepeatWhenTheFirstMessageIsLost() async throws {
+        receive("connect", Self.wednesday)
+        receive("jump", #"{"visible":0}"#)
+        #expect(component.phase == .jumping)
+        receive("connect", #"{"previous":"about:blank#tue","next":"about:blank#thu","haptic":"selection","again":true}"#)
+        #expect(component.phase == .jumping)
+        receive("connect", #"{"previous":"about:blank#wed","next":"about:blank#fri","again":true}"#)
+        try await eventually { component.phase == .idle }
     }
 
     @Test func aPageWithNoPagerIsNotBroughtBack() throws {
         let friday = try #require(URL(string: "https://example.test/friday"))
         receive("connect", Self.wednesday)
         receive("failed", #"{"leaving":true}"#)
-        #expect(!component.show(friday, isOnScreen: true))
-        #expect(component.show(friday, isOnScreen: true))
+        #expect(!component.show(friday))
+        #expect(component.show(friday))
     }
 
     @Test func aVisitGoesBackToTheScreenWithThePager() throws {
         let navigation = UINavigationController()
         let friday = try #require(URL(string: "https://example.test/friday"))
         navigation.viewControllers = [screen, UIViewController()]
-        #expect(!PagerRouteDecisionHandler.show(friday, in: navigation))
+        #expect(!PagerRouteDecisionHandler.show(friday, in: navigation, webView: webView))
 
         receive("connect", Self.wednesday)
-        #expect(PagerRouteDecisionHandler.show(friday, in: navigation))
-        #expect(navigation.topViewController === screen || navigation.transitionCoordinator != nil)
+        #expect(PagerRouteDecisionHandler.show(friday, in: navigation, webView: webView))
+        #expect(navigation.topViewController === screen)
         #expect(bridge.replies.isEmpty)
     }
 

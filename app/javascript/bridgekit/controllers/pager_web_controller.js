@@ -13,12 +13,13 @@
 // it; the link to the page that shows gets aria-current="page".
 //
 // Dispatches, all bubbling:
-//   bridgekit--pager-web:turning  on the pager, when it starts to load one, with { url }
+//   bridgekit--pager-web:turning  on the pager, when it starts to load one, with { url, still }:
+//     still when it isn't to be seen turning
 //   bridgekit--pager-web:change   on the frame, once the new page is in, with { url, label }
 //   bridgekit--pager-web:failed   on the pager, when it couldn't be loaded, with
 //     { leaving }: whether what came instead is shown whole
 import { Controller } from "@hotwired/stimulus"
-import { isPlainClick, rowShown, scrollToRow, visibleTop } from "bridgekit/helpers/pager"
+import { askedElsewhere, isPlainClick, rowShown, scrollToRow, visibleTop } from "bridgekit/helpers/pager"
 
 // Whether this page was loaded, rather than visited by Turbo.
 let isLoaded = true
@@ -60,7 +61,7 @@ export default class extends Controller {
 
   // Loading the frame here rather than leaving a link to Turbo: a Turbo
   // action on a frame link makes it a full visit in Hotwire Native.
-  show(href, { fresh = false } = {}) {
+  show(href, { fresh = false, still = false } = {}) {
     const frame = this.frame
     // A second click on the same link: the frame wouldn't load it again.
     if (this.loading?.signal.aborted === false && frame.src === href) return
@@ -104,7 +105,7 @@ export default class extends Controller {
       failed({ leaving: true })
       event.detail.visit(event.detail.response)
     })
-    this.dispatch("turning", { detail: { url: href } })
+    this.dispatch("turning", { detail: { url: href, still } })
     // Left from a try that ended elsewhere, it wouldn't load again.
     if (frame.src === href) frame.removeAttribute("src")
     frame.src = href
@@ -142,18 +143,26 @@ export default class extends Controller {
   }
 
   #resume() {
-    if (!this.frame || this.frame.dataset.bridgekitPagerOpened) return
+    if (!this.frame || document.documentElement.hasAttribute("data-turbo-preview")) return
+
+    const asked = askedElsewhere(sessionStorage)
+    if (asked) return this.#showInstead(asked)
+    if (this.frame.dataset.bridgekitPagerOpened) return
 
     const key = this.#keyFor(location.href)
     const shown = sessionStorage.getItem(key)
     if (!shown) return
     // Opened again from another screen: it starts over.
-    if (!isLoaded) return sessionStorage.removeItem(key)
+    if (isLoaded) this.#showInstead(shown)
+    else sessionStorage.removeItem(key)
+  }
 
+  // Of the page that came, nothing is seen before the other is there.
+  #showInstead(url) {
     const { page } = this
     page.style.visibility = "hidden"
     this.element.addEventListener("bridgekit--pager-web:failed", () => { page.style.visibility = "" }, { once: true })
-    this.show(shown)
+    this.show(url, { still: true })
   }
 
   #keyFor(url) {

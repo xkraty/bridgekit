@@ -20,6 +20,7 @@
 
 @preconcurrency import HotwireNative
 import UIKit
+import WebKit
 
 @MainActor
 public final class PagerRouteDecisionHandler: @preconcurrency RouteDecisionHandler {
@@ -32,18 +33,23 @@ public final class PagerRouteDecisionHandler: @preconcurrency RouteDecisionHandl
     }
 
     public func handle(proposal: VisitProposal, configuration: Navigator.Configuration, navigator: Navigating) -> Router.Decision {
-        Self.show(proposal.url, in: navigator.rootViewController) ? .cancel : .navigate
+        let webView = (navigator as? Navigator)?.session.webView
+        return Self.show(proposal.url, in: navigator.rootViewController, webView: webView) ? .cancel : .navigate
     }
 
     /// Whether there was a screen to go back to.
-    static func show(_ url: URL, in navigation: UINavigationController) -> Bool {
+    static func show(_ url: URL, in navigation: UINavigationController, webView: WKWebView?) -> Bool {
         guard let screen = navigation.viewControllers.last(where: { Pager.screens.object(forKey: $0) != nil }),
               let pager = Pager.screens.object(forKey: screen) else { return false }
 
-        let isOnScreen = navigation.topViewController === screen
         let isUnderModal = navigation.presentedViewController != nil
-        guard pager.show(url, isOnScreen: isOnScreen) else { return false }
-        if !isOnScreen { navigation.popToViewController(screen, animated: !isUnderModal) }
+        if navigation.topViewController === screen {
+            guard pager.show(url) else { return false }
+        } else {
+            guard let webView else { return false }
+            Pager.leave(url, in: webView)
+            navigation.popToViewController(screen, animated: !isUnderModal && navigation.view.window != nil)
+        }
         if isUnderModal { navigation.dismiss(animated: true) }
         return true
     }

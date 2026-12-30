@@ -7,6 +7,7 @@ import dev.hotwire.navigation.activities.HotwireActivity
 import dev.hotwire.navigation.destinations.HotwireDestination
 import dev.hotwire.navigation.navigator.NavigatorConfiguration
 import dev.hotwire.navigation.routing.Router
+import org.json.JSONObject
 import java.lang.ref.WeakReference
 
 /**
@@ -32,24 +33,28 @@ class PagerRouteDecisionHandler : Router.RouteDecisionHandler {
         proposal.properties["pager"].toString() == "true" && host(proposal.location) == host(configuration.startLocation)
 
     override fun handle(proposal: VisitProposal, configuration: NavigatorConfiguration, activity: HotwireActivity): Router.Decision {
-        val controller = activity.delegate.findNavigatorHost(configuration.navigatorHostId)?.navController
-            ?: return Router.Decision.NAVIGATE
+        val host = activity.delegate.findNavigatorHost(configuration.navigatorHostId) ?: return Router.Decision.NAVIGATE
+        val controller = host.navController
         val screen = PagerScreens.last(controller) ?: return Router.Decision.NAVIGATE
 
-        val isOnScreen = controller.currentBackStackEntry?.id == screen.entry
-        if (screen.pager.get()?.show(proposal.location, isOnScreen) != true) return Router.Decision.NAVIGATE
-        if (!isOnScreen) {
-            val current = activity.delegate.findNavigatorHost(configuration.navigatorHostId)?.navigator?.currentDestination
-            val goBack = {
-                while (controller.currentBackStackEntry?.id != screen.entry && controller.popBackStack()) Unit
-            }
-            // As the navigator does before it leaves a screen: it lets go of
-            // the web view first.
-            current?.run {
-                onBeforeNavigation()
-                prepareNavigation(goBack)
-            } ?: goBack()
+        if (controller.currentBackStackEntry?.id == screen.entry) {
+            return if (screen.pager.get()?.show(proposal.location) == true) Router.Decision.CANCEL else Router.Decision.NAVIGATE
         }
+
+        // Left where the pager's page looks as it comes back, to show it at
+        // once and not the one it had.
+        host.navigator.session.webView.evaluateJavascript(
+            "sessionStorage.setItem('bridgekit-pager:asked', Date.now() + ' ' + ${JSONObject.quote(proposal.location)})", null
+        )
+        val goBack = {
+            while (controller.currentBackStackEntry?.id != screen.entry && controller.popBackStack()) Unit
+        }
+        // As the navigator does before it leaves a screen: it lets go of the
+        // web view first.
+        host.navigator.currentDestination?.run {
+            onBeforeNavigation()
+            prepareNavigation(goBack)
+        } ?: goBack()
         return Router.Decision.CANCEL
     }
 

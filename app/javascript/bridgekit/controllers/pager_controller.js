@@ -24,8 +24,9 @@
 // Native → web, as the reply to "connect", when a swipe or a pull is let go:
 //   { direction: "previous" | "next" | "above" | "below" }  clicks that link; bridgekit--pager-web
 //   loads it, and the new page's pager connects
-//   { url }  shows that page: the app was asked for it elsewhere, and came
-//   back to this screen instead of opening another
+//   { url }  shows that page: the app was asked for it by a link outside
+//   the pager. From another screen, the page finds it in sessionStorage
+//   instead (askedElsewhere in helpers/pager.js)
 //
 // The native side plays the haptic itself. Inert in browsers.
 import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
@@ -71,9 +72,9 @@ export default class extends BridgeComponent {
 
   // A swipe shows the page turning by itself; anything else that turns it (a
   // link, VoiceOver) is told, for the app to slide it.
-  turning({ detail: { url } }) {
+  turning({ detail: { url, still } }) {
     // The page that shows, asked for again, only gets its new content.
-    if (!this.swiped && url !== location.href) this.send("jump", { visible: visibleTop(this.pageTarget) })
+    if (!this.swiped && !still && url !== location.href) this.send("jump", { visible: visibleTop(this.pageTarget) })
     this.swiped = false
   }
 

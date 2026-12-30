@@ -66,7 +66,8 @@ public final class PagerComponent: BridgeComponent {
     private weak var refreshing: VisitableView?
     private var touch = Pager.Touch()
     private var timeout: Task<Void, Never>?
-    private var asked = Pager.Asked()
+    /// A page to show once this one is still.
+    private var asked: URL?
     /// The page asked for turned out to have no pager, and is about to be
     /// visited whole: not to be brought back here.
     private var isLeaving = false
@@ -84,10 +85,8 @@ public final class PagerComponent: BridgeComponent {
         switch message.event {
         case "connect":
             guard let request: Pager.Request = message.data() else { return }
-            asked.pageURL = message.metadata?.url
             isLeaving = false
             connect(request)
-            if phase == .idle, !(request.again && asked.tries > 0) { showAsked() }
         case "touch":
             guard let touch: Pager.Touch = message.data() else { return }
             self.touch = touch
@@ -98,7 +97,7 @@ public final class PagerComponent: BridgeComponent {
         case "failed":
             let failure: Pager.Failure? = message.data()
             isLeaving = failure?.leaving == true
-            asked.url = nil
+            asked = nil
             switch phase {
             case .turning: goBack()
             case .jumping: finish()
@@ -130,6 +129,8 @@ public final class PagerComponent: BridgeComponent {
 
     private func connect(_ request: Pager.Request) {
         let isRepeat = request.again && request.sides == self.request?.sides
+        // The bridge may have dropped the first message of a new page.
+        let isSame = request.again && self.request?.isSamePage(as: request) == true
         let isForward = request.position.map { $0 >= self.request?.position ?? $0 } ?? true
         self.request = request
         if let viewController { Pager.screens.setObject(self, forKey: viewController) }
@@ -142,28 +143,28 @@ public final class PagerComponent: BridgeComponent {
         case .turning(let from, _, let settled) where request.sides != from:
             phase = .turning(from: from, painted: true, settled: settled)
             finishTurn()
-        case .jumping where !request.again:
+        case .jumping where !isSame:
             leave(isForward: isForward)
         case .turning, .dragging, .returning, .jumping, .leaving:
             break
         }
     }
 
-    /// Shows a page asked for elsewhere: now, or once this screen is back.
-    /// Whether it does.
-    func show(_ url: URL, isOnScreen: Bool) -> Bool {
+    /// Shows a page asked for elsewhere, on this screen. Whether it does.
+    func show(_ url: URL) -> Bool {
         guard !isLeaving else {
             isLeaving = false
             return false
         }
-        asked = Pager.Asked(url: url.absoluteString, pageURL: asked.pageURL)
-        if isOnScreen, phase == .idle, request != nil { showAsked() }
+        asked = url
+        if phase == .idle { showAsked() }
         return true
     }
 
     private func showAsked() {
-        guard let url = asked.next() else { return }
-        reply(to: "connect", with: Pager.Show(url: url))
+        guard let url = asked, request != nil else { return }
+        asked = nil
+        reply(to: "connect", with: Pager.Show(url: url.absoluteString))
     }
 
     private func remove() {
@@ -465,6 +466,12 @@ enum Pager {
             case previous, next, above, below, pull, release, position, rtl, haptic, again
         }
 
+        func isSamePage(as other: Request) -> Bool {
+            var other = other
+            other.again = again
+            return self == other
+        }
+
         var sides: Sides { Sides(previous: previous, next: next) }
 
         /// The page a drag of `offset` brings in: to the left the next one,
@@ -528,30 +535,11 @@ enum Pager {
         let url: String
     }
 
-    /// A page asked for elsewhere. Coming back, the screen first shows the
-    /// page it had, perhaps twice (a saved copy, then the page), and a load
-    /// begun in the first goes with it: it is asked for once more then.
-    struct Asked: Equatable {
-        var url: String?
-        /// The page that shows.
-        var pageURL: String?
-        private(set) var tries = 0
-
-        init(url: String? = nil, pageURL: String? = nil) {
-            self.url = url
-            self.pageURL = pageURL
-        }
-
-        /// The page to ask the web for, if it is still to be shown. The first
-        /// time even when it is the one that shows: it may have changed.
-        mutating func next() -> String? {
-            guard let url, tries == 0 || (tries < 2 && url != pageURL) else {
-                self.url = nil
-                return nil
-            }
-            tries += 1
-            return url
-        }
+    /// Leaves a page asked for on another screen where the pager's page looks
+    /// as it comes back, to show it at once and not the one it had.
+    static func leave(_ url: URL, in webView: WKWebView) {
+        guard let json = try? JSONEncoder().encode(url.absoluteString), let text = String(data: json, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("sessionStorage.setItem('bridgekit-pager:asked', Date.now() + ' ' + \(text)); null")
     }
 
     /// The pager of each screen that has one, in any tab.

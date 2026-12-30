@@ -106,3 +106,16 @@ export function pageColor(root = globalThis.document) {
 export function isPlainClick({ button = 0, metaKey, ctrlKey, shiftKey, altKey }) {
   return button === 0 && !metaKey && !ctrlKey && !shiftKey && !altKey
 }
+
+// The page the app was asked for on another screen, before it came back to
+// the pager's (PagerRouteDecisionHandler): it leaves the URL, with the time,
+// for the pager to show at once. One left long ago was for a screen that
+// never came.
+export function askedElsewhere(storage, now = Date.now()) {
+  const asked = storage.getItem("bridgekit-pager:asked")
+  if (!asked) return null
+
+  storage.removeItem("bridgekit-pager:asked")
+  const [ , at, url ] = asked.match(/^(\d+) (.+)$/) ?? []
+  return url && now - at < 60_000 ? url : null
+}

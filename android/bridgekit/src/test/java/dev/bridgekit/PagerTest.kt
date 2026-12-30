@@ -68,16 +68,10 @@ class PagerTest {
     }
 
     @Test
-    fun aPageAskedForIsAskedTwiceAtMost() {
-        val other = PagerAsked("b", "a")
-        assertEquals("b", other.next())
-        assertEquals("b", other.next())
-        assertNull(other.next())
-
-        val same = PagerAsked("a", "a")
-        assertEquals("a", same.next())
-        assertNull(same.next())
-        assertNull(PagerAsked().next())
+    fun aRepeatOfAnotherPageIsNotTheSame() {
+        val request = PagerRequest(above = PagerOther("Ana"), position = 1.0)
+        assertTrue(request.isSamePage(request.copy(again = true)))
+        assertFalse(request.isSamePage(PagerRequest(below = PagerOther("Luis"), position = 1.0, again = true)))
     }
 
     @Test

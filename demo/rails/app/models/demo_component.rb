@@ -178,7 +178,7 @@ class DemoComponent < Data.define(:slug, :name, :group, :summary, :checks, :setu
     { slug: "date-picker", name: "Date picker", group: "Device",
       summary: "Date and time fields with a native picker and a minute step.",
       checks: [ "Each field opens a native picker in a sheet.", "The 15-minute field only offers :00, :15, :30, :45.",
-                "“Jump to a day” closes with one tap. On iOS a line under each day says how full it is, in every month." ] },
+                "“Jump to a day” closes with one tap on iOS, where a line under each day says how full it is, in every month." ] },
     { slug: "autocomplete", name: "Autocomplete", group: "Device",
       summary: "A form field that picks one of many, with search.",
       checks: [ "The sheet opens at half height and drags to full.", "Typing searches; the first field asks the server, the second the page.",
