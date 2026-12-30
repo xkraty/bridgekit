@@ -26,6 +26,15 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select ".badge.missing"
   end
 
+  test "the Tabs page changes the layout's menu" do
+    { "admin" => 5, "none" => 0, "main" => 2 }.each do |name, count|
+      post menu_path, params: { name: name }
+      follow_redirect!
+      menu = JSON.parse(css_select("[data-controller='bridgekit--tabs']").first["data-bridgekit--tabs-menu-value"])
+      assert_equal [ name, count ], [ menu["name"], menu["tabs"].size ]
+    end
+  end
+
   test "push stores the token it receives" do
     post notification_tokens_path, params: { notification_token: { token: "abc", platform: "apple", device: "iPhone", authorization: "granted" } }, as: :json
     assert_response :created

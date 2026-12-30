@@ -52,3 +52,10 @@ SOFTWARE.
 [Material Design icons](https://github.com/google/material-design-icons),
 Copyright Google LLC, under the Apache License, Version 2.0
 (https://www.apache.org/licenses/LICENSE-2.0).
+
+## Material Symbols
+
+The tab icons in `android/bridgekit/src/main/res/drawable/bridgekit_tab_*.xml`
+are Google's [Material Symbols](https://github.com/google/material-design-icons),
+converted to vector drawables, under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

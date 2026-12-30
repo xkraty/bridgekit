@@ -1,0 +1,18 @@
+<%# The app's tab bar: what the Tabs page chose, kept in the session. %>
+<% case demo_menu %>
+<% when "none" %>
+  <%= render Bridgekit::Tabs.none %>
+<% when "admin" %>
+  <%= render Bridgekit::Tabs.new(:admin) do |tabs| %>
+    <% tabs.with_tab title: "Tabs", href: component_path("tabs"), icon: "gearshape" %>
+    <% tabs.with_tab title: "Theme", href: component_path("theme"), icon: "star" %>
+    <% tabs.with_tab title: "Lock", href: component_path("lock"), icon: "lock" %>
+    <% tabs.with_tab title: "Location", href: component_path("location"), icon: "mappin" %>
+    <% tabs.with_tab title: "Toast", href: component_path("toast"), icon: "bell" %>
+  <% end %>
+<% else %>
+  <%= render Bridgekit::Tabs.new(:main) do |tabs| %>
+    <% tabs.with_tab title: "Components", href: root_path, icon: "square.grid.2x2" %>
+    <% tabs.with_tab title: "Inbox", href: component_path("tab-badge"), icon: "tray" %>
+  <% end %>
+<% end %>

@@ -73,10 +73,13 @@ class NavButtonComponent(
 
         placement.navigation?.let { index ->
             val button = buttons.buttons[index]
-            val icon = tinted(Bridgekit.icon(toolbar.context, button.androidIcon), Bridgekit.tint(toolbar.context, button.color) ?: tint)
+            val color = Bridgekit.tint(toolbar.context, button.color) ?: tint
+            val icon = tinted(Bridgekit.icon(toolbar.context, button.androidIcon), color)
             // A menu item greys itself out; the navigation icon has to be told.
             if (!button.enabled) icon?.alpha = DISABLED_ALPHA
             toolbar.navigationIcon = icon
+            // The theme's navigationIconTint, for the back arrow, went over it.
+            tinted(icon, color)
             toolbar.navigationContentDescription = button.title
             toolbar.setNavigationOnClickListener { if (button.enabled) reply(index) }
             navigationIcon = icon

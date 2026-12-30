@@ -6,7 +6,7 @@ class ConfigurationsController < ApplicationController
       settings: {},
       rules: [
         { patterns: [ ".*" ], properties: { context: "default", pull_to_refresh_enabled: true } },
-        { patterns: [ "^/$" ], properties: { presentation: "clear_all" } }
+        { patterns: [ "^/$" ], properties: { presentation: "replace_root" } }
       ]
     }
   end
