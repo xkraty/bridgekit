@@ -80,7 +80,10 @@ struct AutocompleteTests {
         let replies = Replies()
         let sheet = sheet(replies: replies)
         sheet.show(.init(query: "", options: [nobody, rita]))
+        #expect(sheet.isOpen)
         sheet.tableView(sheet.tableView, didSelectRowAt: IndexPath(row: 1, section: 0))
+        // Still in memory, as UIKit can keep it: the field must open again.
+        #expect(!sheet.isOpen)
         sheet.close()
         #expect(replies.all == [.init(status: "picked", value: "7")])
     }

@@ -48,7 +48,9 @@ public final class AutocompleteComponent: BridgeComponent {
     }
 
     private func open(_ request: Autocomplete.Request, message: Message) {
-        guard sheet == nil, let presenter = viewController.map(Confirm.topmost) else { return }
+        // Not whether the last one still exists: UIKit can keep a sheet that
+        // was searched in long after it closed.
+        guard sheet?.isOpen != true, let presenter = viewController.map(Confirm.topmost) else { return }
         let sheet = Autocomplete.Sheet(request: request) { [weak self] reply in
             self?.reply(with: message.replacing(data: reply))
         }
@@ -95,6 +97,8 @@ enum Autocomplete {
         /// The text last reported to the page.
         private var query = ""
         private var onReply: ((Reply) -> Void)?
+        /// Until it has answered; closing or closed after that.
+        var isOpen: Bool { onReply != nil }
 
         init(request: Request, onReply: @escaping (Reply) -> Void) {
             self.request = request
