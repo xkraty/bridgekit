@@ -39,8 +39,8 @@ struct PagerTests {
         let stage = try #require(component.stage)
         #expect(stage.frame == webView.frame)
         #expect(stage.isUserInteractionEnabled == false)
-        #expect(stage.previous?.webView.frame.minX == -400)
-        #expect(stage.next?.webView.frame.minX == 400)
+        #expect(stage.before?.webView.frame.minX == -400)
+        #expect(stage.after?.webView.frame.minX == 400)
         #expect(screen.view.subviews.last === stage)
         #expect(component.pan?.view === screen.view)
     }
@@ -48,8 +48,8 @@ struct PagerTests {
     @Test func rightToLeftSwapsTheSides() throws {
         receive("connect", #"{"previous":"about:blank#a","next":"about:blank#b","rtl":true}"#)
         let stage = try #require(component.stage)
-        #expect(stage.previous?.webView.frame.minX == 400)
-        #expect(stage.next?.webView.frame.minX == -400)
+        #expect(stage.before?.webView.frame.minX == 400)
+        #expect(stage.after?.webView.frame.minX == -400)
 
         let request = try #require(component.request)
         #expect(request.direction(of: 10) == .next)
@@ -114,7 +114,7 @@ struct PagerTests {
 
     @Test func anEndResistsAndNeverTurns() async throws {
         receive("connect", #"{"previous":null,"next":"about:blank#b"}"#)
-        #expect(component.stage?.previous == nil)
+        #expect(component.stage?.before == nil)
         component.begin()
         component.drag(to: 300)
         let offset = try #require(component.stage?.offset)
@@ -127,9 +127,9 @@ struct PagerTests {
     @Test func theSpareWebViewsGoWithTheScreenAndThePager() throws {
         receive("connect", Self.wednesday)
         component.viewDidDisappear()
-        #expect(component.stage?.next == nil)
+        #expect(component.stage?.after == nil)
         component.viewWillAppear()
-        #expect(component.stage?.next != nil)
+        #expect(component.stage?.after != nil)
 
         receive("disconnect")
         #expect(component.stage == nil)

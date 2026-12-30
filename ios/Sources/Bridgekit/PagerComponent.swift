@@ -389,8 +389,9 @@ enum Pager {
             didSet { strip.transform = CGAffineTransform(translationX: offset, y: 0) }
         }
 
-        private(set) var previous: Neighbour?
-        private(set) var next: Neighbour?
+        // (UIResponder has a next of its own.)
+        private(set) var before: Neighbour?
+        private(set) var after: Neighbour?
         private(set) var picture: UIView?
         private let strip = UIView()
         private let attributes: () async -> String?
@@ -412,16 +413,16 @@ enum Pager {
 
         func load(_ request: Request) {
             rtl = request.rtl
-            previous = neighbour(previous, at: request.url(at: .previous))
-            next = neighbour(next, at: request.url(at: .next))
+            before = neighbour(before, at: request.url(at: .previous))
+            after = neighbour(after, at: request.url(at: .next))
             place()
         }
 
         func clear() {
             hidePicture()
-            for neighbour in [previous, next] { neighbour?.webView.removeFromSuperview() }
-            previous = nil
-            next = nil
+            for neighbour in [before, after] { neighbour?.webView.removeFromSuperview() }
+            before = nil
+            after = nil
         }
 
         func show(pictureOf webView: WKWebView, top: CGFloat) {
@@ -434,7 +435,7 @@ enum Pager {
             // Behind a page pulled past its end, or a neighbour still loading.
             backgroundColor = webView.underPageBackgroundColor
 
-            for neighbour in [previous, next].compactMap({ $0 }) {
+            for neighbour in [before, after].compactMap({ $0 }) {
                 let place = neighbour.align(with: webView.scrollView, top: top)
                 neighbour.webView.frame.origin.y = -region.top + place
             }
@@ -473,7 +474,7 @@ enum Pager {
 
         private func place() {
             let width = region.page.width
-            for (neighbour, side) in [(previous, rtl ? 1 : -1), (next, rtl ? -1 : 1)] {
+            for (neighbour, side) in [(before, rtl ? 1 : -1), (after, rtl ? -1 : 1)] {
                 neighbour?.webView.frame = CGRect(x: CGFloat(side) * width, y: -region.top,
                                                   width: width, height: region.page.height)
             }
