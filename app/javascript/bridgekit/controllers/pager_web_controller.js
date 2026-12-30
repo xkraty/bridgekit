@@ -29,9 +29,11 @@ export default class extends Controller {
     // does the scrolling, as it knows what covers the web view.
     document.addEventListener("bridgekit--pager:align", this.align)
     // Going back to a saved page, Android gives it the URL the screen opened
-    // with, not the one of the page turned to.
+    // with, not the one of the page turned to. Not in a preview: the screen
+    // is opening again, and the page asked for is on its way.
     const { bridgekitPagerShown: shown } = this.frame?.dataset ?? {}
-    if (shown && shown !== location.href) history.replaceState(history.state, "", shown)
+    const isPreview = document.documentElement.hasAttribute("data-turbo-preview")
+    if (shown && shown !== location.href && !isPreview) history.replaceState(history.state, "", shown)
     this.#mark()
     if (window.scrollY === 0) this.#start()
     this.#resume()
