@@ -20,7 +20,7 @@ In the layout, so every page view brings the count up to date:
 
 | Option | Default | Meaning |
 |---|---|---|
-| `tab:` | required | The tab's index, from 0, in the order the app declares its tabs. |
+| `tab:` | required | The tab's index, from 0, in the order the app declares its tabs, or the current [tabs](tabs.md) menu does. |
 | `value:` | none | What the badge says. `nil`, `0` and `""` clear it. |
 
 One element per tab. The badge belongs to the app, not the page: leaving

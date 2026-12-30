@@ -1,0 +1,9 @@
+<%= render "intro" %>
+<div class="card stack">
+  <p>Menu now: <strong><%= demo_menu %></strong></p>
+  <p class="chips">
+    <% { "main" => "Main", "admin" => "Admin", "none" => "No tabs" }.each do |name, label| %>
+      <%= button_to label, menu_path, params: { name: name }, disabled: name == demo_menu, form: { data: { turbo_action: "replace" } } %>
+    <% end %>
+  </p>
+</div>

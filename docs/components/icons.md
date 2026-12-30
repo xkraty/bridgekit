@@ -17,7 +17,8 @@ So a brand mark (Agendyo's Chacho) is `icon: "chacho"`, an image set named
   into `_` (`"chacho-mark"` → `chacho_mark`).
 - **Android has no system Material Symbols** at runtime. Add the Material
   icons the pages use as vector drawables (Android Studio › New › Vector
-  Asset), named as the page names them. bridgekit ships no icon set.
+  Asset), named as the page names them. bridgekit ships a set only for
+  [tabs](tabs.md#icons).
 - An unknown name means no icon, never a crash.
 - Apps can use the same rule for their own native code:
   `Bridgekit.icon(named:)` on iOS, `Bridgekit.icon(context, name)` on Android.

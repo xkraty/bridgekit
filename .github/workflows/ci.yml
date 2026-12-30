@@ -50,6 +50,11 @@ jobs:
         run: rm -f gradle/gradle-daemon-jvm.properties
       - name: Unit tests
         run: ./gradlew :bridgekit:testDebugUnitTest :bridgekit-stripe:testDebugUnitTest --no-configuration-cache
+      - name: Demo app builds
+        working-directory: demo/android
+        run: |
+          rm -f gradle/gradle-daemon-jvm.properties
+          ./gradlew :app:assembleDebug --no-configuration-cache
 
   ios:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ios')
@@ -64,3 +69,5 @@ jobs:
       # whole package is the one that runs both test targets.
       - name: Swift package tests
         run: xcodebuild test -scheme Bridgekit-Package -destination "platform=iOS Simulator,name=$DEVICE" -skipMacroValidation
+      - name: Demo app builds
+        run: xcodebuild build -project demo/ios/BridgekitDemo.xcodeproj -scheme BridgekitDemo -destination "generic/platform=iOS Simulator" -skipMacroValidation CODE_SIGNING_ALLOWED=NO

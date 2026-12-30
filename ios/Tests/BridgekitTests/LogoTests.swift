@@ -69,10 +69,10 @@ struct LogoTests {
         Logo.fetch = { url in fetched.append(url); return Self.png(width: 120, height: 40) }
 
         component.didReceive(message: message("logo", "connect", Self.connect))
-        try await settle()
+        try await eventually { screen.navigationItem.titleView is UIImageView }
         component.didReceive(message: message("logo", "disconnect"))
         component.didReceive(message: message("logo", "connect", Self.connect))
-        try await settle()
+        try await eventually { screen.navigationItem.titleView is UIImageView }
 
         #expect(fetched.count == 2)
         #expect(screen.navigationItem.titleView is UIImageView)
@@ -80,7 +80,7 @@ struct LogoTests {
 
     @Test func theSameLogoTwiceKeepsTheView() async throws {
         component.didReceive(message: message("logo", "connect", Self.connect))
-        try await settle()
+        try await eventually { screen.navigationItem.titleView is UIImageView }
         let first = try #require(screen.navigationItem.titleView)
 
         component.didReceive(message: message("logo", "connect", Self.connect))
@@ -100,7 +100,7 @@ struct LogoTests {
 
     @Test func disconnectPutsThePlainTitleBack() async throws {
         component.didReceive(message: message("logo", "connect", Self.connect))
-        try await settle()
+        try await eventually { screen.navigationItem.titleView is UIImageView }
         component.didReceive(message: message("logo", "disconnect"))
 
         #expect(screen.navigationItem.titleView == nil)

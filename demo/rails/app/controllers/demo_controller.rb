@@ -25,6 +25,12 @@ class DemoController < ApplicationController
     render json: { options:, note: ("Type a name to find the rest." if found.size > 10) }
   end
 
+  # The Tabs page's buttons: which menu the layout renders from now on.
+  def menu
+    cookies.permanent[:menu] = params[:name].presence_in(%w[main admin none]) || "main"
+    redirect_to component_path("tabs")
+  end
+
   # document-scan's file input.
   def upload
     files = Array(params[:files]).compact_blank
