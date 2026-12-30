@@ -1,14 +1,21 @@
 package dev.bridgekit
 
-import android.text.SpannableString
+import android.graphics.Color
+import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextPaint
+import android.text.TextUtils
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.util.Log
+import android.util.TypedValue
+import android.view.Menu
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.graphics.drawable.DrawableCompat
+import androidx.lifecycle.Observer
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.MaterialColors
 import dev.hotwire.core.bridge.BridgeComponent
@@ -23,7 +30,7 @@ import dev.hotwire.navigation.destinations.HotwireDestination
  *
  * Web → native:
  *   "connect"    { title?, placement?: "center" | "leading",
- *                  items: [{ title, androidIcon?, selected, destructive? }] }
+ *                  items: [{ title, detail?, androidIcon?, selected, destructive? }] }
  *   "disconnect" put the plain title back
  * Native → web, as the reply to "connect":
  *   { index }    the chosen item; the web clicks its element
@@ -44,6 +51,11 @@ class TitleMenuComponent(
 ) : BridgeComponent<HotwireDestination>(name, bridgeDelegate) {
 
     private var shown: Picker? = null
+    private var pageTitle: String? = null
+    private val titles = Observer<String> { title ->
+        pageTitle = title
+        shown?.title?.let { bridgeDelegate.destination.toolbarForNavigation()?.title = it }
+    }
     private var titleView: TextView? = null
     /** The toolbar "leading" un-centred, to centre again on remove. */
     private var uncentred: MaterialToolbar? = null
@@ -70,7 +82,7 @@ class TitleMenuComponent(
 
         picker.title?.let { toolbar.title = it }
         val title = ToolbarTitle.find(toolbar) ?: return
-        remove()
+        undress()
 
         if (picker.leading && toolbar is MaterialToolbar && toolbar.isTitleCentered) {
             toolbar.isTitleCentered = false
@@ -86,6 +98,19 @@ class TitleMenuComponent(
         titleView = title
         shown = picker
         page.shown(url)
+        keepTitle()
+    }
+
+    /**
+     * After every visit Hotwire puts the page's title in the bar. This has
+     * to come after it, and it watches anew each time the screen comes back.
+     */
+    private fun keepTitle() {
+        val destination = bridgeDelegate.destination
+        destination.fragmentViewModel.title.apply {
+            removeObserver(titles)
+            observe(destination.fragment, titles)
+        }
     }
 
     private fun open(anchor: View, picker: Picker) {
@@ -93,10 +118,13 @@ class TitleMenuComponent(
         PopupMenu(context, anchor).apply {
             setForceShowIcon(true)
             picker.items.forEachIndexed { index, item ->
-                menu.add(GROUP, index, index, label(anchor, item)).apply {
+                // Signing out isn't a choice among the others.
+                menu.add(if (item.destructive) Menu.NONE else GROUP, index, index, label(anchor, item)).apply {
                     icon = Bridgekit.icon(context, item.androidIcon)
-                    isCheckable = true
-                    isChecked = item.selected
+                    if (!item.destructive) {
+                        isCheckable = true
+                        isChecked = item.selected
+                    }
                 }
             }
             menu.setGroupCheckable(GROUP, true, true)
@@ -108,15 +136,39 @@ class TitleMenuComponent(
         }
     }
 
+    /**
+     * The title, and after it the detail, smaller: a popup menu's rows have
+     * one line. A title too long for both is cut, not the detail.
+     */
     private fun label(anchor: View, item: Picker.Item): CharSequence {
-        if (!item.destructive) return item.title
-        val color = MaterialColors.getColor(anchor, androidx.appcompat.R.attr.colorError)
-        return SpannableString(item.title).apply {
-            setSpan(ForegroundColorSpan(color), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val text = SpannableStringBuilder(item.detail?.let { detail ->
+            val metrics = anchor.resources.displayMetrics
+            val paint = TextPaint().apply { textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, metrics) }
+            // What a row leaves of the widest popup, beside its icon and mark.
+            val room = maxOf(320 * metrics.density, metrics.widthPixels / 2f) - 140 * metrics.density
+            TextUtils.ellipsize(item.title, paint, room - paint.measureText("  $detail") * SMALLER, TextUtils.TruncateAt.END)
+        } ?: item.title)
+        if (item.destructive) {
+            val color = MaterialColors.getColor(anchor, androidx.appcompat.R.attr.colorError)
+            text.setSpan(ForegroundColorSpan(color), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
+        item.detail?.let {
+            val start = text.length
+            val color = MaterialColors.getColor(anchor, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
+            text.append("  ").append(it)
+            text.setSpan(ForegroundColorSpan(color), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.setSpan(RelativeSizeSpan(SMALLER), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return text
     }
 
     private fun remove() {
+        val title = pageTitle
+        if (shown?.title != null && title != null) bridgeDelegate.destination.toolbarForNavigation()?.title = title
+        undress()
+    }
+
+    private fun undress() {
         titleView?.apply {
             setCompoundDrawablesRelative(null, null, null, null)
             setOnClickListener(null)
@@ -132,5 +184,6 @@ class TitleMenuComponent(
 
     private companion object {
         const val GROUP = 1
+        const val SMALLER = 0.8f
     }
 }

@@ -51,10 +51,11 @@ import kotlin.math.roundToInt
  *                the URLs on either side, and what is past the top and the bottom
  *   "touch"      { turns, pulls, top, visible, at? }  a finger went down on the page
  *   "jump"       { visible }  the page is loading another by itself: a link
- *   "failed"     {}  the page asked for couldn't be loaded
+ *   "failed"     { leaving? }  the page asked for couldn't be loaded; or something else came, to be visited whole
  *   "disconnect" {}
  * Native → web, as the reply to "connect", when a swipe or a pull is let go:
  *   { direction: "previous" | "next" | "above" | "below" }  the web loads that page into its frame
+ *   { url }  the same for any page: a visit that [PagerRouteDecisionHandler] brought here
  *
  * Two spare web views hold the neighbours, off either side of the screen. A
  * sideways drag puts a picture of the page over it and moves the three
@@ -93,6 +94,14 @@ class PagerComponent(
     private var painted = false
     private var settled = false
     private val giveUp = Runnable(::finish)
+    /** A page to show once this one is still. */
+    private var asked: String? = null
+
+    /**
+     * The page asked for turned out to have no pager, and is about to be
+     * visited whole: not to be brought back here.
+     */
+    private var isLeaving = false
 
     /** Pull to refresh, off while the pager moves; it takes no request to keep out. */
     private var pausedRefresh: View? = null
@@ -116,10 +125,17 @@ class PagerComponent(
 
     override fun onReceive(message: Message) {
         when (message.event) {
-            "connect" -> PagerRequest.decode(message.jsonData)?.let { connect(it, message.metadata?.url) }
+            "connect" -> PagerRequest.decode(message.jsonData)?.let {
+                isLeaving = false
+                connect(it, message.metadata?.url)
+            }
             "touch" -> PagerTouch.decode(message.jsonData)?.let { drag?.answer(it) }
             "jump" -> PagerTouch.decode(message.jsonData)?.let { jump(it.visible) }
-            "failed" -> if (phase == Phase.TURNING) goBack() else if (phase == Phase.JUMPING) finish()
+            "failed" -> {
+                isLeaving = PagerFailure.decode(message.jsonData)?.leaving == true
+                asked = null
+                if (phase == Phase.TURNING) goBack() else if (phase == Phase.JUMPING) finish()
+            }
             // The page being turned goes before the new one connects.
             "disconnect" -> if (phase != Phase.TURNING && phase != Phase.JUMPING) remove()
             else -> Log.w(TAG, "Unknown $name event: ${message.event}")
@@ -139,9 +155,12 @@ class PagerComponent(
 
     private fun connect(request: PagerRequest, url: String?) {
         val isRepeat = request.again && this.request?.hasSameSides(request) == true
+        // The bridge may have dropped the first message of a new page.
+        val isSame = request.again && this.request?.isSamePage(request) == true
         val isForward = (request.position ?: 0.0) >= (this.request?.position ?: request.position ?: 0.0)
         this.request = request
         page.shown(url)
+        PagerScreens.add(bridgeDelegate.destination, this)
         val isNew = stage == null
         if (!install()) return
         holdRefresh()
@@ -152,9 +171,27 @@ class PagerComponent(
                 painted = true
                 finishTurn()
             }
-            Phase.JUMPING -> if (!request.again) leave(isForward)
+            Phase.JUMPING -> if (!isSame) leave(isForward)
             Phase.DRAGGING, Phase.PULLING, Phase.RETURNING, Phase.LEAVING -> Unit
         }
+    }
+
+    /** Shows a page asked for elsewhere, on this screen. Whether it does. */
+    fun show(url: String): Boolean {
+        if (isLeaving) {
+            isLeaving = false
+            return false
+        }
+        asked = url
+        if (phase == Phase.IDLE) showAsked()
+        return true
+    }
+
+    private fun showAsked() {
+        val url = asked ?: return
+        if (request == null) return
+        asked = null
+        replyTo("connect", Messages.json.encodeToString(PagerShow.serializer(), PagerShow(url)))
     }
 
     private fun remove() {
@@ -344,6 +381,7 @@ class PagerComponent(
     private fun finish() {
         reset()
         loadNeighbours()
+        showAsked()
     }
 
     private fun reset() {
@@ -384,6 +422,8 @@ internal data class PagerRequest(
 
     fun hasSameSides(other: PagerRequest) = previous == other.previous && next == other.next
 
+    fun isSamePage(other: PagerRequest) = copy(again = other.again) == other
+
     companion object {
         fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "pager")
     }
@@ -417,6 +457,16 @@ internal data class PagerTouch(
 
 @Serializable
 internal data class PagerTurn(val direction: String)
+
+@Serializable
+internal data class PagerFailure(val leaving: Boolean = false) {
+    companion object {
+        fun decode(jsonData: String) = Messages.decode(serializer(), jsonData, "pager")
+    }
+}
+
+@Serializable
+internal data class PagerShow(val url: String)
 
 /** The rules, apart from the views so they can be tested alone. */
 internal object Pager {

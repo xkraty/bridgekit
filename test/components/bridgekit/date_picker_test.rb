@@ -26,6 +26,11 @@ module Bridgekit
       assert_raises(ArgumentError) { DatePicker.data(today: "Oggi") }
     end
 
+    test "marks keeps the month's place in the URL" do
+      assert_equal "/months/{month}", DatePicker.data(immediate: true, marks: "/months/%7Bmonth%7D")[:"bridgekit--date-picker-marks-value"]
+      assert_raises(ArgumentError) { DatePicker.data(marks: "/months/{month}") }
+    end
+
     test "refuses a step that doesn't divide an hour" do
       assert_raises(ArgumentError) { DatePicker.data(minute_interval: 7) }
     end

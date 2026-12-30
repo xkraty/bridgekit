@@ -42,6 +42,12 @@ struct NavButtonTests {
         #expect(new.accessibilityLabel == "New")
     }
 
+    @Test func theButtonThatIsOnIsSelected() {
+        component.didReceive(message: message("nav-button", "connect", #"{"buttons":[{"title":"List","selected":true},{"title":"Grid"}]}"#))
+
+        #expect(screen.navigationItem.rightBarButtonItems?.map(\.isSelected) == [false, true])
+    }
+
     @Test func aDisabledButtonIsDisabled() throws {
         component.didReceive(message: message("nav-button", "connect", Self.buttons))
 

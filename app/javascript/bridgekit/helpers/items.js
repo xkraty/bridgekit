@@ -10,7 +10,8 @@ export const ITEM_ATTRIBUTES = [
   "data-bridge-android-icon",
   "data-bridge-selected",
   "data-bridge-destructive",
-  "data-bridge-color"
+  "data-bridge-color",
+  "data-bridge-detail"
 ]
 
 // What the native side gets for one item element (see docs/components/).
@@ -25,6 +26,7 @@ export function itemPayload(element, { destructive = true } = {}) {
   if (destructive && data.bridgeDestructive === "true") item.destructive = true
   // A hex colour or an app colour's name; nav-button, toolbar and fab use it.
   if (data.bridgeColor?.trim()) item.color = data.bridgeColor.trim()
+  if (data.bridgeDetail) item.detail = data.bridgeDetail
   return item
 }
 

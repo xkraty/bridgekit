@@ -6,5 +6,7 @@
   <%= form.time_field :opens_at, data: Bridgekit::DatePicker.data(minute_interval: 30) %>
   <%= form.label :birthday, "Birthday" %>
   <%= form.date_field :birthday, max: Date.current, data: Bridgekit::DatePicker.data %>
+  <%= form.label :day, "Jump to a day (on iOS one tap, with a line under each day for how full it is)" %>
+  <%= form.date_field :day, value: Date.current, data: Bridgekit::DatePicker.data(immediate: true, today: "Today", marks: month_path("{month}")) %>
   <p><%= form.submit "Save" %></p>
 <% end %>

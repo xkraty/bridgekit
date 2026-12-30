@@ -8,7 +8,7 @@
 //
 //  Web → native:
 //    "connect"    { title?, placement?: "center" | "leading",
-//                   items: [{ title, iosIcon?, selected, destructive? }] }
+//                   items: [{ title, detail?, iosIcon?, selected, destructive? }] }
 //    "disconnect" put the plain title back
 //  Native → web, as the reply to "connect":
 //    { index }    the chosen item; the web clicks its element
@@ -123,6 +123,7 @@ enum TitleMenu {
         UIMenu(children: items.enumerated().map { index, item in
             UIAction(
                 title: item.title,
+                subtitle: item.detail,
                 image: Bridgekit.icon(named: item.iosIcon),
                 attributes: item.destructive ? .destructive : [],
                 state: item.selected ? .on : .off

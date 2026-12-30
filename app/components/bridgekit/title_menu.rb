@@ -10,6 +10,7 @@ module Bridgekit
   #     <% menu.with_item title: "Settings", click: "#settings-link" %>
   #   <% end %>
   #
+  # An item's detail: is a second, quieter text ("3 bookings, 2 h free").
   # title: is the native control's label (default: the selected item's
   # title); action: is every href item's Turbo action (:replace visits
   # without leaving a back step), overridable per item; placement: puts the

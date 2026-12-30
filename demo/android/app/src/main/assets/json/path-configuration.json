@@ -8,6 +8,10 @@
     {
       "patterns": ["^/$"],
       "properties": { "presentation": "replace_root" }
+    },
+    {
+      "patterns": ["^/components/pager(\\?|$)"],
+      "properties": { "pager": true }
     }
   ]
 }

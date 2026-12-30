@@ -207,6 +207,54 @@ struct PagerTests {
         #expect(screen.view.gestureRecognizers?.contains { $0 is Pager.Pan } != true)
     }
 
+    @Test func aPageAskedForElsewhereIsAskedOfTheWeb() async throws {
+        let friday = try #require(URL(string: "https://example.test/friday"))
+        receive("connect", Self.wednesday)
+        #expect(component.show(friday))
+        try await eventually { bridge.replies.count == 1 }
+        #expect(bridge.replies.last?.jsonData == #"{"url":"https:\/\/example.test\/friday"}"#)
+    }
+
+    @Test func aPageAskedForDuringADragWaitsForItsEnd() async throws {
+        let friday = try #require(URL(string: "https://example.test/friday"))
+        receive("connect", Self.wednesday)
+        component.begin()
+        #expect(component.show(friday))
+        #expect(bridge.replies.isEmpty)
+        component.letGo(at: 0, velocity: 0)
+        try await eventually { bridge.replies.count == 1 }
+    }
+
+    @Test func aJumpEndsWithTheRepeatWhenTheFirstMessageIsLost() async throws {
+        receive("connect", Self.wednesday)
+        receive("jump", #"{"visible":0}"#)
+        #expect(component.phase == .jumping)
+        receive("connect", #"{"previous":"about:blank#tue","next":"about:blank#thu","haptic":"selection","again":true}"#)
+        #expect(component.phase == .jumping)
+        receive("connect", #"{"previous":"about:blank#wed","next":"about:blank#fri","again":true}"#)
+        try await eventually { component.phase == .idle }
+    }
+
+    @Test func aPageWithNoPagerIsNotBroughtBack() throws {
+        let friday = try #require(URL(string: "https://example.test/friday"))
+        receive("connect", Self.wednesday)
+        receive("failed", #"{"leaving":true}"#)
+        #expect(!component.show(friday))
+        #expect(component.show(friday))
+    }
+
+    @Test func aVisitGoesBackToTheScreenWithThePager() throws {
+        let navigation = UINavigationController()
+        let friday = try #require(URL(string: "https://example.test/friday"))
+        navigation.viewControllers = [screen, UIViewController()]
+        #expect(!PagerRouteDecisionHandler.show(friday, in: navigation, webView: webView))
+
+        receive("connect", Self.wednesday)
+        #expect(PagerRouteDecisionHandler.show(friday, in: navigation, webView: webView))
+        #expect(navigation.topViewController === screen)
+        #expect(bridge.replies.isEmpty)
+    }
+
     @Test func aFlickTurnsAndAFlickBackDoesNot() {
         #expect(Pager.turns(offset: -30, velocity: -900, width: 400))
         #expect(!Pager.turns(offset: -300, velocity: 900, width: 400))

@@ -1,7 +1,7 @@
 // node --test test/javascript/ — which drags turn a pager's page.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { isPlainClick, mayPull, mayTurn, rowShown, scrollToRow, touchPayload, visibleTop } from "../../app/javascript/bridgekit/helpers/pager.js"
+import { askedElsewhere, isPlainClick, mayPull, mayTurn, rowShown, scrollToRow, touchPayload, visibleTop } from "../../app/javascript/bridgekit/helpers/pager.js"
 
 // Just enough of an element: a parent chain, a box, and a class to ignore.
 function element({ parent = null, ignored = false, scrollWidth = 100, overflowX = "visible", scrollHeight = 100, overflowY = "visible", top = 0, bottom = top, rows = [] } = {}) {
@@ -91,4 +91,14 @@ test("a click for a new tab stays the browser's", () => {
   assert.equal(isPlainClick({ button: 0 }), true)
   assert.equal(isPlainClick({ button: 0, metaKey: true }), false)
   assert.equal(isPlainClick({ button: 1 }), false)
+})
+
+test("a page asked for elsewhere is taken once, unless it was long ago", () => {
+  const items = new Map([ [ "bridgekit-pager:asked", "1000 https://e.test/a b" ] ])
+  const storage = { getItem: key => items.get(key) ?? null, removeItem: key => items.delete(key) }
+  assert.equal(askedElsewhere(storage, 2000), "https://e.test/a b")
+  assert.equal(askedElsewhere(storage, 2000), null)
+  items.set("bridgekit-pager:asked", "1000 https://e.test/a")
+  assert.equal(askedElsewhere(storage, 100_000), null)
+  assert.equal(items.size, 0)
 })

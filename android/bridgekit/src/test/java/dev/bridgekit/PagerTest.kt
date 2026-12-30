@@ -66,4 +66,17 @@ class PagerTest {
         assertEquals(Pager.Placement(0f, 40f), Pager.placement(0f, 120f, 80f))
         assertEquals(Pager.Placement(300f, 0f), Pager.placement(300f, 120f, null))
     }
+
+    @Test
+    fun aRepeatOfAnotherPageIsNotTheSame() {
+        val request = PagerRequest(above = PagerOther("Ana"), position = 1.0)
+        assertTrue(request.isSamePage(request.copy(again = true)))
+        assertFalse(request.isSamePage(PagerRequest(below = PagerOther("Luis"), position = 1.0, again = true)))
+    }
+
+    @Test
+    fun aFailureMayBeLeaving() {
+        assertTrue(PagerFailure.decode("""{"leaving":true}""")!!.leaving)
+        assertFalse(PagerFailure.decode("{}")!!.leaving)
+    }
 }

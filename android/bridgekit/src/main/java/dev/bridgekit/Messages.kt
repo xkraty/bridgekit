@@ -75,6 +75,8 @@ internal data class NavButtons(val buttons: List<Button> = emptyList()) {
         val androidIcon: String? = null,
         val side: String = "right",
         val enabled: Boolean = true,
+        /** On, among buttons that switch what the screen shows. */
+        val selected: Boolean = false,
         val color: String? = null,
         /** A menu button's items; empty for a plain button. */
         val items: List<MenuItem> = emptyList()

@@ -3,11 +3,11 @@
 //  Bridgekit
 //
 //  The native half of "nav-button": native buttons in the navigation bar,
-//  up to two a side. The web half is bridgekit--nav-button (rendered by
+//  up to three a side. The web half is bridgekit--nav-button (rendered by
 //  Bridgekit::NavButtons); contract in docs/components/nav-button.md.
 //
 //  Web → native:
-//    "connect"    { buttons: [{ title, iosIcon?, side: "left" | "right", enabled,
+//    "connect"    { buttons: [{ title, iosIcon?, side: "left" | "right", enabled, selected?,
 //                   items?: [{ title, iosIcon?, destructive? }] }] }
 //    "disconnect" remove the buttons
 //  Native → web, as the reply to "connect":
@@ -96,16 +96,19 @@ struct NavButtons: Decodable, Equatable {
         var iosIcon: String?
         var side: Side = .right
         var enabled = true
+        /// On, among buttons that switch what the screen shows.
+        var selected = false
         var color: String?
         /// A menu button's items; empty for a plain button.
         var items: [MenuItem] = []
 
-        init(title: String, iosIcon: String? = nil, side: Side = .right, enabled: Bool = true, color: String? = nil,
+        init(title: String, iosIcon: String? = nil, side: Side = .right, enabled: Bool = true, selected: Bool = false, color: String? = nil,
              items: [MenuItem] = []) {
             self.title = title
             self.iosIcon = iosIcon
             self.side = side
             self.enabled = enabled
+            self.selected = selected
             self.color = color
             self.items = items
         }
@@ -116,12 +119,13 @@ struct NavButtons: Decodable, Equatable {
             iosIcon = try container.decodeIfPresent(String.self, forKey: .iosIcon)
             side = (try? container.decodeIfPresent(Side.self, forKey: .side)) ?? .right
             enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+            selected = try container.decodeIfPresent(Bool.self, forKey: .selected) ?? false
             color = try? container.decodeIfPresent(String.self, forKey: .color)
             items = (try? container.decodeIfPresent([MenuItem].self, forKey: .items)) ?? []
         }
 
         private enum CodingKeys: String, CodingKey {
-            case title, iosIcon, side, enabled, color, items
+            case title, iosIcon, side, enabled, selected, color, items
         }
     }
 
@@ -172,6 +176,7 @@ struct NavButtons: Decodable, Equatable {
             item = UIBarButtonItem(title: image == nil ? button.title : nil, image: image, menu: UIMenu(children: actions))
         }
         item.isEnabled = button.enabled
+        item.isSelected = button.selected
         item.accessibilityLabel = button.title
         item.tintColor = Bridgekit.tint(button.color)
         return item

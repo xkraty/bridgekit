@@ -52,12 +52,13 @@ Taken in a real app (in Spanish), on the iOS simulator and the Android emulator.
 | `icon:` | none | An icon for both platforms. See [icons](icons.md). |
 | `ios_icon:`, `android_icon:` | `icon:` | Per-platform icon names, when they differ (SF Symbol `person.crop.circle`, drawable `person`). |
 | `selected:` | `false` | Checkmark in the native menu, `aria-current` on the web. |
+| `detail:` | none | A second, quieter text in the native menu ("3 bookings, 2 h free"): a line under the title on iOS, after it on Android, where a long title is cut before it. |
 | `destructive:` | `false` | Red in the native menu. |
 | `action:` | the menu's | `:advance` or `:replace` for this item. |
 | `class:`, `data:`, … | | Passed to the item's `<a>` or `<button>`. |
 
 A block given to `with_item` is the web label (an avatar, a count); the native
-menu always shows `title:`.
+menu always shows `title:`, and `detail:`.
 
 ## Web fallback
 
@@ -73,7 +74,7 @@ Web → native:
 
 | Event | Data | When |
 |---|---|---|
-| `connect` | `{ title: string \| null, placement: "center" \| "leading", items: [{ title, iosIcon?, androidIcon?, selected, destructive? }] }` | On connect, again when Turbo restores the page from cache (`super.connect()`), and again after any change to the items (added, removed, or a `data-bridge-*` attribute changed by a morph) or to the `<nav>`'s `data-bridge-title` or `data-bridge-placement`. |
+| `connect` | `{ title: string \| null, placement: "center" \| "leading", items: [{ title, detail?, iosIcon?, androidIcon?, selected, destructive? }] }` | On connect, again when Turbo restores the page from cache (`super.connect()`), and again after any change to the items (added, removed, or a `data-bridge-*` attribute changed by a morph) or to the `<nav>`'s `data-bridge-title` or `data-bridge-placement`. |
 | `disconnect` | `{}` | The `<nav>` left the page. |
 
 Native → web:
@@ -118,7 +119,7 @@ view, so the previous page doesn't connect to the new screen.
     chevron always shows. (Not a left bar button item: iOS 26 moves a
     custom item that doesn't fit into the bar's overflow menu whole.)
 - **Android:** the toolbar's own title gets a drop-down arrow and opens a
-  `PopupMenu`: single-choice checked group, destructive titles in the theme's
+  `PopupMenu`: single-choice checked group, destructive items outside it, their titles in the theme's
   `colorError`, icons forced visible. A toolbar title already sits on the
   leading side unless the app centres it (`MaterialToolbar`'s
   `titleCentered`); `leading` un-centres it while the menu shows, and

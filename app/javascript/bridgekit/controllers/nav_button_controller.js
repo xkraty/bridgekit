@@ -1,13 +1,13 @@
 // The web half of the "nav-button" bridge component: native buttons in the
-// navigation bar, up to two a side. Native halves:
+// navigation bar, up to three a side. Native halves:
 // ios/Sources/Bridgekit/NavButtonComponent.swift and
 // android/bridgekit/src/main/java/dev/bridgekit/NavButtonComponent.kt.
 // Rendered by Bridgekit::NavButtons; contract in docs/components/nav-button.md.
 //
 // Web → native:
-//   "connect"    { buttons: [{ title, iosIcon?, androidIcon?, side: "left" | "right", enabled,
+//   "connect"    { buttons: [{ title, iosIcon?, androidIcon?, side: "left" | "right", enabled, selected?,
 //                  items?: [{ title, iosIcon?, androidIcon?, destructive? }] }] }
-//                at most two a side; sent on connect and whenever a button,
+//                at most three a side; sent on connect and whenever a button,
 //                or the disabled state of its element or click: target, changes.
 //                A button with items opens a native menu of them.
 //   "disconnect" the native side removes its buttons
@@ -22,7 +22,7 @@ import { menuItems, navButtonChoice } from "bridgekit/helpers/nav_button"
 import { isEnabled } from "bridgekit/helpers/native"
 import { STATE, clickTarget, watchClickTargets } from "bridgekit/helpers/targets"
 
-const LIMIT = 2
+const LIMIT = 3
 
 export default class extends BridgeComponent {
   static component = "nav-button"
@@ -50,6 +50,7 @@ export default class extends BridgeComponent {
     const buttons = shown.map(element => {
       const { selected, ...button } = itemPayload(element, { destructive: false })
       const payload = { ...button, side: this.#side(element), enabled: isEnabled(element, clickTarget(element)) }
+      if (selected) payload.selected = true
       const items = menuItems(element)
       if (items) payload.items = items.map(item => {
         const { selected, ...choice } = itemPayload(item)

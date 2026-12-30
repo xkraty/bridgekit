@@ -1,6 +1,6 @@
 # nav-button
 
-Native buttons in the navigation bar, up to two a side: Cancel and Save on a
+Native buttons in the navigation bar, up to three a side: Cancel and Save on a
 form, a "+" on a list, a ⋯ that opens a menu of actions.
 
 | Half | File |
@@ -29,7 +29,8 @@ form, a "+" on a list, a ⋯ that opens a menu of actions.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `side:` | `:right` | `:left` or `:right`. At most two a side; a third raises. |
+| `side:` | `:right` | `:left` or `:right`. At most three a side; a fourth raises. |
+| `selected:` | `false` | On, among buttons that switch what the screen shows (list or grid): `aria-current` on the web. |
 | `form:` | none | A form's id, in place of `href:` or `click:`: a submit button. It clicks that form's submit (inside the form, or outside it with `form=`), so Turbo submits it as usual. Same as `click: "form#<id> [type=submit], [type=submit][form=<id>]"`. |
 | `icon:` | none | Shows the icon, with `title:` as its accessibility label. Without one the title is the button's text. |
 
@@ -51,7 +52,7 @@ form, a "+" on a list, a ⋯ that opens a menu of actions.
 It takes `title:` (the button's accessibility label, and its text in
 browsers), `side:`, `color:` and `icon:` / `ios_icon:` / `android_icon:`
 (an ellipsis by default: `ellipsis` on iOS, `bridgekit_more_vert` on
-Android). It counts toward its side's two. Its items take an item's
+Android). It counts toward its side's three. Its items take an item's
 options (`title:`, `href:` or `click:`, `icon:`, `action:`) plus
 `destructive:`, which shows the item in red. A menu with no items raises.
 
@@ -81,7 +82,7 @@ Web → native:
 
 | Event | Data | When |
 |---|---|---|
-| `connect` | `{ buttons: [{ title, iosIcon?, androidIcon?, side: "left" \| "right", enabled, items?: [{ title, iosIcon?, androidIcon?, destructive? }] }] }` | On connect, on a cache restore, and after any change to the buttons (a menu's items included) or to the disabled state of a button's element or `click:` target. A button with `items` is a menu. |
+| `connect` | `{ buttons: [{ title, iosIcon?, androidIcon?, side: "left" \| "right", enabled, selected?, items?: [{ title, iosIcon?, androidIcon?, destructive? }] }] }` | On connect, on a cache restore, and after any change to the buttons (a menu's items included) or to the disabled state of a button's element or `click:` target. A button with `items` is a menu. |
 | `disconnect` | `{}` | The `<nav>` left the page. |
 
 Native → web:
@@ -102,10 +103,12 @@ buttons don't outlive the page that sent them, even without a `disconnect`
 - **iOS:** `UIBarButtonItem`s in `navigationItem.leftBarButtonItems` /
   `rightBarButtonItems`, in the page's order left to right. Left buttons sit
   beside the back button (`leftItemsSupplementBackButton`). On iOS 26 they
-  get Liquid Glass like any bar button. A menu button carries a `UIMenu`
+  get Liquid Glass like any bar button. A `selected:` one has the system's
+  selected look. A menu button carries a `UIMenu`
   that opens from it on a tap; destructive items are red.
 - **Android:** toolbar menu items in their own group, in the page's order.
-  An icon (tinted to the toolbar's `colorControlNormal`) shows if there's
+  An icon (tinted to the toolbar's `colorControlNormal`, or `colorPrimary`
+  when `selected:`) shows if there's
   room, and text always shows. The toolbar has one left slot, the
   navigation icon: on a screen with no up arrow (a root screen), the first
   left button with an icon takes it. Every other left button comes first

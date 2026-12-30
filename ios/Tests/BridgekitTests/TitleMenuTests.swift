@@ -42,6 +42,13 @@ struct TitleMenuTests {
         #expect((screen.navigationItem.titleView as? UIButton)?.configuration?.title == "Javi")
     }
 
+    @Test func aDetailIsTheItemsSubtitle() throws {
+        component.didReceive(message: message("title-menu", "connect", #"{"title":"Rita","items":[{"title":"Rita","detail":"3 bookings"},{"title":"Javi"}]}"#))
+
+        let actions = try #require((screen.navigationItem.titleView as? UIButton)?.menu?.children as? [UIAction])
+        #expect(actions.map(\.subtitle) == ["3 bookings", nil])
+    }
+
     @Test func withoutATitleTheScreenKeepsItsOwn() throws {
         screen.title = "Agenda"
         component.didReceive(message: message("title-menu", "connect", #"{"title":null,"items":[{"title":"Everyone"}]}"#))

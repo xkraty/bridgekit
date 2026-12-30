@@ -46,6 +46,8 @@ label { display: block; font-size: .85rem; color: var(--muted); margin-top: .5re
 input:not([type=submit]):not([type=checkbox]), select, textarea {
   font: inherit; width: 100%; padding: .55rem .7rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text);
 }
+/* Safari gives these a width of their own. */
+input[type=date], input[type=time], input[type=datetime-local] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; min-height: 2.75rem; box-sizing: border-box; }
 input[type=checkbox] { width: 1.2rem; height: 1.2rem; vertical-align: middle; }
 form.button_to { display: inline; }
 .chips { display: flex; gap: .4rem; flex-wrap: wrap; }

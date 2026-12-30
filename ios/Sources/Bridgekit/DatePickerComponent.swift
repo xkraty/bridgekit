@@ -9,9 +9,11 @@
 //
 //  Web → native:
 //    "pick"  { mode: "date" | "time" | "datetime", value?, min?, max?, minuteInterval, title?, clearable,
-//            locale?, immediate?, today? }
+//            locale?, immediate?, today?, marks? }
+//    "marks" { days: { "2026-12-30": 0.6 } }  how full the days of a month asked for are
 //  Native → web, the reply:
 //    { status: "picked" | "cleared" | "cancelled", value? }
+//    { status: "month", value: "2026-12" }  with `marks`, each month shown, before the answer
 //
 //  Values are the input's own strings ("2026-12-11", "09:15",
 //  "2026-12-11T09:15"), read and written in the phone's time zone, as the
@@ -27,6 +29,8 @@ import UIKit
 public final class DatePickerComponent: BridgeComponent {
     override public nonisolated class var name: String { "date-picker" }
 
+    private weak var sheet: DatePick.Sheet?
+
     private var viewController: UIViewController? {
         delegate?.destination as? UIViewController
     }
@@ -40,7 +44,11 @@ public final class DatePickerComponent: BridgeComponent {
             let sheet = DatePick.Sheet(request: request) { [weak self] reply in
                 self?.reply(with: message.replacing(data: reply))
             }
+            self.sheet = sheet
             presenter.present(sheet.wrapped(), animated: true)
+        case "marks":
+            guard let marks: DatePick.Marks = message.data() else { return }
+            sheet?.mark(marks.days)
         default:
             logger.warning("Unknown date-picker event: \(message.event)")
         }
@@ -61,6 +69,12 @@ enum DatePick {
         var locale: String?
         var immediate: Bool?
         var today: String?
+        var marks: Bool?
+    }
+
+    /// How full days are, 0 to 1.
+    struct Marks: Decodable {
+        let days: [String: Double]
     }
 
     struct Reply: Encodable, Equatable {
@@ -149,6 +163,8 @@ enum DatePick {
         let request: Request
         let picker = UIDatePicker()
         private var onFinish: ((Reply) -> Void)?
+        private(set) var marks: [String: Double] = [:]
+        private var askedMonths: Set<String> = []
         /// What the sheet shows: the picker, or the calendar with `immediate`.
         private lazy var content: UIView = immediateCalendar() ?? picker
 
@@ -259,7 +275,30 @@ enum DatePick {
             if request.value != nil { selection.selectedDate = shown }
             calendarView.selectionBehavior = selection
             calendarView.visibleDateComponents = shown
+            if request.marks == true { calendarView.delegate = self }
             return calendarView
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            guard #available(iOS 16.0, *), let calendar = content as? UICalendarView else { return }
+            askForMarks(of: calendar.visibleDateComponents)
+        }
+
+        /// Each month once, as it comes on screen.
+        func askForMarks(of month: DateComponents) {
+            guard request.marks == true, let onFinish, let year = month.year, let number = month.month else { return }
+            let name = String(format: "%04d-%02d", year, number)
+            guard askedMonths.insert(name).inserted else { return }
+            onFinish(Reply(status: "month", value: name))
+        }
+
+        func mark(_ days: [String: Double]) {
+            marks.merge(days) { $1 }
+            guard #available(iOS 16.0, *), let calendar = content as? UICalendarView else { return }
+            let changed = days.keys.compactMap { DatePick.date(from: $0, mode: "date") }
+                .map { picker.calendar.dateComponents([.year, .month, .day], from: $0) }
+            calendar.reloadDecorations(forDateComponents: changed, animated: true)
         }
 
         fileprivate func pick(_ date: Date) {
@@ -289,5 +328,50 @@ extension DatePick.Sheet: UICalendarSelectionSingleDateDelegate {
         // Nil: the day already chosen, tapped again.
         guard let date = dateComponents.flatMap(picker.calendar.date(from:)) else { return pick(picker.date) }
         pick(date)
+    }
+}
+
+@available(iOS 16.0, *)
+extension DatePick.Sheet: UICalendarViewDelegate {
+    func calendarView(_ calendarView: UICalendarView, decorationFor dateComponents: DateComponents) -> UICalendarView.Decoration? {
+        guard let date = picker.calendar.date(from: dateComponents),
+              let fill = marks[DatePick.string(from: date, mode: "date")] else { return nil }
+        return .customView { DatePick.FillLine(fill: fill) }
+    }
+
+    func calendarView(_ calendarView: UICalendarView, didChangeVisibleDateComponentsFrom previousDateComponents: DateComponents) {
+        askForMarks(of: calendarView.visibleDateComponents)
+    }
+}
+
+extension DatePick {
+    /// A short line under a day, as full as the day is.
+    final class FillLine: UIView {
+        private let fill: CGFloat
+        private let bar = UIView()
+
+        init(fill: Double) {
+            self.fill = CGFloat(min(1, max(0, fill)))
+            super.init(frame: CGRect(origin: .zero, size: Self.size))
+            backgroundColor = .tertiarySystemFill
+            layer.cornerRadius = Self.size.height / 2
+            clipsToBounds = true
+            addSubview(bar)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+        private static let size = CGSize(width: 20, height: 3)
+
+        override var intrinsicContentSize: CGSize { Self.size }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            bar.backgroundColor = tintColor
+            let width = bounds.width * fill
+            let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+            bar.frame = CGRect(x: isRightToLeft ? bounds.width - width : 0, y: 0, width: width, height: bounds.height)
+        }
     }
 }

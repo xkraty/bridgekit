@@ -23,6 +23,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // Every bridgekit component, as an app registers them, Stripe's too.
         Hotwire.registerBridgeComponents(Bridgekit.components + BridgekitStripe.components)
 
+        // pager: a visit to a day goes to the pager that is open.
+        Hotwire.registerRouteDecisionHandlers([
+            PagerRouteDecisionHandler(),
+            AppNavigationRouteDecisionHandler(),
+            SafariViewControllerRouteDecisionHandler(),
+            SystemNavigationRouteDecisionHandler()
+        ])
+
         // stripe-payment: where bank pages send the person back (URL Types in Info.plist).
         BridgekitStripe.returnURL = "bridgekit-demo://stripe-redirect"
 
