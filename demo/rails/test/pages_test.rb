@@ -62,6 +62,20 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "dd", text: "true"
   end
 
+  test "a booking saved goes to its day, which the pager shows" do
+    post bookings_path, params: { day: "2026-12-31", person: "Luis" }
+    assert_redirected_to component_path("pager", day: "2026-12-31", person: "Luis")
+    get "/configurations/ios_v1.json"
+    rule = response.parsed_body["rules"].find { |rule| rule["properties"]["pager"] }
+    assert_match Regexp.new(rule["patterns"].first), component_path("pager", day: "2026-12-31")
+    assert_no_match Regexp.new(rule["patterns"].first), next_component_path("pager")
+  end
+
+  test "how full a month's days are" do
+    get month_path("2026-12")
+    assert_includes 0..1, response.parsed_body["2026-12-30"]
+  end
+
   test "the sample files and the path configuration" do
     get sample_pdf_path
     assert_equal "application/pdf", response.media_type

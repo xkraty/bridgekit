@@ -7,6 +7,8 @@ Rails.application.routes.draw do
 
   # What the demo pages post to.
   get "people", to: "demo#people", as: :people
+  get "months/:month", to: "demo#month", as: :month
+  post "bookings", to: "demo#book", as: :bookings
   post "echo", to: "demo#echo", as: :echo
   post "menu", to: "demo#menu", as: :menu
   post "uploads", to: "demo#upload", as: :uploads

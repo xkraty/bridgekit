@@ -56,6 +56,24 @@ struct DatePickerTests {
         #expect(sheet.navigationItem.rightBarButtonItems?.count == 2)
     }
 
+    @Test func theCalendarAsksOnceForEachMonthAndMarksItsDays() throws {
+        guard #available(iOS 16.0, *) else { return }
+        let request = DatePick.Request(mode: "date", value: "2026-12-11", immediate: true, marks: true)
+        var replies: [DatePick.Reply] = []
+        let sheet = DatePick.Sheet(request: request) { replies.append($0) }
+        let calendar = UICalendarView()
+
+        sheet.askForMarks(of: DateComponents(year: 2026, month: 12))
+        sheet.askForMarks(of: DateComponents(year: 2026, month: 12))
+        sheet.askForMarks(of: DateComponents(year: 2027, month: 1))
+        #expect(replies.map(\.status) == ["month", "month"])
+        #expect(replies.map(\.value) == ["2026-12", "2027-01"])
+
+        sheet.mark(["2026-12-30": 0.6])
+        #expect(sheet.calendarView(calendar, decorationFor: DateComponents(year: 2026, month: 12, day: 30)) != nil)
+        #expect(sheet.calendarView(calendar, decorationFor: DateComponents(year: 2026, month: 12, day: 29)) == nil)
+    }
+
     @Test func thePageLanguageKeepsThePhonesRegion() {
         let phone = Locale(identifier: "en_US")
         #expect(DatePick.locale("it", current: phone).identifier == "it_US")

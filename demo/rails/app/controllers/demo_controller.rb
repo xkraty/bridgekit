@@ -31,6 +31,17 @@ class DemoController < ApplicationController
     render json: { options:, note: ("Type a name to find the rest." if found.size > 10) }
   end
 
+  # date-picker's marks: how full each day of a month is.
+  def month
+    first = Date.strptime(params[:month], "%Y-%m")
+    render json: first.all_month.reject(&:sunday?).to_h { |day| [ day.iso8601, (day.jd * 7 % 11) / 10.0 ] }
+  end
+
+  # A booking saved from the pager's page: on to its day.
+  def book
+    redirect_to component_path("pager", day: params[:day], person: params[:person])
+  end
+
   # document-scan's file input.
   def upload
     files = Array(params[:files]).compact_blank

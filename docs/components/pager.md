@@ -128,6 +128,42 @@ bubbles from the frame once the new page is in, with `{ url, label }`.
 If the answer has no pager with that `id:` (a sign-in page, an error), it is
 shown whole. If the request fails, the page slides back.
 
+## One screen for all its pages
+
+A form that saves and redirects to a day, a notification, or a link in the
+title's menu would open a second pager on top of the one that is open. To go
+back to that one and turn it to the page instead, say which pages are the
+pager's in the path configuration:
+
+```json
+{ "patterns": ["^/days/"], "properties": { "pager": true } }
+```
+
+and register the handler, before Hotwire's own, once at launch:
+
+```swift
+Hotwire.registerRouteDecisionHandlers([
+    PagerRouteDecisionHandler(),
+    AppNavigationRouteDecisionHandler(),
+    SafariViewControllerRouteDecisionHandler(),
+    SystemNavigationRouteDecisionHandler()
+])
+```
+
+```kotlin
+Hotwire.registerRouteDecisionHandlers(
+    PagerRouteDecisionHandler(),
+    AppNavigationRouteDecisionHandler(),
+    BrowserTabRouteDecisionHandler(),
+    SystemNavigationRouteDecisionHandler()
+)
+```
+
+Screens and modals on top of the pager close. The page is loaded even when it
+is the one that shows, so what was just saved is there. With no pager open in
+that tab, the visit opens a screen as usual. The pattern must match only
+pages that render the pager.
+
 ## Native rendering
 
 Both apps keep the two neighbours loaded in spare web views, off either side
@@ -185,7 +221,7 @@ Web → native:
 | `connect` | `{ previous: string \| null, next: string \| null, above: { label, detail } \| null, below: { label, detail } \| null, pull: string, release: string, position: number \| null, rtl: boolean, haptic: string \| null, background: string \| null, again: boolean }`: absolute URLs, and the page's colour as `#rrggbb`. Sent once the page is painted, so also after every page turned, and when the URLs change. |
 | `touch` | `{ turns: boolean, pulls: boolean, top: number, visible: number, at: { value, y, past } \| null }`, for every finger that goes down, in CSS px: whether a drag sideways from there may turn the page, and one up or down pull it past its end; where the pager starts from the top of the document, and where it starts showing on screen, under a sticky header; and the marked row there, with how much of it is above that. iOS asks for it, with a `bridgekit--pager:touch` event, when the page never got the touch because it stopped its scrolling |
 | `jump` | `{ visible: number }`: the page is loading another by itself, from a link. A `connect` or `failed` follows. |
-| `failed` | `{}`: the page asked for couldn't be loaded |
+| `failed` | `{ leaving: boolean }`: the page asked for couldn't be loaded, or, when `leaving`, something with no pager came instead and is about to be visited |
 | `disconnect` | `{}` |
 
 `again: true` marks a repeat of the same `connect`, 300 ms later: Hotwire
@@ -197,3 +233,4 @@ Native → web:
 | Reply to | Data | The web then |
 |---|---|---|
 | `connect` | `{ direction: "previous" \| "next" \| "above" \| "below" }`, when a swipe or a pull is let go | Clicks that link; the new page's `connect` follows. |
+| `connect` | `{ url: string }`, for a visit [brought to this screen](#one-screen-for-all-its-pages) | Loads that page. |

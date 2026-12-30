@@ -66,4 +66,23 @@ class PagerTest {
         assertEquals(Pager.Placement(0f, 40f), Pager.placement(0f, 120f, 80f))
         assertEquals(Pager.Placement(300f, 0f), Pager.placement(300f, 120f, null))
     }
+
+    @Test
+    fun aPageAskedForIsAskedTwiceAtMost() {
+        val other = PagerAsked("b", "a")
+        assertEquals("b", other.next())
+        assertEquals("b", other.next())
+        assertNull(other.next())
+
+        val same = PagerAsked("a", "a")
+        assertEquals("a", same.next())
+        assertNull(same.next())
+        assertNull(PagerAsked().next())
+    }
+
+    @Test
+    fun aFailureMayBeLeaving() {
+        assertTrue(PagerFailure.decode("""{"leaving":true}""")!!.leaving)
+        assertFalse(PagerFailure.decode("{}")!!.leaving)
+    }
 }

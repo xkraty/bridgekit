@@ -7,9 +7,11 @@
 //
 // Web → native:
 //   "pick"  { mode: "date" | "time" | "datetime", value?, min?, max?, minuteInterval, title?, clearable,
-//            locale?, immediate?, today? }
+//            locale?, immediate?, today?, marks? }
+//   "marks" { days: { "2026-12-30": 0.6 } }  how full the days of a month asked for are
 // Native → web, the reply:
 //   { status: "picked" | "cleared" | "cancelled", value? }  value as the input writes it
+//   { status: "month", value: "2026-12" }  with marks, each month the sheet shows, before the answer
 //
 // In the app the input is read-only and a tap doesn't focus it, so the web
 // view's own picker and the keyboard stay away (iOS opens its picker for a
@@ -18,14 +20,14 @@
 // with bubbling input and change events. Browsers never load it, so the
 // input is a plain date field there.
 import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
-import { datePickerRequest, datePickerValue } from "bridgekit/helpers/date_picker"
+import { datePickerRequest, datePickerValue, dayMarks, marksURL } from "bridgekit/helpers/date_picker"
 
 const MARK = "data-bridgekit--date-picker-locked"
 const keepUnfocused = event => event.preventDefault()
 
 export default class extends BridgeComponent {
   static component = "date-picker"
-  static values = { minuteInterval: Number, title: String, immediate: Boolean, today: String }
+  static values = { minuteInterval: Number, title: String, immediate: Boolean, today: String, marks: String }
 
   #wasReadOnly = false
 
@@ -51,17 +53,29 @@ export default class extends BridgeComponent {
     if (this.#wasReadOnly || this.element.disabled) return
     const request = datePickerRequest(this.element, {
       minuteInterval: this.minuteIntervalValue, title: this.titleValue, immediate: this.immediateValue,
-      today: this.todayValue, locale: this.element.closest("[lang]")?.lang
+      today: this.todayValue, marks: this.marksValue, locale: this.element.closest("[lang]")?.lang
     })
     if (!request) return
     event.preventDefault()
     this.element.blur()
 
     this.send("pick", request, ({ data }) => {
+      const marks = marksURL(this.marksValue, data)
+      if (marks) return this.#mark(marks)
+
       const value = datePickerValue(data, request.mode)
       if (value === null) return
       this.element.value = value
       for (const type of [ "input", "change" ]) this.element.dispatchEvent(new Event(type, { bubbles: true }))
     })
+  }
+  // Without them the calendar is only plainer.
+  async #mark(url) {
+    try {
+      const response = await fetch(url, { headers: { Accept: "application/json" } })
+      if (response.ok) this.send("marks", { days: dayMarks(await response.json()) })
+    } catch (error) {
+      console.warn("date-picker: no marks from", url, error)
+    }
   }
 }

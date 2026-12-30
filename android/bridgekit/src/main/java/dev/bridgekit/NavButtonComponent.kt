@@ -14,12 +14,12 @@ import dev.hotwire.core.bridge.Message
 import dev.hotwire.navigation.destinations.HotwireDestination
 
 /**
- * The native half of "nav-button": native buttons in the toolbar, up to two
+ * The native half of "nav-button": native buttons in the toolbar, up to three
  * a side. The web half is bridgekit--nav-button (rendered by
  * Bridgekit::NavButtons); contract in docs/components/nav-button.md.
  *
  * Web → native:
- *   "connect"    { buttons: [{ title, androidIcon?, side: "left" | "right", enabled,
+ *   "connect"    { buttons: [{ title, androidIcon?, side: "left" | "right", enabled, selected?,
  *                  items?: [{ title, androidIcon?, destructive? }] }] }
  *   "disconnect" remove the buttons
  * Native → web, as the reply to "connect":
@@ -86,7 +86,9 @@ class NavButtonComponent(
         }
         placement.menu.forEachIndexed { order, index ->
             val button = buttons.buttons[index]
+            // The one that is on, in the accent colour.
             val color = Bridgekit.tint(toolbar.context, button.color)
+                ?: if (button.selected) MaterialColors.getColor(toolbar, androidx.appcompat.R.attr.colorPrimary) else null
             val title: CharSequence = color?.let {
                 SpannableString(button.title).apply { setSpan(ForegroundColorSpan(it), 0, length, 0) }
             } ?: button.title
@@ -113,6 +115,10 @@ class NavButtonComponent(
             item.apply {
                 val icon = tinted(Bridgekit.icon(toolbar.context, button.androidIcon), color ?: tint)
                 this.icon = icon
+                if (button.selected) {
+                    isCheckable = true
+                    isChecked = true
+                }
                 setShowAsAction(if (icon != null) MenuItem.SHOW_AS_ACTION_IF_ROOM else MenuItem.SHOW_AS_ACTION_ALWAYS)
                 isEnabled = button.enabled
             }

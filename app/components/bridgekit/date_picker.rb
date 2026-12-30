@@ -13,19 +13,24 @@ module Bridgekit
   # immediate: true, for a date that navigates (jump to a day): on iOS the
   # day tapped is picked and the sheet closes, with no Done. today: names a
   # button that picks today there, such as "Today"; it needs immediate.
+  # marks: is a URL with {month} in it ("2026-12") that answers, as JSON, how
+  # full each day is, 0 to 1: { "2026-12-30": 0.6 }. The days get a line that
+  # full, on iOS with immediate.
   module DatePicker
     CONTROLLER = "bridgekit--date-picker"
     MINUTE_INTERVALS = [ 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 ].freeze
 
-    def self.data(minute_interval: nil, title: nil, immediate: false, today: nil, data: nil)
+    def self.data(minute_interval: nil, title: nil, immediate: false, today: nil, marks: nil, data: nil)
       if minute_interval && !MINUTE_INTERVALS.include?(minute_interval)
         raise ArgumentError, "minute_interval must divide an hour: #{MINUTE_INTERVALS.join(", ")}"
       end
 
       raise ArgumentError, "today needs immediate: true" if today && !immediate
+      raise ArgumentError, "marks needs immediate: true" if marks && !immediate
 
       DataAttributes.merge(data, controller: CONTROLLER, action: "click->#{CONTROLLER}#pick",
-                                 minute_interval:, title:, immediate: immediate || nil, today:)
+                                 minute_interval:, title:, immediate: immediate || nil, today:,
+                                 marks: marks&.gsub(/%7Bmonth%7D/i, "{month}"))
     end
   end
 end

@@ -1,4 +1,13 @@
 <% content_for :title, "#{@component.name}: next page" %>
 <h1>Arrived</h1>
 <p>You followed <strong><%= @component.name %></strong>'s action to this page<%= " (#{params[:from]})" if params[:from] %>.</p>
+<% if @component.slug == "pager" %>
+  <%= form_with url: bookings_path, class: "card" do |form| %>
+    <%= form.label :day, "Move the booking to" %>
+    <%= form.date_field :day, value: Date.tomorrow %>
+    <%= form.label :person, "With" %>
+    <%= form.select :person, %w[Ana Luis Marta] %>
+    <p><%= form.submit "Save" %></p>
+  <% end %>
+<% end %>
 <p><%= link_to "Back to #{@component.name}", component_path(@component) %></p>

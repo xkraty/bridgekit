@@ -41,12 +41,15 @@ struct Picker: Decodable, Equatable {
         let iosIcon: String?
         let selected: Bool
         let destructive: Bool
+        /// A quieter second line, in title-menu.
+        let detail: String?
 
-        init(title: String, iosIcon: String? = nil, selected: Bool = false, destructive: Bool = false) {
+        init(title: String, iosIcon: String? = nil, selected: Bool = false, destructive: Bool = false, detail: String? = nil) {
             self.title = title
             self.iosIcon = iosIcon
             self.selected = selected
             self.destructive = destructive
+            self.detail = detail
         }
 
         init(from decoder: any Decoder) throws {
@@ -55,10 +58,11 @@ struct Picker: Decodable, Equatable {
             iosIcon = try container.decodeIfPresent(String.self, forKey: .iosIcon)
             selected = try container.decodeIfPresent(Bool.self, forKey: .selected) ?? false
             destructive = try container.decodeIfPresent(Bool.self, forKey: .destructive) ?? false
+            detail = try container.decodeIfPresent(String.self, forKey: .detail)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case title, iosIcon, selected, destructive
+            case title, iosIcon, selected, destructive, detail
         }
     }
 }

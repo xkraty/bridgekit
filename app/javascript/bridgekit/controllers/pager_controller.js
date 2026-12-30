@@ -19,11 +19,13 @@
 //                or null). iOS asks for it with bridgekit--pager:touch when
 //                the page never got the touch: one that stopped its scrolling
 //   "jump"       { visible }  the page itself is loading another: a link
-//   "failed"     {}  the page asked for couldn't be loaded
+//   "failed"     { leaving }  the page asked for couldn't be loaded
 //   "disconnect" {}
 // Native → web, as the reply to "connect", when a swipe or a pull is let go:
 //   { direction: "previous" | "next" | "above" | "below" }  clicks that link; bridgekit--pager-web
 //   loads it, and the new page's pager connects
+//   { url }  shows that page: the app was asked for it elsewhere, and came
+//   back to this screen instead of opening another
 //
 // The native side plays the haptic itself. Inert in browsers.
 import { BridgeComponent } from "@hotwired/hotwire-native-bridge"
@@ -69,13 +71,14 @@ export default class extends BridgeComponent {
 
   // A swipe shows the page turning by itself; anything else that turns it (a
   // link, VoiceOver) is told, for the app to slide it.
-  turning() {
-    if (!this.swiped) this.send("jump", { visible: visibleTop(this.pageTarget) })
+  turning({ detail: { url } }) {
+    // The page that shows, asked for again, only gets its new content.
+    if (!this.swiped && url !== location.href) this.send("jump", { visible: visibleTop(this.pageTarget) })
     this.swiped = false
   }
 
-  failed() {
-    this.send("failed")
+  failed({ detail } = {}) {
+    this.send("failed", { leaving: detail?.leaving === true })
   }
 
   #show({ again = false } = {}) {
@@ -92,7 +95,9 @@ export default class extends BridgeComponent {
       background: pageColor(),
       again
     }
-    this.send("connect", data, ({ data: { direction } }) => {
+    this.send("connect", data, ({ data: { direction, url } }) => {
+      if (url) return document.dispatchEvent(new CustomEvent("bridgekit--pager:show", { detail: { url } }))
+
       const link = this.targets.find(direction)
       if (!link) return this.failed()
 

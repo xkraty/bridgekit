@@ -1,5 +1,5 @@
 module Bridgekit
-  # Native buttons in the navigation bar, up to two a side. Contract:
+  # Native buttons in the navigation bar, up to three a side. Contract:
   # docs/components/nav-button.md.
   #
   #   <%= render Bridgekit::NavButtons.new do |bar| %>
@@ -14,6 +14,9 @@ module Bridgekit
   # the icon, with title: as its accessibility label. The native button is
   # disabled while its element (or click: target) is disabled.
   #
+  # selected: true marks the one that is on, such as the view a screen shows
+  # (list or grid) among a few buttons.
+  #
   # with_menu adds a button that opens a native menu instead:
   #
   #   <% bar.with_menu title: "Actions" do |menu| %>
@@ -25,7 +28,7 @@ module Bridgekit
   class NavButtons < ViewComponent::Base
     CONTROLLER = "bridgekit--nav-button"
     SIDES = %i[left right].freeze
-    LIMIT = 2
+    LIMIT = 3
 
     renders_many :buttons, ->(side: :right, form: nil, menu: false, **options) do
       raise ArgumentError, "Unknown nav button side: #{side.inspect} (known: #{SIDES.join(", ")})" unless SIDES.include?(side.to_sym)
@@ -52,7 +55,7 @@ module Bridgekit
     # A button that opens a native menu: takes title:, side:, icon: (an
     # ellipsis by default) and color:, and the items in its block
     # (menu.with_item, an item's options plus destructive:). It counts
-    # toward its side's two.
+    # toward its side's three.
     def with_menu(title:, **options, &block)
       with_button(title: title, **options, menu: true, &block)
     end

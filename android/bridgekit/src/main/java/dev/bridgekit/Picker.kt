@@ -30,7 +30,9 @@ internal data class Picker(
         val title: String,
         val androidIcon: String? = null,
         val selected: Boolean = false,
-        val destructive: Boolean = false
+        val destructive: Boolean = false,
+        /** A quieter text after the title, in title-menu. */
+        val detail: String? = null
     )
 
     companion object {

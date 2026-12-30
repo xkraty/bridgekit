@@ -207,6 +207,45 @@ struct PagerTests {
         #expect(screen.view.gestureRecognizers?.contains { $0 is Pager.Pan } != true)
     }
 
+    @Test func aPageAskedForElsewhereIsAskedOfTheWeb() async throws {
+        let friday = try #require(URL(string: "https://example.test/friday"))
+        receive("connect", Self.wednesday)
+        #expect(component.show(friday, isOnScreen: true))
+        try await eventually { bridge.replies.count == 1 }
+        #expect(bridge.replies.last?.jsonData == #"{"url":"https:\/\/example.test\/friday"}"#)
+    }
+
+    @Test func aPageAskedForWaitsForItsScreenAndAsksTwiceAtMost() {
+        var asked = Pager.Asked(url: "b", pageURL: "a")
+        #expect(asked.next() == "b")
+        #expect(asked.next() == "b")
+        #expect(asked.next() == nil)
+
+        asked = Pager.Asked(url: "a", pageURL: "a")
+        #expect(asked.next() == "a")
+        #expect(asked.next() == nil)
+    }
+
+    @Test func aPageWithNoPagerIsNotBroughtBack() throws {
+        let friday = try #require(URL(string: "https://example.test/friday"))
+        receive("connect", Self.wednesday)
+        receive("failed", #"{"leaving":true}"#)
+        #expect(!component.show(friday, isOnScreen: true))
+        #expect(component.show(friday, isOnScreen: true))
+    }
+
+    @Test func aVisitGoesBackToTheScreenWithThePager() throws {
+        let navigation = UINavigationController()
+        let friday = try #require(URL(string: "https://example.test/friday"))
+        navigation.viewControllers = [screen, UIViewController()]
+        #expect(!PagerRouteDecisionHandler.show(friday, in: navigation))
+
+        receive("connect", Self.wednesday)
+        #expect(PagerRouteDecisionHandler.show(friday, in: navigation))
+        #expect(navigation.topViewController === screen || navigation.transitionCoordinator != nil)
+        #expect(bridge.replies.isEmpty)
+    }
+
     @Test func aFlickTurnsAndAFlickBackDoesNot() {
         #expect(Pager.turns(offset: -30, velocity: -900, width: 400))
         #expect(!Pager.turns(offset: -300, velocity: 900, width: 400))

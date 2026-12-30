@@ -1,8 +1,10 @@
 package dev.bridgekit
 
-import android.text.SpannableString
+import android.graphics.Color
+import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.util.Log
 import android.view.View
 import android.widget.TextView
@@ -23,7 +25,7 @@ import dev.hotwire.navigation.destinations.HotwireDestination
  *
  * Web → native:
  *   "connect"    { title?, placement?: "center" | "leading",
- *                  items: [{ title, androidIcon?, selected, destructive? }] }
+ *                  items: [{ title, detail?, androidIcon?, selected, destructive? }] }
  *   "disconnect" put the plain title back
  * Native → web, as the reply to "connect":
  *   { index }    the chosen item; the web clicks its element
@@ -108,12 +110,21 @@ class TitleMenuComponent(
         }
     }
 
+    /** The title, and after it the detail, smaller: a popup menu's rows have one line. */
     private fun label(anchor: View, item: Picker.Item): CharSequence {
-        if (!item.destructive) return item.title
-        val color = MaterialColors.getColor(anchor, androidx.appcompat.R.attr.colorError)
-        return SpannableString(item.title).apply {
-            setSpan(ForegroundColorSpan(color), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val text = SpannableStringBuilder(item.title)
+        if (item.destructive) {
+            val color = MaterialColors.getColor(anchor, androidx.appcompat.R.attr.colorError)
+            text.setSpan(ForegroundColorSpan(color), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
+        item.detail?.let {
+            val start = text.length
+            val color = MaterialColors.getColor(anchor, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
+            text.append("  ").append(it)
+            text.setSpan(ForegroundColorSpan(color), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.setSpan(RelativeSizeSpan(0.8f), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return text
     }
 
     private fun remove() {

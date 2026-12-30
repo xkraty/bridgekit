@@ -4,7 +4,7 @@
 // Rendered by Bridgekit::TitleMenu; contract in docs/components/title-menu.md.
 //
 // Web → native:
-//   "connect"    { title, placement, items: [{ title, iosIcon?, androidIcon?, selected, destructive? }] }
+//   "connect"    { title, placement, items: [{ title, detail?, iosIcon?, androidIcon?, selected, destructive? }] }
 //                placement is "center" (the title) or "leading" (the bar's
 //                leading side); a missing one is "center"
 //                sent on connect and again whenever the items change

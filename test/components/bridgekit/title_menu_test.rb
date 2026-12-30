@@ -138,6 +138,12 @@ module Bridgekit
       assert_raises(ArgumentError) { Item.new(target: "x", title: "Ambos", href: "/", click: "#a") }
     end
 
+    test "an item has a detail for the native menu" do
+      render_inline(TitleMenu.new) { |menu| menu.with_item title: "Rita", href: "/", detail: "3 bookings" }
+
+      assert_selector "a[data-bridge-detail='3 bookings']", text: "Rita"
+    end
+
     test "rejects an unknown action" do
       assert_raises(ArgumentError) { Item.new(target: "x", title: "Rita", href: "/", action: :push) }
     end

@@ -1,7 +1,7 @@
 // node --test test/javascript/ — the date-picker controller's helpers.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { datePickerRequest, datePickerValue } from "../../app/javascript/bridgekit/helpers/date_picker.js"
+import { datePickerRequest, datePickerValue, dayMarks, marksURL } from "../../app/javascript/bridgekit/helpers/date_picker.js"
 
 const input = attributes => ({ type: "date", value: "", min: "", max: "", step: "", required: false, ...attributes })
 
@@ -44,4 +44,17 @@ test("only a date can be immediate", () => {
   const request = datePickerRequest(input({ type: "time" }), { immediate: true, today: "Oggi" })
   assert.equal("immediate" in request, false)
   assert.equal("today" in request, false)
+})
+
+test("asks for marks only when the page has them, a month at a time", () => {
+  assert.equal(datePickerRequest(input(), { immediate: true, marks: "/months/{month}" }).marks, true)
+  assert.equal("marks" in datePickerRequest(input(), { immediate: true, marks: "" }), false)
+  assert.equal(marksURL("/months/{month}", { status: "month", value: "2026-12" }), "/months/2026-12")
+  assert.equal(marksURL("/months/{month}", { status: "picked", value: "2026-12-11" }), null)
+  assert.equal(marksURL("", { status: "month", value: "2026-12" }), null)
+})
+
+test("keeps the days whose fill is a number, within 0 and 1", () => {
+  assert.deepEqual(dayMarks({ "2026-12-30": 0.6, "2026-12-31": 3, "2026-12-29": "full", note: 1 }), { "2026-12-30": 0.6, "2026-12-31": 1 })
+  assert.deepEqual(dayMarks(null), {})
 })

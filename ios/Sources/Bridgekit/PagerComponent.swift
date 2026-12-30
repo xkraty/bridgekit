@@ -11,10 +11,11 @@
 //                 the URLs on either side, and what is past the top and the bottom
 //    "touch"      { turns, pulls, top, visible, at? }  a finger went down on the page
 //    "jump"       { visible }  the page is loading another by itself: a link
-//    "failed"     {}  the page asked for couldn't be loaded
+//    "failed"     { leaving? }  the page asked for couldn't be loaded; or something else came, to be visited whole
 //    "disconnect" {}
 //  Native → web, as the reply to "connect", when a swipe or a pull is let go:
 //    { direction: "previous" | "next" | "above" | "below" }  the web loads that page into its frame
+//    { url }  the same for any page: a visit that PagerRouteDecisionHandler brought here
 //
 //  Two spare web views hold the neighbours, off either side of the screen. A
 //  sideways drag puts a picture of the page over it and moves the three
@@ -65,6 +66,10 @@ public final class PagerComponent: BridgeComponent {
     private weak var refreshing: VisitableView?
     private var touch = Pager.Touch()
     private var timeout: Task<Void, Never>?
+    private var asked = Pager.Asked()
+    /// The page asked for turned out to have no pager, and is about to be
+    /// visited whole: not to be brought back here.
+    private var isLeaving = false
     private weak var pausedScroll: UIPanGestureRecognizer?
 
     private var viewController: UIViewController? {
@@ -79,7 +84,10 @@ public final class PagerComponent: BridgeComponent {
         switch message.event {
         case "connect":
             guard let request: Pager.Request = message.data() else { return }
+            asked.pageURL = message.metadata?.url
+            isLeaving = false
             connect(request)
+            if phase == .idle, !(request.again && asked.tries > 0) { showAsked() }
         case "touch":
             guard let touch: Pager.Touch = message.data() else { return }
             self.touch = touch
@@ -88,6 +96,9 @@ public final class PagerComponent: BridgeComponent {
             guard let touch: Pager.Touch = message.data() else { return }
             jump(visible: touch.visible)
         case "failed":
+            let failure: Pager.Failure? = message.data()
+            isLeaving = failure?.leaving == true
+            asked.url = nil
             switch phase {
             case .turning: goBack()
             case .jumping: finish()
@@ -121,6 +132,7 @@ public final class PagerComponent: BridgeComponent {
         let isRepeat = request.again && request.sides == self.request?.sides
         let isForward = request.position.map { $0 >= self.request?.position ?? $0 } ?? true
         self.request = request
+        if let viewController { Pager.screens.setObject(self, forKey: viewController) }
         install()
         installPull()
 
@@ -135,6 +147,23 @@ public final class PagerComponent: BridgeComponent {
         case .turning, .dragging, .returning, .jumping, .leaving:
             break
         }
+    }
+
+    /// Shows a page asked for elsewhere: now, or once this screen is back.
+    /// Whether it does.
+    func show(_ url: URL, isOnScreen: Bool) -> Bool {
+        guard !isLeaving else {
+            isLeaving = false
+            return false
+        }
+        asked = Pager.Asked(url: url.absoluteString, pageURL: asked.pageURL)
+        if isOnScreen, phase == .idle, request != nil { showAsked() }
+        return true
+    }
+
+    private func showAsked() {
+        guard let url = asked.next() else { return }
+        reply(to: "connect", with: Pager.Show(url: url))
     }
 
     private func remove() {
@@ -366,6 +395,7 @@ public final class PagerComponent: BridgeComponent {
     private func finish() {
         reset()
         loadNeighbours()
+        showAsked()
     }
 
     private func reset() {
@@ -489,6 +519,43 @@ enum Pager {
     struct Turn: Encodable {
         let direction: Direction
     }
+
+    struct Failure: Decodable {
+        let leaving: Bool?
+    }
+
+    struct Show: Encodable {
+        let url: String
+    }
+
+    /// A page asked for elsewhere. Coming back, the screen first shows the
+    /// page it had, perhaps twice (a saved copy, then the page), and a load
+    /// begun in the first goes with it: it is asked for once more then.
+    struct Asked: Equatable {
+        var url: String?
+        /// The page that shows.
+        var pageURL: String?
+        private(set) var tries = 0
+
+        init(url: String? = nil, pageURL: String? = nil) {
+            self.url = url
+            self.pageURL = pageURL
+        }
+
+        /// The page to ask the web for, if it is still to be shown. The first
+        /// time even when it is the one that shows: it may have changed.
+        mutating func next() -> String? {
+            guard let url, tries == 0 || (tries < 2 && url != pageURL) else {
+                self.url = nil
+                return nil
+            }
+            tries += 1
+            return url
+        }
+    }
+
+    /// The pager of each screen that has one, in any tab.
+    static let screens = NSMapTable<UIViewController, PagerComponent>.weakToWeakObjects()
 
     /// How long a neighbour waits on screen for the page under it.
     nonisolated static let timeout: UInt64 = 8_000_000_000

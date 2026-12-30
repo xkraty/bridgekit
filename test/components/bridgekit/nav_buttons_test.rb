@@ -65,10 +65,10 @@ module Bridgekit
       assert_no_selector "nav"
     end
 
-    test "takes up to two buttons a side" do
+    test "takes up to three buttons a side" do
       assert_raises(ArgumentError) do
         render_inline(NavButtons.new) do |bar|
-          3.times { |n| bar.with_button title: "B#{n}", href: "/#{n}" }
+          4.times { |n| bar.with_button title: "B#{n}", href: "/#{n}" }
         end
       end
     end
@@ -112,11 +112,12 @@ module Bridgekit
       assert_selector "details[data-bridge-side='left'][data-bridge-ios-icon='line.3.horizontal.decrease']"
     end
 
-    test "a menu counts toward its side's two" do
+    test "a menu counts toward its side's three" do
       assert_raises(ArgumentError) do
         render_inline(NavButtons.new) do |bar|
           bar.with_button title: "Save", click: "#save"
           bar.with_button title: "New", href: "/new"
+          bar.with_button title: "Find", href: "/find"
           bar.with_menu(title: "More") { |menu| menu.with_item title: "Share", click: "#share" }
         end
       end
