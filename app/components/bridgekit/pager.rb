@@ -75,7 +75,8 @@ module Bridgekit
       end
 
       def data
-        data = DataAttributes.merge(@html_attributes[:data], controller: WEB_CONTROLLER)
+        # Inside a Segments frame that swipes, the swipe is the pager's.
+        data = DataAttributes.merge({ swipe: "off" }.merge(@html_attributes[:data].to_h), controller: WEB_CONTROLLER)
         DataAttributes.merge(data, controller: CONTROLLER, haptic: @haptic&.to_s, position: @position,
                                    action: "#{WEB_CONTROLLER}:turning->#{CONTROLLER}#turning #{WEB_CONTROLLER}:failed->#{CONTROLLER}#failed")
       end

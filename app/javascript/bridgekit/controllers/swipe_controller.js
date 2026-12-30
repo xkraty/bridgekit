@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { settle } from "bridgekit/helpers/swipe"
+import { rubberBand, settle } from "bridgekit/helpers/swipe"
 
 // Swipe actions on any content (Bridgekit::Swipe), as iOS lists have them. The
 // content follows the finger sideways; the actions underneath grow with it.
@@ -205,8 +205,7 @@ export default class extends Controller {
     const beyond = Math.abs(offset) - limit
     if (beyond <= 0) return offset
 
-    const d = this.element.offsetWidth
-    return Math.sign(offset) * (limit + (1 - 1 / (beyond * 0.55 / d + 1)) * d)
+    return Math.sign(offset) * (limit + rubberBand(beyond, this.element.offsetWidth))
   }
 
   #armedAt(offset) {

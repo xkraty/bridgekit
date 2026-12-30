@@ -4,7 +4,7 @@
 // Where a sideways drag belongs to something other than the pager: controls
 // that are dragged themselves, bridgekit's own swipe rows, and whatever the
 // app marks.
-export const IGNORE = '[data-bridgekit-pager-ignore], .bridgekit-swipe, input[type="range"], [contenteditable]:not([contenteditable="false"])'
+export const IGNORE = '[data-bridgekit-pager-ignore], [data-swipe="off"], .bridgekit-swipe, input[type="range"], [contenteditable]:not([contenteditable="false"])'
 
 // Whether an element scrolls sideways by itself.
 export function scrollsSideways(element, styleOf = globalThis.getComputedStyle) {
@@ -16,7 +16,7 @@ export function scrollsSideways(element, styleOf = globalThis.getComputedStyle) 
 // from there up to the pager wants sideways drags for itself.
 export function mayTurn(target, page, y, styleOf = globalThis.getComputedStyle) {
   if (!page.contains(target)) return target.contains(page) && y >= page.getBoundingClientRect().top
-  if (target.closest(IGNORE)) return false
+  if (page.contains(target.closest(IGNORE))) return false
   for (let element = target; element !== page; element = element.parentElement) {
     if (scrollsSideways(element, styleOf)) return false
   }

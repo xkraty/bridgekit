@@ -8,14 +8,17 @@
 //  Bridgekit::DatePicker.data); contract in docs/components/date-picker.md.
 //
 //  Web → native:
-//    "pick"  { mode: "date" | "time" | "datetime", value?, min?, max?, minuteInterval, title?, clearable }
+//    "pick"  { mode: "date" | "time" | "datetime", value?, min?, max?, minuteInterval, title?, clearable,
+//            locale?, immediate?, today? }
 //  Native → web, the reply:
 //    { status: "picked" | "cleared" | "cancelled", value? }
 //
 //  Values are the input's own strings ("2026-12-11", "09:15",
 //  "2026-12-11T09:15"), read and written in the phone's time zone, as the
 //  web's date inputs have no zone. The calendar is inline for dates, wheels
-//  for times.
+//  for times. With `immediate`, a date is a UICalendarView instead: the day
+//  tapped is the answer. (A UIDatePicker also changes its date when only its
+//  month does, so it can't tell a tap.)
 //
 
 import HotwireNative
@@ -54,6 +57,10 @@ enum DatePick {
         var minuteInterval: Int?
         var title: String?
         var clearable: Bool?
+        /// The page's language, "it"; the phone's when missing.
+        var locale: String?
+        var immediate: Bool?
+        var today: String?
     }
 
     struct Reply: Encodable, Equatable {
@@ -106,6 +113,31 @@ enum DatePick {
         formatter(formats(for: mode)[0], timeZone: timeZone).string(from: date)
     }
 
+    /// The page's language with the phone's region ("it" on a US phone is
+    /// it_US), so the names are the page's and the week starts as set.
+    nonisolated static func locale(_ language: String?, current: Locale = .current) -> Locale {
+        guard let language, !language.isEmpty else { return current }
+        let identifier = language.replacingOccurrences(of: "-", with: "_")
+        guard !identifier.contains("_"), let region = current.regionCode else { return Locale(identifier: identifier) }
+        return Locale(identifier: "\(identifier)_\(region)")
+    }
+
+    /// The Gregorian calendar, its week starting as the phone's does.
+    nonisolated static func calendar(locale: Locale) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        calendar.firstWeekday = Calendar.current.firstWeekday
+        return calendar
+    }
+
+    /// Whether today is between min and max.
+    nonisolated static func allowed(_ date: Date, min: Date?, max: Date?) -> Bool {
+        let day = Calendar.current.startOfDay(for: date)
+        if let min, day < Calendar.current.startOfDay(for: min) { return false }
+        if let max, day > Calendar.current.startOfDay(for: max) { return false }
+        return true
+    }
+
     /// A step UIDatePicker takes: it must divide an hour.
     nonisolated static func minuteInterval(_ minutes: Int?) -> Int {
         guard let minutes, minutes > 0, minutes <= 30, 60 % minutes == 0 else { return 1 }
@@ -117,6 +149,8 @@ enum DatePick {
         let request: Request
         let picker = UIDatePicker()
         private var onFinish: ((Reply) -> Void)?
+        /// What the sheet shows: the picker, or the calendar with `immediate`.
+        private lazy var content: UIView = immediateCalendar() ?? picker
 
         init(request: Request, onFinish: @escaping (Reply) -> Void) {
             self.request = request
@@ -136,14 +170,25 @@ enum DatePick {
             picker.minimumDate = DatePick.date(from: request.min, mode: mode)
             picker.maximumDate = DatePick.date(from: request.max, mode: mode)
             if let value = DatePick.date(from: request.value, mode: mode) { picker.date = value }
+            let locale = DatePick.locale(request.locale)
+            picker.locale = locale
+            if mode != "time" { picker.calendar = DatePick.calendar(locale: locale) }
 
             title = request.title
             navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in
                 self?.close(Reply(status: "cancelled"))
             })
+            if isImmediate {
+                if let today = request.today, DatePick.allowed(Date(), min: picker.minimumDate, max: picker.maximumDate) {
+                    navigationItem.rightBarButtonItem = UIBarButtonItem(title: today, primaryAction: UIAction { [weak self] _ in
+                        self?.pick(Date())
+                    })
+                }
+                return
+            }
             var right = [UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak self] _ in
                 guard let self else { return }
-                close(Reply(status: "picked", value: DatePick.string(from: picker.date, mode: request.mode)))
+                pick(picker.date)
             })]
             if request.clearable == true {
                 right.append(UIBarButtonItem(title: Strings.clear, primaryAction: UIAction { [weak self] _ in
@@ -156,12 +201,12 @@ enum DatePick {
         override func viewDidLoad() {
             super.viewDidLoad()
             view.backgroundColor = .systemBackground
-            picker.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(picker)
+            content.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(content)
             NSLayoutConstraint.activate([
-                picker.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-                picker.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
-                picker.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8)
+                content.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+                content.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
+                content.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8)
             ])
         }
 
@@ -172,8 +217,10 @@ enum DatePick {
             navigationItem.largeTitleDisplayMode = .never
             if let sheet = navigation.sheetPresentationController {
                 if #available(iOS 16.0, *) {
-                    let height = picker.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).height + 24
-                    sheet.detents = [.custom { _ in height }, .large()]
+                    sheet.detents = [.custom { [weak self, weak navigation] context in
+                        guard let self, let navigation else { return nil }
+                        return min(height(in: navigation), context.maximumDetentValue)
+                    }, .large()]
                 } else {
                     sheet.detents = [.medium(), .large()]
                 }
@@ -181,6 +228,42 @@ enum DatePick {
             }
             navigation.presentationController?.delegate = self
             return navigation
+        }
+
+        /// The bar above the content, the content at the width it is shown at
+        /// (the calendar's rows grow with it) and some air under it. The
+        /// detent adds the bottom safe area itself.
+        func height(in navigation: UINavigationController) -> CGFloat {
+            let width = (navigation.viewIfLoaded?.bounds.width ?? UIScreen.main.bounds.width) - 16
+            let fitted = content.systemLayoutSizeFitting(
+                CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
+            )
+            let bar = max(navigation.navigationBar.frame.maxY, navigation.navigationBar.intrinsicContentSize.height + 16)
+            return bar + fitted.height + 16
+        }
+
+        private var isImmediate: Bool {
+            if #available(iOS 16.0, *) { return request.immediate == true && request.mode == "date" }
+            return false
+        }
+
+        private func immediateCalendar() -> UIView? {
+            guard isImmediate, #available(iOS 16.0, *) else { return nil }
+            let calendarView = UICalendarView()
+            calendarView.calendar = picker.calendar
+            calendarView.locale = DatePick.locale(request.locale)
+            calendarView.availableDateRange = DateInterval(start: picker.minimumDate ?? .distantPast, end: picker.maximumDate ?? .distantFuture)
+            let selection = UICalendarSelectionSingleDate(delegate: self)
+            let shown = picker.calendar.dateComponents([.year, .month, .day], from: picker.date)
+            if request.value != nil { selection.selectedDate = shown }
+            calendarView.selectionBehavior = selection
+            calendarView.visibleDateComponents = shown
+            return calendarView
+        }
+
+        fileprivate func pick(_ date: Date) {
+            close(Reply(status: "picked", value: DatePick.string(from: date, mode: request.mode)))
         }
 
         private func close(_ reply: Reply) {
@@ -197,5 +280,14 @@ enum DatePick {
         func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
             finish(Reply(status: "cancelled"))
         }
+    }
+}
+
+@available(iOS 16.0, *)
+extension DatePick.Sheet: UICalendarSelectionSingleDateDelegate {
+    func dateSelection(_ selection: UICalendarSelectionSingleDate, didSelectDate dateComponents: DateComponents?) {
+        // Nil: the day already chosen, tapped again.
+        guard let date = dateComponents.flatMap(picker.calendar.date(from:)) else { return pick(picker.date) }
+        pick(date)
     }
 }

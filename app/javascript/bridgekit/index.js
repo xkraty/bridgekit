@@ -5,6 +5,8 @@
 //   registerBridgekit(application)
 import AddContactController from "bridgekit/controllers/add_contact_controller"
 import AppUpdateController from "bridgekit/controllers/app_update_controller"
+import AutocompleteController from "bridgekit/controllers/autocomplete_controller"
+import AutocompleteWebController from "bridgekit/controllers/autocomplete_web_controller"
 import CalendarEventController from "bridgekit/controllers/calendar_event_controller"
 import ClickController from "bridgekit/controllers/click_controller"
 import FrameSegmentsController from "bridgekit/controllers/frame_segments_controller"
@@ -37,6 +39,7 @@ import SwipeController from "bridgekit/controllers/swipe_controller"
 import SwipeGestureController from "bridgekit/controllers/swipe_gesture_controller"
 import SegmentsBarController from "bridgekit/controllers/segments_bar_controller"
 import SegmentsController from "bridgekit/controllers/segments_controller"
+import SegmentsSwipeController from "bridgekit/controllers/segments_swipe_controller"
 import ShareController from "bridgekit/controllers/share_controller"
 import ShortcutsController from "bridgekit/controllers/shortcuts_controller"
 import SignInController from "bridgekit/controllers/sign_in_controller"
@@ -57,6 +60,8 @@ import { installConfirm } from "bridgekit/confirm"
 export const controllers = {
   "bridgekit--add-contact": AddContactController,
   "bridgekit--app-update": AppUpdateController,
+  "bridgekit--autocomplete": AutocompleteController,
+  "bridgekit--autocomplete-web": AutocompleteWebController,
   "bridgekit--calendar-event": CalendarEventController,
   "bridgekit--click": ClickController,
   "bridgekit--frame-segments": FrameSegmentsController,
@@ -88,6 +93,7 @@ export const controllers = {
   "bridgekit--swipe": SwipeController,
   "bridgekit--swipe-gesture": SwipeGestureController,
   "bridgekit--segments": SegmentsController,
+  "bridgekit--segments-swipe": SegmentsSwipeController,
   "bridgekit--segments-bar": SegmentsBarController,
   "bridgekit--share": ShareController,
   "bridgekit--shortcuts": ShortcutsController,

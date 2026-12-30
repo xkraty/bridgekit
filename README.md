@@ -56,6 +56,7 @@ bridgekit/
 | `sign-in` | Sign in with Apple and Google natively; the id token is posted to the server | `ASAuthorizationController`; Google's OAuth in `ASWebAuthenticationSession` | Credential Manager, Sign in with Google | [sign-in](docs/components/sign-in.md) |
 | `verify` | Face ID, Touch ID or the passcode before a click or submit goes ahead | `LAContext` | `BiometricPrompt` with the screen lock | [verify](docs/components/verify.md) |
 | `date-picker` | Date and time fields that open a native picker with a minute step | `UIDatePicker` in a sheet | Material date and time pickers | [date-picker](docs/components/date-picker.md) |
+| `autocomplete` | A form field that picks one of many, in a sheet with search; a dialog in browsers | A table under a `UISearchController` in a half-height sheet | A Material bottom sheet | [autocomplete](docs/components/autocomplete.md) |
 | `add-contact` | Saves a person or business to the address book; a vCard in browsers | `CNContactViewController(forNewContact:)` | The contacts app's insert screen | [add-contact](docs/components/add-contact.md) |
 | `save-contact` | Saves a contact without a screen, once the person allowed it, unless the phone has the number | `CNSaveRequest` | `ContentResolver` | [save-contact](docs/components/save-contact.md) |
 | `document-scan` | Scans pages into a file input as a PDF or JPEGs | VisionKit `VNDocumentCameraViewController` | ML Kit's document scanner | [document-scan](docs/components/document-scan.md) |

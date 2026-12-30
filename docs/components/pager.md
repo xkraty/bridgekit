@@ -112,9 +112,12 @@ These drags are left to the page:
 
 - on something that scrolls sideways, a range input, an editable text, or a
   [swipe](swipe.md) row;
-- on anything inside an element marked `data-bridgekit-pager-ignore` (a map,
+- on anything inside an element marked `data-bridgekit-pager-ignore` or `data-swipe="off"` (a map,
   a chart, a clock face being dragged);
 - while text is selected, or with two fingers.
+
+Inside a [segments](segments.md) frame with `swipe: true`, a swipe on the pager
+is the pager's.
 
 VoiceOver and TalkBack reach the same two links as browsers: they are only
 visually hidden in the apps.

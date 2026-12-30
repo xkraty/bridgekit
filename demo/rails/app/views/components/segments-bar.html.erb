@@ -1,7 +1,7 @@
 <%= render "intro" %>
 <% section = %w[profile history purchases].include?(params[:section]) ? params[:section] : "profile" %>
 
-<%= render Bridgekit::SegmentsBar.new(label: "Contact", frame: "contact-section", class: "chips card") do |segments| %>
+<%= render Bridgekit::SegmentsBar.new(label: "Contact", frame: "contact-section", swipe: true, class: "chips card") do |segments| %>
   <% %w[profile history purchases].each do |name| %>
     <% segments.with_item title: name.capitalize, href: component_path("segments-bar", section: name), selected: name == section %>
   <% end %>

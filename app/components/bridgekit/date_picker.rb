@@ -9,17 +9,23 @@ module Bridgekit
   #
   # minute_interval: one of 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 (else the
   # input's step: in seconds, else 1). Browsers keep the plain input.
+  #
+  # immediate: true, for a date that navigates (jump to a day): on iOS the
+  # day tapped is picked and the sheet closes, with no Done. today: names a
+  # button that picks today there, such as "Today"; it needs immediate.
   module DatePicker
     CONTROLLER = "bridgekit--date-picker"
     MINUTE_INTERVALS = [ 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 ].freeze
 
-    def self.data(minute_interval: nil, title: nil, data: nil)
+    def self.data(minute_interval: nil, title: nil, immediate: false, today: nil, data: nil)
       if minute_interval && !MINUTE_INTERVALS.include?(minute_interval)
         raise ArgumentError, "minute_interval must divide an hour: #{MINUTE_INTERVALS.join(", ")}"
       end
 
+      raise ArgumentError, "today needs immediate: true" if today && !immediate
+
       DataAttributes.merge(data, controller: CONTROLLER, action: "click->#{CONTROLLER}#pick",
-                                 minute_interval:, title:)
+                                 minute_interval:, title:, immediate: immediate || nil, today:)
     end
   end
 end

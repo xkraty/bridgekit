@@ -19,7 +19,7 @@ class BridgekitTest {
                 "title-menu", "segments", "segments-bar", "confirm", "contact-picker", "contacts",
                 "toast", "haptic", "menu", "nav-button", "fab", "tab-action", "review", "keyboard", "logo", "lock", "toolbar", "search",
                 "share", "theme",
-                "push", "permissions", "scan", "sign-in", "verify", "date-picker", "add-contact", "save-contact",
+                "push", "permissions", "scan", "sign-in", "verify", "date-picker", "autocomplete", "add-contact", "save-contact",
                 "document-scan", "location", "maps", "preview", "shortcuts", "app-update",
                 "calendar-event", "subtitle", "tab-badge", "tabs", "section-index", "pager", "stripe-link"
             ),
