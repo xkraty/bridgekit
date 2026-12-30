@@ -1,0 +1,17 @@
+<%= tag.div(data: { controller: "#{CONTROLLER} #{WEB_CONTROLLER}", bridgekit_autocomplete: @config.to_json }) do %>
+  <%= tag.input(type: "hidden", name: @name, id: @id, value: @value, autocomplete: "off", data: { "#{CONTROLLER}-target": "input" }) %>
+  <%= tag.button(type: "button", **button_attributes) { content.presence || text_tag } %>
+  <%= tag.dialog(class: "bridgekit-autocomplete", aria: { label: @title }, data: { "#{WEB_CONTROLLER}-target": "dialog", action: "click->#{WEB_CONTROLLER}#closeOutside close->#{WEB_CONTROLLER}#closed keydown->#{WEB_CONTROLLER}#move" }) do %>
+    <div class="bridgekit-autocomplete__bar">
+      <%= tag.button(@cancel, type: "button", class: "bridgekit-autocomplete__cancel", data: { action: "#{WEB_CONTROLLER}#close" }) %>
+      <span class="bridgekit-autocomplete__title" aria-hidden="true"><%= @title %></span>
+    </div>
+    <div class="bridgekit-autocomplete__field">
+      <%= tag.input(type: "search", class: "bridgekit-autocomplete__search", placeholder: @placeholder, aria: { label: @placeholder }, autocomplete: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "search", data: { "#{WEB_CONTROLLER}-target": "search", action: "input->#{WEB_CONTROLLER}#type" }) %>
+    </div>
+    <div class="bridgekit-autocomplete__scroll">
+      <%= tag.ul(class: "bridgekit-autocomplete__list", hidden: true, data: { "#{WEB_CONTROLLER}-target": "list" }) %>
+      <%= tag.p(class: "bridgekit-autocomplete__note", role: "status", data: { "#{WEB_CONTROLLER}-target": "note" }) %>
+    </div>
+  <% end %>
+<% end %>

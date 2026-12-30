@@ -51,6 +51,7 @@ public enum Bridgekit {
         SignInComponent.self,
         VerifyComponent.self,
         DatePickerComponent.self,
+        AutocompleteComponent.self,
         AddContactComponent.self,
         SaveContactComponent.self,
         DocumentScanComponent.self,
