@@ -19,6 +19,10 @@ module Bridgekit
   #     ...
   #   <% end %>
   #   <%= turbo_frame_tag "calendar" do %>...<% end %>
+  #
+  # swipe: true, with frame:, also switches by swiping the frame sideways
+  # (segments_swipe_controller.js). Off by default: leave it off where the
+  # frame's content is itself swiped, like a calendar's days.
   class Segments < Picker
     LIMIT = 3
 
@@ -26,9 +30,11 @@ module Bridgekit
       "bridgekit--segments"
     end
 
-    def initialize(frame: nil, **options)
+    def initialize(frame: nil, swipe: false, **options)
       super(**options)
       @frame = frame.presence
+      @swipe = swipe
+      raise ArgumentError, "swipe: needs frame:, the part of the page that swipes" if swipe && !@frame
     end
 
     def before_render
@@ -57,8 +63,17 @@ module Bridgekit
         return super unless @frame
 
         super.tap do |attributes|
-          attributes[:data][:controller] = [ attributes[:data][:controller], "bridgekit--frame-segments" ].join(" ")
+          attributes[:data].merge!(swipe_values) if @swipe
+          attributes[:data][:controller] = [ attributes[:data][:controller], "bridgekit--frame-segments",
+                                             *([ "bridgekit--segments-swipe", Swipe::GESTURE ] if @swipe) ].join(" ")
         end
+      end
+
+      # A swipe to the right is the bar's, not iOS 26's back swipe, except on
+      # the first segment.
+      def swipe_values
+        { "bridgekit--segments-swipe-frame-value": @frame,
+          "#{Swipe::GESTURE}-off-value": items.index(&:selected?).to_i.zero? }
       end
   end
 end

@@ -28,7 +28,8 @@ The options are [segments'](segments.md#markup), `frame:` included, and
 `frame:` is what you want here: without it, switching is a visit, which the
 apps answer with a new screen. **At most 5 items**; keep titles to a word or
 two, a phone's width is shared among them. Each section starts at its top;
-segments' views keep the scroll position instead.
+segments' views keep the scroll position instead. `swipe: true` also switches
+by [swiping](segments.md#swiping).
 
 It goes with a title, a [logo](logo.md), a [title-menu](title-menu.md) or a
 [subtitle](subtitle.md), which all stay above it.
@@ -50,8 +51,9 @@ element.
 - **iOS:** a `UISegmentedControl` as wide as the screen's margins (at most
   560 pt) on a 48 pt bar under the navigation bar. The bar is on the screen's
   own view and adds its height to `additionalSafeAreaInsets.top`, so the page
-  starts under it and scrolls behind it. From iOS 26 the navigation bar's
-  scroll edge effect covers it too; before, it has the screen's background.
+  starts under it and scrolls behind it. It has the
+  screen's background and reaches up behind the navigation bar, which would
+  otherwise get iOS 26's lighter tint.
 - **Android:** a `TabLayout` (fixed, filling the width) after the toolbar in
   its `AppBarLayout`, so the page starts under it. Any vertical
   `LinearLayout` around the toolbar works; with neither, nothing is drawn and
