@@ -11,6 +11,8 @@ struct PagerTests {
     let component: PagerComponent
     let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
 
+    // Not http, so the spare web views load nothing: two web processes a test
+    // would starve every other test on a CI runner.
     static let wednesday = #"{"previous":"about:blank#tue","next":"about:blank#thu","haptic":"selection"}"#
     static let thursday = #"{"previous":"about:blank#wed","next":"about:blank#fri"}"#
 

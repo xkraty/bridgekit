@@ -500,6 +500,7 @@ enum Pager {
 
         func load(_ url: URL) {
             top = nil
+            guard ["http", "https"].contains(url.scheme?.lowercased()) else { return }
             var request = URLRequest(url: url)
             // What Turbo sends when it loads a page ahead.
             request.setValue("prefetch", forHTTPHeaderField: "X-Sec-Purpose")
