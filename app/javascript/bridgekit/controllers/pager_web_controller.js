@@ -16,12 +16,17 @@
 import { Controller } from "@hotwired/stimulus"
 import { isPlainClick, rowShown, scrollToRow, visibleTop } from "bridgekit/helpers/pager"
 
+// Whether this page was loaded, rather than visited by Turbo.
+let isLoaded = true
+globalThis.addEventListener?.("turbo:visit", () => { isLoaded = false })
+
 export default class extends Controller {
   connect() {
     this.asked = event => this.#asked(event)
-    this.align = ({ detail }) => this.#scrollTo(detail)
+    this.align = ({ detail }) => { detail.scroll = this.page && scrollToRow(this.page, detail) }
     for (const name of [ "click", "change" ]) document.addEventListener(name, this.asked)
-    // From the native side, to a page loaded ahead: open where this one is.
+    // From the native side, to a page loaded ahead: where is this row? It
+    // does the scrolling, as it knows what covers the web view.
     document.addEventListener("bridgekit--pager:align", this.align)
     // Going back to a saved page, Android gives it the URL the screen opened
     // with, not the one of the page turned to.
@@ -29,6 +34,7 @@ export default class extends Controller {
     if (shown && shown !== location.href) history.replaceState(history.state, "", shown)
     this.#mark()
     if (window.scrollY === 0) this.#start()
+    this.#resume()
   }
 
   disconnect() {
@@ -57,6 +63,7 @@ export default class extends Controller {
       this.loading.abort()
       this.dispatch("failed")
     }
+    const opened = frame.dataset.bridgekitPagerOpened ??= location.href
     let row = null
 
     on("turbo:before-frame-render", () => {
@@ -65,6 +72,7 @@ export default class extends Controller {
       // message whose URL isn't the one the web view shows.
       history.replaceState(history.state, "", href)
       frame.dataset.bridgekitPagerShown = href
+      this.#remember(opened, href)
     })
     on("turbo:frame-render", () => {
       this.loading.abort()
@@ -109,6 +117,35 @@ export default class extends Controller {
       event.preventDefault()
       this.show(asking.href)
     }
+  }
+
+  // Pull to refresh on Android loads the URL the screen opened with, whatever
+  // the page's is now: the page turned to is kept for it, and shown again.
+  #remember(opened, shown) {
+    if (!/(Hotwire|Turbo) Native Android/.test(navigator.userAgent)) return
+
+    const key = this.#keyFor(opened)
+    if (opened === shown) sessionStorage.removeItem(key)
+    else sessionStorage.setItem(key, shown)
+  }
+
+  #resume() {
+    if (!this.frame || this.frame.dataset.bridgekitPagerOpened) return
+
+    const key = this.#keyFor(location.href)
+    const shown = sessionStorage.getItem(key)
+    if (!shown) return
+    // Opened again from another screen: it starts over.
+    if (!isLoaded) return sessionStorage.removeItem(key)
+
+    const { page } = this
+    page.style.visibility = "hidden"
+    this.element.addEventListener("bridgekit--pager-web:failed", () => { page.style.visibility = "" }, { once: true })
+    this.show(shown)
+  }
+
+  #keyFor(url) {
+    return `bridgekit-pager:${this.frame.id}:${url}`
   }
 
   // The links above that lead to the page that shows.

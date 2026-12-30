@@ -358,9 +358,14 @@ internal object Pager {
         })()
     """.trimIndent()
 
-    /** Has a neighbour open at the row this page is at (bridgekit--pager-web). */
-    fun alignScript(row: PagerTouch.Row) =
-        "document.dispatchEvent(new CustomEvent('bridgekit--pager:align', { detail: { value: ${row.value}, y: ${row.y}, past: ${row.past} } }))"
+    /** Where a neighbour has the row this page is at, as how far to scroll it, or null (bridgekit--pager-web). */
+    fun alignScript(row: PagerTouch.Row) = """
+        (() => {
+          const detail = { value: ${row.value}, y: ${row.y}, past: ${row.past} }
+          document.dispatchEvent(new CustomEvent("bridgekit--pager:align", { detail }))
+          return detail.scroll ?? null
+        })()
+    """.trimIndent()
 }
 
 /**
@@ -531,45 +536,59 @@ internal class PagerStage(
         hidePicture()
         if (width == 0 || height == 0) return
         clipBounds = Rect(0, (visible * resources.displayMetrics.density).roundToInt().coerceIn(0, height), width, height)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val background = MaterialColors.getColor(this, android.R.attr.colorBackground, Color.WHITE)
+        listOfNotNull(previous, next).forEach { it.webView.visibility = if (alone) INVISIBLE else VISIBLE }
+
+        val picture = ImageView(context)
+        this.picture = picture
+        takePicture(webView, background, window) { bitmap ->
+            // Let go of meanwhile.
+            if (this.picture !== picture) return@takePicture
+            picture.setImageBitmap(bitmap)
+            addView(picture, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            // Behind a page pulled past its end, or a neighbour still loading.
+            if (!alone) setBackgroundColor(background)
+            place()
+        }
+        place()
+    }
+
+    /**
+     * A copy of the screen, which arrives a frame later: a web view drawn
+     * into a bitmap gets some of what scrolls inside the page wrong (a
+     * sideways row comes out squashed). It is drawn only where something of
+     * the app's covers the page (a floating button), which is on the copy
+     * too, or when there is no copy.
+     */
+    private fun takePicture(webView: WebView, background: Int, window: Window?, onReady: (Bitmap) -> Unit) {
+        val over = whatIsOver()
+        val drawn = lazy { draw(webView, background) }
+        if (window == null) return onReady(drawn.value)
+        // Now, as the page looks now.
+        if (over.isNotEmpty()) drawn.value
+
+        val at = IntArray(2).also(::getLocationInWindow)
+        val copy = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            PixelCopy.request(window, Rect(at[0], at[1], at[0] + width, at[1] + height), copy, { result ->
+                if (result != PixelCopy.SUCCESS) return@request onReady(drawn.value)
+                if (over.isNotEmpty()) Canvas(copy).run { over.forEach { drawBitmap(drawn.value, it, it, null) } }
+                onReady(copy)
+            }, Handler(Looper.getMainLooper()))
+        } catch (error: IllegalArgumentException) {
+            Log.w(TAG, "No copy of the screen for pager, drawing the page", error)
+            onReady(drawn.value)
+        }
+    }
+
+    private fun draw(webView: WebView, background: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).run {
             drawColor(background)
             translate(-webView.scrollX.toFloat(), -webView.scrollY.toFloat())
             webView.draw(this)
         }
-        picture = ImageView(context).also {
-            it.setImageBitmap(bitmap)
-            window?.let { window -> sharpen(it, bitmap, window) }
-            addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        }
-        // Behind a page pulled past its end, or a neighbour still loading.
-        if (!alone) setBackgroundColor(background)
-        listOfNotNull(previous, next).forEach { it.webView.visibility = if (alone) INVISIBLE else VISIBLE }
-        place()
-    }
-
-    /**
-     * A web view drawn into a bitmap gets some of what scrolls inside the
-     * page wrong (a sideways row comes out squashed), so the picture becomes
-     * a copy of the screen, a frame later. What the app has over the page (a
-     * floating button) is on that copy too: there the drawn one is kept.
-     */
-    private fun sharpen(picture: ImageView, drawn: Bitmap, window: Window) {
-        val at = IntArray(2).also(::getLocationInWindow)
-        val copy = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val over = whatIsOver()
-        try {
-            PixelCopy.request(window, Rect(at[0], at[1], at[0] + width, at[1] + height), copy, { result ->
-                if (result == PixelCopy.SUCCESS && picture.parent === this) {
-                    val canvas = Canvas(copy)
-                    over.forEach { canvas.drawBitmap(drawn, it, it, null) }
-                    picture.setImageBitmap(copy)
-                }
-            }, Handler(Looper.getMainLooper()))
-        } catch (error: IllegalArgumentException) {
-            Log.w(TAG, "No copy of the screen for pager, keeping the drawn one", error)
-        }
+        return bitmap
     }
 
     /** Where the screen's other views cover this one, with room for their shadows. */
@@ -587,7 +606,7 @@ internal class PagerStage(
         val top = touch.top * resources.displayMetrics.density
         listOfNotNull(previous, next).forEach { neighbour ->
             neighbour.align(webView.scrollY.toFloat(), top)
-            touch.at?.let { neighbour.webView.evaluateJavascript(Pager.alignScript(it), null) }
+            touch.at?.let(neighbour::align)
         }
     }
 
@@ -642,7 +661,9 @@ internal class PagerStage(
         neighbour.webView.destroy()
     }
 
+    /** Nothing moves until the picture is there: the page would show under the neighbour. */
     private fun place() {
+        val offset = if (picture?.parent == null) 0f else offset
         val side = if (rtl) width else -width
         picture?.translationX = offset
         previous?.webView?.translationX = offset + side
@@ -651,7 +672,7 @@ internal class PagerStage(
 
     private companion object {
         const val SLIDE_MS = 300L
-        const val SHADOW_DP = 12
+        const val SHADOW_DP = 20
     }
 }
 
@@ -687,8 +708,22 @@ internal class PagerNeighbour(context: Context, private val attributes: ((String
     /** Scrolls it level with the page, or moves it down when it can't. */
     fun align(scroll: Float, top: Float) {
         val place = Pager.placement(scroll, top, this.top)
-        val furthest = max(0, (webView.contentHeight * density).roundToInt() - webView.height)
-        webView.scrollTo(0, min(place.scroll.roundToInt(), furthest))
+        scrollTo(place.scroll)
         webView.translationY = place.down
+    }
+
+    /** Scrolls it to the row the page is at, if it has it. */
+    fun align(row: PagerTouch.Row) {
+        webView.evaluateJavascript(Pager.alignScript(row)) { result ->
+            result?.toFloatOrNull()?.let {
+                scrollTo(it * density)
+                webView.translationY = 0f
+            }
+        }
+    }
+
+    private fun scrollTo(y: Float) {
+        val furthest = max(0, (webView.contentHeight * density).roundToInt() - webView.height)
+        webView.scrollTo(0, min(y.roundToInt(), furthest))
     }
 }

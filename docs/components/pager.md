@@ -85,6 +85,9 @@ the same page, and Back leaves the screen instead of walking back through
 the days. Links and forms in the content go to the whole page, as usual
 (the frame is `target="_top"`).
 
+Pull to refresh keeps the page too. Android's loads the URL the screen opened
+with, so there the web half shows the page turned to again.
+
 What is outside the pager doesn't change with it. To keep something in step
 (the title, a date above), listen for `bridgekit--pager-web:change`, which
 bubbles from the frame once the new page is in, with `{ url, label }`.

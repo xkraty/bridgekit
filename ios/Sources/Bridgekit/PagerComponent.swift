@@ -453,9 +453,16 @@ enum Pager {
         """
     }
 
-    /// Has a neighbour open at the row this page is at (bridgekit--pager-web).
+    /// Where a neighbour has the row this page is at, as how far to scroll
+    /// it, or null (bridgekit--pager-web).
     static func alignScript(_ row: Touch.Row) -> String {
-        "document.dispatchEvent(new CustomEvent('bridgekit--pager:align', { detail: { value: \(row.value), y: \(row.y), past: \(row.past ?? 0) } }))"
+        """
+        (() => {
+          const detail = { value: \(row.value), y: \(row.y), past: \(row.past ?? 0) }
+          document.dispatchEvent(new CustomEvent("bridgekit--pager:align", { detail }))
+          return detail.scroll ?? null
+        })()
+        """
     }
 
     /// Has the page answer for a finger it never got (bridgekit--pager).
@@ -541,7 +548,10 @@ enum Pager {
             for neighbour in [before, after].compactMap({ $0 }) {
                 let down = neighbour.align(with: scroll, top: touch.top)
                 neighbour.view.frame.origin.y = -region.top + down
-                if let row = touch.at { neighbour.webView?.evaluateJavaScript(Pager.alignScript(row)) }
+                if let row = touch.at { neighbour.align(with: scroll, row: row) { [weak self, weak neighbour] in
+                    guard let self, let neighbour else { return }
+                    neighbour.view.frame.origin.y = -region.top
+                } }
             }
         }
 
@@ -627,9 +637,25 @@ enum Pager {
             let place = Pager.placement(scroll: scroll.contentOffset.y + inset.top, top: top, neighbourTop: self.top)
             guard let own = webView?.scrollView else { return place.down }
             own.contentInset = inset
-            let furthest = max(0, own.contentSize.height + inset.top + inset.bottom - own.bounds.height)
-            own.contentOffset.y = min(place.scroll, furthest) - inset.top
+            own.contentOffset.y = min(place.scroll, furthest(inset)) - inset.top
             return place.down
+        }
+
+        /// Scrolls it to the row the page is at, if it has it. Not from its
+        /// own JavaScript, which would leave the bars' insets out.
+        func align(with scroll: UIScrollView, row: Touch.Row, done: @escaping @MainActor () -> Void) {
+            guard let webView else { return }
+            let inset = scroll.adjustedContentInset
+            Task {
+                guard let place = try? await webView.evaluateJavaScript(Pager.alignScript(row)) as? NSNumber else { return }
+                webView.scrollView.contentOffset.y = min(CGFloat(place.doubleValue), furthest(inset)) - inset.top
+                done()
+            }
+        }
+
+        private func furthest(_ inset: UIEdgeInsets) -> CGFloat {
+            guard let own = webView?.scrollView else { return 0 }
+            return max(0, own.contentSize.height + inset.top + inset.bottom - own.bounds.height)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
