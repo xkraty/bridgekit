@@ -613,6 +613,20 @@ Hotwire.registerBridgeComponents(
 
 minSdk 28. `segments` draws Material buttons and `confirm` a Material
 dialog, so the app theme must be a Material Components or Material 3 theme.
+Hotwire Native draws the toolbar's back arrow and close icon in black, which
+hardly shows in dark mode. The app's theme tints them:
+
+```xml
+<!-- in the app's theme -->
+<item name="toolbarStyle">@style/Widget.App.Toolbar</item>
+
+<style name="Widget.App.Toolbar" parent="Widget.Material3.Toolbar">
+    <item name="navigationIconTint">?attr/colorOnSurface</item>
+</style>
+```
+
+(`parent="Widget.MaterialComponents.Toolbar"` with a Material Components theme.)
+
 The contact picker needs no `READ_CONTACTS`; `contacts` needs
 `<uses-permission android:name="android.permission.READ_CONTACTS" />` in the
 app's manifest, and asks for it at runtime. `lock` needs
