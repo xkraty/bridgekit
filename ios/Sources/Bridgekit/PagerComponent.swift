@@ -503,7 +503,7 @@ enum Pager {
 
         func clear() {
             hidePicture()
-            for neighbour in [before, after] { neighbour?.webView.removeFromSuperview() }
+            for neighbour in [before, after] { neighbour?.view.removeFromSuperview() }
             before = nil
             after = nil
         }
@@ -516,7 +516,7 @@ enum Pager {
             picture.frame = bounds
             strip.addSubview(picture)
             self.picture = picture
-            for neighbour in [before, after] { neighbour?.webView.isHidden = alone }
+            for neighbour in [before, after] { neighbour?.view.isHidden = alone }
             // Behind a page pulled past its end, or a neighbour still loading.
             if !alone { backgroundColor = webView.underPageBackgroundColor }
         }
@@ -525,8 +525,8 @@ enum Pager {
         func align(with scroll: UIScrollView, touch: Touch) {
             for neighbour in [before, after].compactMap({ $0 }) {
                 let down = neighbour.align(with: scroll, top: touch.top)
-                neighbour.webView.frame.origin.y = -region.top + down
-                if let row = touch.at { neighbour.webView.evaluateJavaScript(Pager.alignScript(row)) }
+                neighbour.view.frame.origin.y = -region.top + down
+                if let row = touch.at { neighbour.webView?.evaluateJavaScript(Pager.alignScript(row)) }
             }
         }
 
@@ -536,7 +536,7 @@ enum Pager {
             picture?.removeFromSuperview()
             picture = nil
             backgroundColor = .clear
-            for neighbour in [before, after] { neighbour?.webView.isHidden = false }
+            for neighbour in [before, after] { neighbour?.view.isHidden = false }
         }
 
         /// Slides the rest of the way at the finger's speed.
@@ -553,11 +553,11 @@ enum Pager {
 
         private func neighbour(_ current: Neighbour?, at url: URL?) -> Neighbour? {
             guard let url else {
-                current?.webView.removeFromSuperview()
+                current?.view.removeFromSuperview()
                 return nil
             }
             let neighbour = current ?? Neighbour(attributes: attributes)
-            if neighbour.webView.superview == nil { strip.addSubview(neighbour.webView) }
+            if neighbour.view.superview == nil { strip.addSubview(neighbour.view) }
             neighbour.load(url)
             return neighbour
         }
@@ -565,7 +565,7 @@ enum Pager {
         private func place() {
             let width = region.page.width
             for (neighbour, side) in [(before, rtl ? 1 : -1), (after, rtl ? -1 : 1)] {
-                neighbour?.webView.frame = CGRect(x: CGFloat(side) * width, y: -region.top,
+                neighbour?.view.frame = CGRect(x: CGFloat(side) * width, y: -region.top,
                                                   width: width, height: region.page.height)
             }
         }
@@ -573,18 +573,28 @@ enum Pager {
 
     /// The page on one side, loaded ahead in a web view of its own.
     final class Neighbour: NSObject, WKNavigationDelegate {
-        let webView: WKWebView
+        /// Where the page goes; its web view is only made to load one.
+        let view = UIView()
+        private(set) var webView: WKWebView?
         private let attributes: @MainActor () async -> String?
         private var top: CGFloat?
 
         init(attributes: @escaping @MainActor () async -> String?) {
             self.attributes = attributes
-            // The app's own web view, so the server sees the same app and
-            // the same signed-in person. No bridge answers in it.
-            webView = Hotwire.config.makeWebView()
             super.init()
+        }
+
+        /// The app's own web view, so the server sees the same app and the
+        /// same signed-in person. No bridge answers in it.
+        private func makeWebView() -> WKWebView {
+            let webView = Hotwire.config.makeWebView()
             webView.navigationDelegate = self
             webView.scrollView.contentInsetAdjustmentBehavior = .never
+            webView.frame = view.bounds
+            webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            view.addSubview(webView)
+            self.webView = webView
+            return webView
         }
 
         func load(_ url: URL) {
@@ -593,14 +603,14 @@ enum Pager {
             var request = URLRequest(url: url)
             // What Turbo sends when it loads a page ahead.
             request.setValue("prefetch", forHTTPHeaderField: "X-Sec-Purpose")
-            webView.load(request)
+            (webView ?? makeWebView()).load(request)
         }
 
         /// Scrolls it level with the page; returns how far down it moves.
         func align(with scroll: UIScrollView, top: CGFloat) -> CGFloat {
             let inset = scroll.adjustedContentInset
             let place = Pager.placement(scroll: scroll.contentOffset.y + inset.top, top: top, neighbourTop: self.top)
-            let own = webView.scrollView
+            guard let own = webView?.scrollView else { return place.down }
             own.contentInset = inset
             let furthest = max(0, own.contentSize.height + inset.top + inset.bottom - own.bounds.height)
             own.contentOffset.y = min(place.scroll, furthest) - inset.top

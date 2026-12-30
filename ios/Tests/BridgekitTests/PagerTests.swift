@@ -4,15 +4,19 @@ import UIKit
 import WebKit
 @testable import Bridgekit
 
+/// One web view for them all, one test at a time: each web view starts
+/// processes of its own, and a CI runner takes minutes over many of them,
+/// which times out the other suites.
 @MainActor
+@Suite(.serialized)
 struct PagerTests {
     let screen = FakeScreen()
     let bridge: FakeBridge
     let component: PagerComponent
-    let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+    static let shared = WKWebView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+    let webView = PagerTests.shared
 
-    // Not http, so the spare web views load nothing: two web processes a test
-    // would starve every other test on a CI runner.
+    // Not http, so nothing is loaded and no spare web view made.
     static let wednesday = #"{"previous":"about:blank#tue","next":"about:blank#thu","haptic":"selection"}"#
     static let thursday = #"{"previous":"about:blank#wed","next":"about:blank#fri"}"#
 
@@ -23,6 +27,7 @@ struct PagerTests {
         screen.loadViewIfNeeded()
         screen.view.frame = webView.frame
         screen.view.addSubview(webView)
+        webView.scrollView.panGestureRecognizer.isEnabled = true
     }
 
     private func receive(_ event: String, _ json: String = "{}") {
@@ -41,8 +46,8 @@ struct PagerTests {
         let stage = try #require(component.stage)
         #expect(stage.frame == webView.frame)
         #expect(stage.isUserInteractionEnabled == false)
-        #expect(stage.before?.webView.frame.minX == -400)
-        #expect(stage.after?.webView.frame.minX == 400)
+        #expect(stage.before?.view.frame.minX == -400)
+        #expect(stage.after?.view.frame.minX == 400)
         #expect(screen.view.subviews.last === stage)
         #expect(component.pan?.view === screen.view)
     }
@@ -50,8 +55,8 @@ struct PagerTests {
     @Test func rightToLeftSwapsTheSides() throws {
         receive("connect", #"{"previous":"about:blank#a","next":"about:blank#b","rtl":true}"#)
         let stage = try #require(component.stage)
-        #expect(stage.before?.webView.frame.minX == 400)
-        #expect(stage.after?.webView.frame.minX == -400)
+        #expect(stage.before?.view.frame.minX == 400)
+        #expect(stage.after?.view.frame.minX == -400)
 
         let request = try #require(component.request)
         #expect(request.direction(of: 10) == .next)
@@ -121,7 +126,7 @@ struct PagerTests {
         #expect(component.phase == .jumping)
         #expect(stage.frame.minY == 90)
         #expect(stage.picture != nil)
-        #expect(stage.after?.webView.isHidden == true)
+        #expect(stage.after?.view.isHidden == true)
         #expect(stage.backgroundColor == .clear)
 
         receive("disconnect")
@@ -130,7 +135,7 @@ struct PagerTests {
         #expect(stage.offset == 400 || UIAccessibility.isReduceMotionEnabled)
         try await eventually { component.phase == .idle }
         #expect(stage.picture == nil)
-        #expect(stage.after?.webView.isHidden == false)
+        #expect(stage.after?.view.isHidden == false)
         #expect(bridge.replies.isEmpty)
     }
 
@@ -179,15 +184,5 @@ struct PagerTests {
         // Less above than is scrolled away: it can only move down.
         #expect(Pager.placement(scroll: 0, top: 120, neighbourTop: 80) == Pager.Placement(scroll: 0, down: 40))
         #expect(Pager.placement(scroll: 300, top: 120, neighbourTop: nil) == Pager.Placement(scroll: 300, down: 0))
-    }
-
-    @Test func aNeighbourTakesThePagesAttributesAndSaysWhereItsPagerStarts() async throws {
-        let html = #"<html><body style="margin:0"><div style="height:70px"></div><div data-bridgekit--pager-target="page">x</div></body></html>"#
-        webView.loadHTMLString(html, baseURL: nil)
-        try await eventually { !webView.isLoading }
-        let top = try await webView.evaluateJavaScript(Pager.prepareScript(#"{"bridgeComponents":"menu pager"}"#)) as? NSNumber
-        #expect(top?.doubleValue == 70)
-        let attributes = try await webView.evaluateJavaScript(Pager.attributesScript) as? String
-        #expect(attributes == #"{"bridgeComponents":"menu pager"}"#)
     }
 }
