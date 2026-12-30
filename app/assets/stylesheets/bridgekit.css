@@ -307,6 +307,7 @@
   font-weight: 500;
   object-fit: cover;
 }
+img.bridgekit-autocomplete__avatar { background: var(--_line); }
 .bridgekit-autocomplete__words { flex: 1; min-width: 0; }
 .bridgekit-autocomplete__name, .bridgekit-autocomplete__subtitle { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bridgekit-autocomplete__subtitle { color: var(--_muted); font-size: 13px; }

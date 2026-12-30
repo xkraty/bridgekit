@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   get "components/:id/next", to: "components#next", as: :next_component
 
   # What the demo pages post to.
+  get "people", to: "demo#people", as: :people
   post "echo", to: "demo#echo", as: :echo
   post "uploads", to: "demo#upload", as: :uploads
   get "files/sample.pdf", to: "demo#sample_pdf", as: :sample_pdf
