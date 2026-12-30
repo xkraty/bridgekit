@@ -64,6 +64,7 @@ public enum Bridgekit {
         TabBadgeComponent.self,
         SectionIndexComponent.self,
         SwipeGestureComponent.self,
+        DayPagerComponent.self,
         StripeLinkComponent.self
     ]
 

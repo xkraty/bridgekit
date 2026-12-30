@@ -42,6 +42,20 @@
     display: none !important;
   }
 
+  /* day-pager: the native days take the place of the page's own day, which
+     stays as a line of no height so its top can be measured. The page under
+     them is only the header, so it doesn't scroll. */
+  [data-bridge-components~="day-pager"] [data-bridgekit--day-pager-target~="page"] {
+    height: 0 !important;
+    min-height: 0 !important;
+    flex: none !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+  }
+  [data-bridge-components~="day-pager"]:has([data-bridgekit--day-pager-target~="page"]) {
+    overflow: hidden !important;
+  }
+
   /* The fab's and tab-action's wrappers hold the link the app styles, and
      search's the form; each lays out as if it stood alone. */
   [data-controller~="bridgekit--fab"],
@@ -112,6 +126,7 @@
   :root:not([data-bridge-components~="maps"]) [data-bridgekit-requires~="maps"],
   :root:not([data-bridge-components~="verify"]) [data-bridgekit-requires~="verify"],
   :root:not([data-bridge-components~="date-picker"]) [data-bridgekit-requires~="date-picker"],
+  :root:not([data-bridge-components~="day-pager"]) [data-bridgekit-requires~="day-pager"],
   :root:not([data-bridge-components~="shortcuts"]) [data-bridgekit-requires~="shortcuts"],
   :root:not([data-bridge-components~="app-update"]) [data-bridgekit-requires~="app-update"],
   :root:not([data-bridge-components~="section-index"]) [data-bridgekit-requires~="section-index"],

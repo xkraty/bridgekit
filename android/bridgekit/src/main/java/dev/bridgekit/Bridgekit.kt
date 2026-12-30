@@ -69,6 +69,7 @@ object Bridgekit {
         BridgeComponentFactory("subtitle", ::SubtitleComponent),
         BridgeComponentFactory("tab-badge", ::TabBadgeComponent),
         BridgeComponentFactory("section-index", ::SectionIndexComponent),
+        BridgeComponentFactory("day-pager", ::DayPagerComponent),
         BridgeComponentFactory("stripe-link", ::StripeLinkComponent)
     )
 
