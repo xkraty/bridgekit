@@ -41,9 +41,8 @@ export default class extends Controller {
     const { bridgekitPagerShown: shown } = this.frame?.dataset ?? {}
     const isPreview = document.documentElement.hasAttribute("data-turbo-preview")
     if (shown && shown !== location.href && !isPreview) history.replaceState(history.state, "", shown)
-    this.#mark()
+    if (!this.#resume()) this.#mark()
     if (window.scrollY === 0 && this.#startOf(this.page)) this.#start()
-    this.#resume()
   }
 
   disconnect() {
@@ -142,27 +141,34 @@ export default class extends Controller {
     else sessionStorage.setItem(key, shown)
   }
 
+  // Whether another page is on its way instead of this one.
   #resume() {
-    if (!this.frame || document.documentElement.hasAttribute("data-turbo-preview")) return
+    if (!this.frame || document.documentElement.hasAttribute("data-turbo-preview")) return false
 
     const asked = askedElsewhere(sessionStorage)
     if (asked) return this.#showInstead(asked)
-    if (this.frame.dataset.bridgekitPagerOpened) return
+    if (this.frame.dataset.bridgekitPagerOpened) return false
 
     const key = this.#keyFor(location.href)
     const shown = sessionStorage.getItem(key)
-    if (!shown) return
+    if (!shown) return false
     // Opened again from another screen: it starts over.
-    if (isLoaded) this.#showInstead(shown)
-    else sessionStorage.removeItem(key)
+    if (isLoaded) return this.#showInstead(shown)
+    sessionStorage.removeItem(key)
+    return false
   }
 
   // Of the page that came, nothing is seen before the other is there.
   #showInstead(url) {
     const { page } = this
     page.style.visibility = "hidden"
-    this.element.addEventListener("bridgekit--pager-web:failed", () => { page.style.visibility = "" }, { once: true })
+    this.element.addEventListener("bridgekit--pager-web:failed", () => {
+      page.style.visibility = ""
+      this.#mark()
+    }, { once: true })
+    this.#mark(this.frame, url)
     this.show(url, { still: true })
+    return true
   }
 
   #keyFor(url) {
@@ -170,12 +176,12 @@ export default class extends Controller {
   }
 
   // The links above that lead to the page that shows.
-  #mark(frame = this.frame) {
+  #mark(frame = this.frame, url = location.href) {
     if (!frame) return
 
     for (const link of document.querySelectorAll(`a[data-bridgekit-pager-show="${CSS.escape(frame.id)}"]`)) {
-      link.toggleAttribute("aria-current", link.href === location.href)
-      if (link.href === location.href) link.setAttribute("aria-current", "page")
+      link.toggleAttribute("aria-current", link.href === url)
+      if (link.href === url) link.setAttribute("aria-current", "page")
     }
   }
 

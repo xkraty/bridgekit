@@ -15,6 +15,7 @@ import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.graphics.drawable.DrawableCompat
+import androidx.lifecycle.Observer
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.MaterialColors
 import dev.hotwire.core.bridge.BridgeComponent
@@ -51,19 +52,17 @@ class TitleMenuComponent(
 
     private var shown: Picker? = null
     private var pageTitle: String? = null
+    private val titles = Observer<String> { title ->
+        pageTitle = title
+        shown?.title?.let { bridgeDelegate.destination.toolbarForNavigation()?.title = it }
+    }
     private var titleView: TextView? = null
     /** The toolbar "leading" un-centred, to centre again on remove. */
     private var uncentred: MaterialToolbar? = null
     private val page = ShownPage("bridgekit--title-menu")
 
     init {
-        val destination = bridgeDelegate.destination
-        // After every visit Hotwire puts the page's title back in the bar.
-        destination.fragmentViewModel.title.observe(destination.fragment) { title ->
-            pageTitle = title
-            shown?.title?.let { destination.toolbarForNavigation()?.title = it }
-        }
-        destination.checkAfterEachVisit(page, ::remove)
+        bridgeDelegate.destination.checkAfterEachVisit(page, ::remove)
     }
 
     override fun onReceive(message: Message) {
@@ -99,6 +98,19 @@ class TitleMenuComponent(
         titleView = title
         shown = picker
         page.shown(url)
+        keepTitle()
+    }
+
+    /**
+     * After every visit Hotwire puts the page's title in the bar. This has
+     * to come after it, and it watches anew each time the screen comes back.
+     */
+    private fun keepTitle() {
+        val destination = bridgeDelegate.destination
+        destination.fragmentViewModel.title.apply {
+            removeObserver(titles)
+            observe(destination.fragment, titles)
+        }
     }
 
     private fun open(anchor: View, picker: Picker) {
