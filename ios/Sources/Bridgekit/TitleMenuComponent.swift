@@ -26,7 +26,8 @@
 //  icons follow Bridgekit.icon(named:).
 //
 //  The page resends "connect" on every load and every change to the items,
-//  so showing the same menu twice is a no-op.
+//  so showing the same menu twice is a no-op, and other items under the same
+//  title change in the button that is there: an open menu stays open.
 //
 
 import HotwireNative
@@ -62,7 +63,14 @@ public final class TitleMenuComponent: BridgeComponent {
         let menu = TitleMenu.menu(for: picker.items) { [weak self] index in
             self?.reply(to: "connect", with: Selection(index: index))
         }
-        let button = TitleMenu.button(title: picker.title ?? viewController.title ?? "", menu: menu)
+        let title = picker.title ?? viewController.title ?? ""
+        if picker.placement == shown?.placement, let button = shownButton(of: navigationItem), button.accessibilityLabel == title {
+            TitleMenu.update(button, menu: menu)
+            shown = picker
+            return
+        }
+
+        let button = TitleMenu.button(title: title, menu: menu)
         let titleView: UIView = switch picker.placement {
         case .center: button
         case .leading: LeadingTitle(button: button)
@@ -70,6 +78,11 @@ public final class TitleMenuComponent: BridgeComponent {
         navigationItem.titleView = titleView
         self.titleView = titleView
         shown = picker
+    }
+
+    private func shownButton(of navigationItem: UINavigationItem) -> UIButton? {
+        guard let titleView, navigationItem.titleView === titleView else { return nil }
+        return (titleView as? LeadingTitle)?.button ?? titleView as? UIButton
     }
 
     private func remove() {
@@ -129,6 +142,12 @@ enum TitleMenu {
                 state: item.selected ? .on : .off
             ) { _ in onSelect(index) }
         })
+    }
+
+    /// Also in the menu that is open, if it is.
+    static func update(_ button: UIButton, menu: UIMenu) {
+        button.menu = menu
+        button.contextMenuInteraction?.updateVisibleMenu { _ in menu }
     }
 
     static func button(title: String, menu: UIMenu) -> UIButton {
