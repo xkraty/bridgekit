@@ -39,7 +39,8 @@
   <% pager.with_below label: people[index + 1], detail: "24 bookings", href: link.(day, people[index + 1]) if people[index + 1] %>
   <div class="card">
     <h2><%= day.strftime("%A %-d %B") %></h2>
-    <p><%= person %>'s day</p>
+    <p><%= person %>'s day, from the server at <%= Time.current.strftime("%H:%M:%S") %></p>
+    <button type="button" onclick="document.dispatchEvent(new CustomEvent('bridgekit--pager:refresh'))">Refresh, as a broadcast does</button>
     <p><%= day == today ? "Today" : "#{pluralize((day - today).to_i.abs, "day")} #{day > today ? "from now" : "ago"}" %></p>
   </div>
 

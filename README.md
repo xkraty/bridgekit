@@ -328,7 +328,9 @@ Swiping turns the page: only the pager's content moves, from the neighbour's
 URL, and the screen stays. Leave out `previous:` or `next:` at an end.
 Browsers get a link to either side. `pager.with_above` and `pager.with_below`
 add what pulling past the top or the bottom leads to, such as another person's
-same day.
+same day. A Turbo page refresh (`broadcasts_refreshes`) updates the page that
+shows and the ones the apps have ready beside it:
+[keeping pages current](docs/components/pager.md#keeping-pages-current).
 
 ### swipe
 
@@ -522,14 +524,14 @@ registers only some components.
 
 ## Install
 
-The examples use the tag `0.11.0`. Tags carry no `v`, so the JitPack version,
+The examples use the tag `0.19.0`. Tags carry no `v`, so the JitPack version,
 the SPM version and the gem's `VERSION` are the same string.
 
 ### Rails
 
 ```ruby
 # Gemfile
-gem "bridgekit", github: "xkraty/bridgekit", tag: "0.11.0"
+gem "bridgekit", github: "xkraty/bridgekit", tag: "0.19.0"
 ```
 
 The engine adds its pins to the app's importmap and its files to the asset
@@ -566,7 +568,7 @@ controller and helper), and adds the new ones on upgrade.
 ### iOS
 
 In Xcode: File › Add Package Dependencies…, `https://github.com/xkraty/bridgekit`,
-from `0.11.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
+from `0.19.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
 1.3.1. Then register bridgekit's components with the app's own:
 
 ```swift
@@ -617,7 +619,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.xkraty:bridgekit:0.11.0")
+    implementation("com.github.xkraty.bridgekit:bridgekit:0.19.0")
 }
 ```
 
@@ -664,7 +666,7 @@ activity to route a tapped shortcut, and `preview` brings its own
 reader and its code and document scanners, `androidx.credentials` with Google ID, and Play's
 in-app updates.
 
-Payments: `implementation("com.github.xkraty:bridgekit-stripe:<tag>")` as
+Payments: `implementation("com.github.xkraty.bridgekit:bridgekit-stripe:0.19.0")` as
 well, and register `*(Bridgekit.components + BridgekitStripe.components).toTypedArray()`.
 It brings Stripe's `paymentsheet` and `connect` (24.2.0) and declares the two
 invisible activities that host Stripe's screens.
@@ -684,12 +686,18 @@ beside `~/dev/agendyo`), without tagging:
 - **Android:** in the app's `settings.gradle.kts`,
 
   ```kotlin
-  includeBuild("../../bridgekit/android")
+  includeBuild("../../bridgekit/android") {
+      dependencySubstitution {
+          substitute(module("com.github.xkraty.bridgekit:bridgekit")).using(project(":bridgekit"))
+          substitute(module("com.github.xkraty.bridgekit:bridgekit-stripe")).using(project(":bridgekit-stripe"))
+      }
+  }
   ```
 
   (path from the app's Android project to bridgekit's `android/`). Gradle
-  substitutes the checkout for `com.github.xkraty:bridgekit` (and
-  `bridgekit-stripe`) whatever the version, so the dependency line stays as it is.
+  uses the checkout whatever the version, so the dependency line stays as it
+  is. The two are named because JitPack publishes them under the repository's
+  name, not under the group the build has.
 
 ### Demo app
 
@@ -733,7 +741,8 @@ iOS through `xcodebuild` as above (or open `Package.swift` in Xcode).
 
 Bump `VERSION`, `Bridgekit.version` in `ios/Sources/Bridgekit/Bridgekit.swift`
 and `Bridgekit.VERSION` in `android/bridgekit/src/main/java/dev/bridgekit/Bridgekit.kt`
-together (`test/version_test.rb` fails when they drift), then tag the commit
+together, and the tag in this file's install examples (`test/version_test.rb`
+fails when they drift), then tag the commit
 with the bare version.
 
 ## Roadmap

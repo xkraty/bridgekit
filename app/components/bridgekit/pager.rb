@@ -32,6 +32,9 @@ module Bridgekit
   #   <%= render Bridgekit::Pager.new(…) do |pager| %>
   #     <% pager.with_below label: "Luis", detail: "3 bookings", href: day_path(@day, person: luis) %>
   #
+  # When its records change, a Turbo page refresh (broadcasts_refreshes) loads
+  # the page that shows again, in place, and those the apps have ready.
+  #
   # Each page turned plays haptic: (nil for none) in the apps.
   class Pager < ViewComponent::Base
     CONTROLLER = "bridgekit--pager"
@@ -104,7 +107,8 @@ module Bridgekit
         # Inside a Segments frame that swipes, the swipe is the pager's.
         data = DataAttributes.merge({ swipe: "off" }.merge(@html_attributes[:data].to_h), controller: WEB_CONTROLLER)
         DataAttributes.merge(data, controller: CONTROLLER, haptic: @haptic&.to_s, position: @position, **pull_labels,
-                                   action: "#{WEB_CONTROLLER}:turning->#{CONTROLLER}#turning #{WEB_CONTROLLER}:failed->#{CONTROLLER}#failed")
+                                   action: "#{WEB_CONTROLLER}:turning->#{CONTROLLER}#turning #{WEB_CONTROLLER}:refreshing->#{CONTROLLER}#refreshing " \
+                                           "#{WEB_CONTROLLER}:failed->#{CONTROLLER}#failed")
       end
   end
 end

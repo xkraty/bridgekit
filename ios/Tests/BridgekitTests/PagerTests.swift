@@ -233,6 +233,33 @@ struct PagerTests {
         #expect(component.request?.next == "about:blank#12")
     }
 
+    @Test func aRefreshLoadsThePagesAheadAgain() async throws {
+        arrive(10)
+        let stage = try #require(component.stage)
+        try load(11, in: stage.after)
+        receive("refresh")
+        #expect(stage.after?.url?.absoluteString == "about:blank#11")
+        #expect(stage.after?.page == nil)
+
+        // During a swipe, once the page is still: until then the web asks
+        // the server itself.
+        try load(11, in: stage.after)
+        component.begin()
+        component.drag(to: -250)
+        receive("refresh")
+        #expect(stage.after?.page != nil)
+        component.letGo(at: -250, velocity: 0)
+        try await eventually { !bridge.replies.isEmpty }
+        #expect(asked == ["about:blank#11"])
+        #expect(bridge.replies.last?.jsonData.contains("html") == false)
+        try load(12, in: stage.after)
+        receive("disconnect")
+        arrive(11)
+        try await eventually { component.phase == .idle }
+        #expect(stage.after?.url?.absoluteString == "about:blank#12")
+        #expect(stage.after?.page == nil)
+    }
+
     @Test func aSwipeWaitsForAPageThatHasNotLoaded() throws {
         arrive(10)
         let stage = try #require(component.stage)

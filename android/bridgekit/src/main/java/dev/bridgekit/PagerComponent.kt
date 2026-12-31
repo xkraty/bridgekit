@@ -54,6 +54,7 @@ import kotlin.math.roundToInt
  *   "touch"      { turns, pulls, top, visible, at? }  a finger went down on the page
  *   "jump"       { visible }  the page is loading another by itself: a link
  *   "failed"     { leaving? }  the page asked for couldn't be loaded; or something else came, to be visited whole
+ *   "refresh"    {}  the pages may have changed: those loaded ahead are loaded again
  *   "disconnect" {}
  * Native → web, as the reply to "connect", when a swipe or a pull is let go:
  *   { direction: "previous" | "next" | "above" | "below" }  the web loads that page into its frame
@@ -113,6 +114,8 @@ class PagerComponent(
      */
     private var isWaiting = false
     private val stopWaiting = Runnable { askForPage(isLate = true) }
+    /** The pages loaded ahead may have changed since, and are loaded again once this one is still. */
+    private var isStale = false
     /** A page to show once this one is still. */
     private var asked: String? = null
 
@@ -163,6 +166,10 @@ class PagerComponent(
                     Phase.DRAGGING -> turn = turn?.copy(hasFailed = true)
                     else -> Unit
                 }
+            }
+            "refresh" -> {
+                isStale = true
+                if (phase == Phase.IDLE) loadNeighbours()
             }
             // The page being turned goes before the new one connects.
             "disconnect" -> if (turn == null && phase != Phase.JUMPING) remove()
@@ -266,7 +273,10 @@ class PagerComponent(
 
     /** [again]: also the ones that are already there. */
     private fun loadNeighbours(again: Boolean = true) {
-        request?.let { stage?.load(it, again) }
+        val request = request ?: return
+        val stage = stage ?: return
+        stage.load(request, again || isStale)
+        isStale = false
     }
 
     private fun mayBegin() = phase == Phase.IDLE && request != null && stage != null
@@ -339,7 +349,11 @@ class PagerComponent(
 
     private fun springBack() {
         phase = Phase.RETURNING
-        stage?.pullBack(webView) { if (phase == Phase.RETURNING) reset() }
+        stage?.pullBack(webView) {
+            if (phase != Phase.RETURNING) return@pullBack
+            reset()
+            if (isStale) loadNeighbours()
+        }
     }
 
     private fun playHaptic(type: String) {
@@ -428,7 +442,9 @@ class PagerComponent(
             stage?.postDelayed(stopWaiting, Pager.LATE_MS)
             return
         }
-        val answer = if (request?.urls == true) PagerTurn(turn.direction, turn.url, stage?.html) else PagerTurn(turn.direction)
+        // The web asks the server itself for one that may have changed.
+        val html = if (isStale) null else stage?.html
+        val answer = if (request?.urls == true) PagerTurn(turn.direction, turn.url, html) else PagerTurn(turn.direction)
         replyTo("connect", Messages.json.encodeToString(PagerTurn.serializer(), answer))
     }
 

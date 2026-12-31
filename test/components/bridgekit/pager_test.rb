@@ -34,7 +34,7 @@ module Bridgekit
 
       pager = page.find("turbo-frame#week > .bridgekit-pager.calendar")
       assert_equal "bridgekit--pager bridgekit--pager-web clock", pager["data-controller"]
-      assert_equal "bridgekit--pager-web:turning->bridgekit--pager#turning bridgekit--pager-web:failed->bridgekit--pager#failed x->clock#y", pager["data-action"]
+      assert_equal "bridgekit--pager-web:turning->bridgekit--pager#turning bridgekit--pager-web:refreshing->bridgekit--pager#refreshing bridgekit--pager-web:failed->bridgekit--pager#failed x->clock#y", pager["data-action"]
     end
 
     test "each page plays a selection haptic, or another type, or none" do

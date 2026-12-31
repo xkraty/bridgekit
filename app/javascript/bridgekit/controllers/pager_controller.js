@@ -20,6 +20,7 @@
 //                the page never got the touch: one that stopped its scrolling
 //   "jump"       { visible }  the page itself is loading another: a link
 //   "failed"     { leaving }  the page asked for couldn't be loaded
+//   "refresh"    {}  the pages may have changed: those loaded ahead are loaded again
 //   "disconnect" {}
 // Native → web, as the reply to "connect", when a swipe or a pull is let go:
 //   { direction: "previous" | "next" | "above" | "below" }  clicks that link; bridgekit--pager-web
@@ -79,6 +80,10 @@ export default class extends BridgeComponent {
     // The page that shows, asked for again, only gets its new content.
     if (!this.swiped && !still && url !== location.href) this.send("jump", { visible: visibleTop(this.pageTarget) })
     this.swiped = false
+  }
+
+  refreshing() {
+    this.send("refresh")
   }
 
   failed({ detail } = {}) {
