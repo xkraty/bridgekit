@@ -86,6 +86,9 @@ Native → web:
 A missing or unknown `placement` is `"center"`, so a web half written for an
 older bridgekit, or a newer one, still gets a menu.
 
+Other items under the same title change in place: on iOS an open menu stays
+open and shows them, on Android it shows them the next time it opens.
+
 The native side shows a message it already shows as a no-op, so the resends
 cost nothing and never loop. `disconnect` restores the plain title, and only
 if the title view is still the component's own.

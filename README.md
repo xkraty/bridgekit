@@ -524,14 +524,14 @@ registers only some components.
 
 ## Install
 
-The examples use the tag `0.19.0`. Tags carry no `v`, so the JitPack version,
+The examples use the tag `0.19.1`. Tags carry no `v`, so the JitPack version,
 the SPM version and the gem's `VERSION` are the same string.
 
 ### Rails
 
 ```ruby
 # Gemfile
-gem "bridgekit", github: "xkraty/bridgekit", tag: "0.19.0"
+gem "bridgekit", github: "xkraty/bridgekit", tag: "0.19.1"
 ```
 
 The engine adds its pins to the app's importmap and its files to the asset
@@ -568,7 +568,7 @@ controller and helper), and adds the new ones on upgrade.
 ### iOS
 
 In Xcode: File › Add Package Dependencies…, `https://github.com/xkraty/bridgekit`,
-from `0.19.0`, product **Bridgekit**. It depends on `hotwire-native-ios` from
+from `0.19.1`, product **Bridgekit**. It depends on `hotwire-native-ios` from
 1.3.1. Then register bridgekit's components with the app's own:
 
 ```swift
@@ -619,7 +619,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.xkraty.bridgekit:bridgekit:0.19.0")
+    implementation("com.github.xkraty.bridgekit:bridgekit:0.19.1")
 }
 ```
 
@@ -666,7 +666,7 @@ activity to route a tapped shortcut, and `preview` brings its own
 reader and its code and document scanners, `androidx.credentials` with Google ID, and Play's
 in-app updates.
 
-Payments: `implementation("com.github.xkraty.bridgekit:bridgekit-stripe:0.19.0")` as
+Payments: `implementation("com.github.xkraty.bridgekit:bridgekit-stripe:0.19.1")` as
 well, and register `*(Bridgekit.components + BridgekitStripe.components).toTypedArray()`.
 It brings Stripe's `paymentsheet` and `connect` (24.2.0) and declares the two
 invisible activities that host Stripe's screens.

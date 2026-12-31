@@ -32,7 +32,22 @@ struct TitleMenuTests {
         #expect(screen.navigationItem.titleView === first)
     }
 
-    @Test func changedItemsRebuildTheButton() throws {
+    @Test(arguments: ["center", "leading"])
+    func otherItemsUnderTheSameTitleKeepTheButton(placement: String) throws {
+        let menu = { (detail: String) in
+            #"{"title":"Rita","placement":"\#(placement)","items":[{"title":"Rita","detail":"\#(detail)","selected":true}]}"#
+        }
+        component.didReceive(message: message("title-menu", "connect", menu("3 bookings")))
+        let first = try #require(screen.navigationItem.titleView)
+
+        component.didReceive(message: message("title-menu", "connect", menu("4 bookings")))
+
+        #expect(screen.navigationItem.titleView === first)
+        let button = try #require((first as? LeadingTitle)?.button ?? first as? UIButton)
+        #expect((button.menu?.children.first as? UIAction)?.subtitle == "4 bookings")
+    }
+
+    @Test func anotherTitleRebuildsTheButton() throws {
         component.didReceive(message: message("title-menu", "connect", people))
         let first = try #require(screen.navigationItem.titleView)
 
