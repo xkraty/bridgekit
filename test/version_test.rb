@@ -11,4 +11,11 @@ class VersionTest < ActiveSupport::TestCase
   test "the Android library carries the gem's version" do
     assert_includes File.read(File.join(ROOT, "android/bridgekit/src/main/java/dev/bridgekit/Bridgekit.kt")), %(VERSION = "#{Bridgekit::VERSION}")
   end
+
+  test "the README installs the gem's version" do
+    readme = File.read(File.join(ROOT, "README.md"))
+    tags = readme.scan(/tag(?:: "| `)(\d+\.\d+\.\d+)|from `(\d+\.\d+\.\d+)`, product|com\.github\.xkraty\.bridgekit:[\w-]+:(\d+\.\d+\.\d+)/).flatten.compact
+
+    assert_equal [ Bridgekit::VERSION ] * 5, tags
+  end
 end

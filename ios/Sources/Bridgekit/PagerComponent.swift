@@ -12,6 +12,7 @@
 //    "touch"      { turns, pulls, top, visible, at? }  a finger went down on the page
 //    "jump"       { visible }  the page is loading another by itself: a link
 //    "failed"     { leaving? }  the page asked for couldn't be loaded; or something else came, to be visited whole
+//    "refresh"    {}  the pages may have changed: those loaded ahead are loaded again
 //    "disconnect" {}
 //  Native → web, as the reply to "connect", when a swipe or a pull is let go:
 //    { direction: "previous" | "next" | "above" | "below" }  the web loads that page into its frame
@@ -80,6 +81,9 @@ public final class PagerComponent: BridgeComponent {
     /// The web isn't asked for a page that is still loading ahead: it would be
     /// the same request twice.
     private var waiting: Task<Void, Never>?
+    /// The pages loaded ahead may have changed since, and are loaded again
+    /// once this one is still.
+    private var isStale = false
     /// A page to show once this one is still.
     private var asked: URL?
     /// The page asked for turned out to have no pager, and is about to be
@@ -119,6 +123,9 @@ public final class PagerComponent: BridgeComponent {
             case .dragging: turn?.hasFailed = true
             default: break
             }
+        case "refresh":
+            isStale = true
+            if phase == .idle { loadNeighbours() }
         case "disconnect":
             // The page being turned goes before the new one connects.
             if turn == nil, phase != .jumping { remove() }
@@ -238,7 +245,8 @@ public final class PagerComponent: BridgeComponent {
     private func loadNeighbours(again: Bool = true) {
         guard let request, let stage, let webView, let view = viewController?.view else { return }
         stage.region = Pager.Region(page: webView.convert(webView.bounds, to: view), top: 0)
-        stage.load(request, again: again)
+        stage.load(request, again: again || isStale)
+        isStale = false
     }
 
     /// The page's data- attributes on <html>, which say what the app draws:
@@ -431,7 +439,9 @@ public final class PagerComponent: BridgeComponent {
             }
             return
         }
-        let answer = request.urls ? Pager.Turn(direction: turn.direction, url: turn.url, html: stage?.current?.page?.html)
+        // The web asks the server itself for one that may have changed.
+        let html = isStale ? nil : stage?.current?.page?.html
+        let answer = request.urls ? Pager.Turn(direction: turn.direction, url: turn.url, html: html)
                                   : Pager.Turn(direction: turn.direction)
         reply(to: "connect", with: answer)
     }

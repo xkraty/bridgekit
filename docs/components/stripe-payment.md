@@ -169,7 +169,7 @@ Hotwire.registerBridgeComponents(Bridgekit.components + BridgekitStripe.componen
 **Android:**
 
 ```kotlin
-implementation("com.github.xkraty:bridgekit-stripe:<tag>")  // brings com.stripe:paymentsheet and connect 24.2.0
+implementation("com.github.xkraty.bridgekit:bridgekit-stripe:<tag>")  // brings com.stripe:paymentsheet and connect 24.2.0
 
 Hotwire.registerBridgeComponents(*(Bridgekit.components + BridgekitStripe.components).toTypedArray())
 ```

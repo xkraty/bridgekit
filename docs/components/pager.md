@@ -128,6 +128,50 @@ bubbles from the frame once the new page is in, with `{ url, label }`.
 If the answer has no pager with that `id:` (a sign-in page, an error), it is
 shown whole. If the request fails, the page slides back.
 
+## Keeping pages current
+
+The apps have the neighbours ready before anyone swipes to them, so what they
+show can be from a while ago. The page that shows is loaded again by itself,
+and with it the ones ahead, when it is from more than 30 seconds ago and
+
+- a swipe or a link turned to it,
+- the screen came back to it, or
+- the app or the browser's tab was away and is back.
+
+Only what changed in it changes on screen (a morph): the scroll position and
+the page's controllers stay.
+
+To see somebody else's change as it happens, broadcast a Turbo page refresh,
+as for any other page. The hidden pages are updated too:
+
+```ruby
+class Appointment < ApplicationRecord
+  belongs_to :calendar
+  broadcasts_refreshes_to :calendar
+end
+```
+
+```erb
+<%# Outside the pager, for all its pages. Not in the hidden ones: each would hold a connection of its own. %>
+<%= turbo_stream_from @calendar unless request.headers["X-Sec-Purpose"] == "prefetch" %>
+```
+
+On a page with a pager such a refresh is the pager's alone: its frame is
+loaded again from the page's current URL, not the whole page. For what is
+above it, listen for `bridgekit--pager-web:change`, which is sent then too, or
+send a Turbo Stream with the frame. A page's own JavaScript asks for the same
+with
+
+```js
+document.dispatchEvent(new CustomEvent("bridgekit--pager:refresh"))
+```
+
+The page isn't touched while the cursor is in one of its fields, one has been
+changed, or a `<dialog>` in it is open; it is loaded again the next time it is
+turned or gone back to. Mark anything else that must keep its state, such as
+an open `<details>`, with an `id` and `data-turbo-permanent`. A page that
+can't be loaded again stays as it is.
+
 ## One screen for all its pages
 
 A form that saves and redirects to a day, a notification, or a link in the
@@ -207,8 +251,9 @@ visually hidden in the apps.
 A page opened loads the two beside it as whole pages, and the one after the
 next, so four requests instead of one. A swipe then makes one more, to stay
 that far ahead: the page it turned to is there already, with the one it came
-from. It is shown as it was when it was loaded ahead; a page that comes again
-(pull to refresh, going back to the screen, a visit) loads both sides anew.
+from. A page that comes again (pull to refresh, going back to the screen, a
+visit) loads both sides anew. A [refresh](#keeping-pages-current) is up to four
+more: the page and those ahead.
 The ones made ahead carry `X-Sec-Purpose: prefetch`, the header Turbo sends
 for its own.
 Skip what only a person's visit should do (marking as read, counting views):
@@ -234,6 +279,7 @@ Web → native:
 | `touch` | `{ turns: boolean, pulls: boolean, top: number, visible: number, at: { value, y, past } \| null }`, for every finger that goes down, in CSS px: whether a drag sideways from there may turn the page, and one up or down pull it past its end; where the pager starts from the top of the document, and where it starts showing on screen, under a sticky header; and the marked row there, with how much of it is above that. iOS asks for it, with a `bridgekit--pager:touch` event, when the page never got the touch because it stopped its scrolling |
 | `jump` | `{ visible: number }`: the page is loading another by itself, from a link. A `connect` or `failed` follows. |
 | `failed` | `{ leaving: boolean }`: the page asked for couldn't be loaded, or, when `leaving`, something with no pager came instead and is about to be visited |
+| `refresh` | `{}`: what the pages say may have changed. The app loads those ahead again, once the page is still, and until then sends no `html` with a swipe. Apps from before it ignore it. |
 | `disconnect` | `{}` |
 
 `urls: true` says that the page takes a `url` with a swipe's `direction`. Apps

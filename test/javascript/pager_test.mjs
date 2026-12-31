@@ -1,7 +1,7 @@
 // node --test test/javascript/ — which drags turn a pager's page.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { askedElsewhere, isPlainClick, mayPull, mayTurn, pagerSource, rowShown, scrollToRow, touchPayload, visibleTop } from "../../app/javascript/bridgekit/helpers/pager.js"
+import { askedElsewhere, isInUse, isOld, isPlainClick, loadedAt, mayPull, mayTurn, pagerSource, rowShown, scrollToRow, touchPayload, visibleTop } from "../../app/javascript/bridgekit/helpers/pager.js"
 
 // Just enough of an element: a parent chain, a box, and a class to ignore.
 function element({ parent = null, ignored = false, scrollWidth = 100, overflowX = "visible", scrollHeight = 100, overflowY = "visible", top = 0, bottom = top, rows = [] } = {}) {
@@ -105,8 +105,37 @@ test("a page asked for elsewhere is taken once, unless it was long ago", () => {
 
 test("a page loaded ahead gives the pager's frame as it came, or nothing without one", () => {
   const pager = { closest: name => name === "turbo-frame" ? { outerHTML: "<turbo-frame>…</turbo-frame>" } : null }
-  assert.equal(pagerSource({ querySelector: () => pager }), "<turbo-frame>…</turbo-frame>")
+  const html = pagerSource({ querySelector: () => pager }, 1000)
+  assert.equal(html, '<turbo-frame data-bridgekit-pager-loaded="1000">…</turbo-frame>')
+  assert.equal(loadedAt(html, 5000), 1000)
   assert.equal(pagerSource({ querySelector: () => ({ closest: () => null }) }), null)
   assert.equal(pagerSource({ querySelector: () => null }), null)
   assert.equal(pagerSource(undefined), null)
+})
+
+test("a page that comes from the server now is from now, and old after 30 seconds", () => {
+  assert.equal(loadedAt(null, 5000), 5000)
+  // From an app or a web half that doesn't say when.
+  assert.equal(loadedAt("<turbo-frame>…</turbo-frame>", 5000), 5000)
+  assert.equal(isOld(5000, 35_000), false)
+  assert.equal(isOld(5000, 35_001), true)
+  assert.equal(isOld(0), true)
+})
+
+test("a page is in use with the cursor in a field, a changed one or an open dialog", () => {
+  const inUse = (fields, { activeElement = null, dialog = null } = {}) =>
+    isInUse({ querySelector: () => dialog, querySelectorAll: () => fields }, { activeElement })
+  const text = { type: "text", value: "Ana", defaultValue: "Ana" }
+
+  assert.equal(inUse([ text, { type: "hidden", value: "1", defaultValue: "" } ]), false)
+  assert.equal(inUse([ { type: "range", value: "50", defaultValue: "" } ]), false)
+  assert.equal(inUse([ text ], { activeElement: text }), true)
+  assert.equal(inUse([ { ...text, value: "Luis" } ]), true)
+  assert.equal(inUse([ { type: "checkbox", checked: true, defaultChecked: false } ]), true)
+  assert.equal(inUse([], { dialog: {} }), true)
+
+  const select = (...options) => ({ type: "select-one", options: options.map(([ selected, defaultSelected ]) => ({ selected, defaultSelected })) })
+  // The browser picks the first when the page picks none.
+  assert.equal(inUse([ select([ true, false ], [ false, false ]) ]), false)
+  assert.equal(inUse([ select([ true, false ], [ false, true ]) ]), true)
 })

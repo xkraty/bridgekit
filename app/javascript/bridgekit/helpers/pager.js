@@ -103,9 +103,39 @@ export function pageColor(root = globalThis.document) {
 }
 
 // The pager's frame as the server sent it, before anything on the page has
-// touched it, for the app to hand to the page that turns to it. null without one.
-export function pagerSource(root) {
-  return root?.querySelector?.(".bridgekit-pager")?.closest("turbo-frame")?.outerHTML ?? null
+// touched it, for the app to hand to the page that turns to it, with the time
+// on it. null without one.
+export function pagerSource(root, now = Date.now()) {
+  const html = root?.querySelector?.(".bridgekit-pager")?.closest("turbo-frame")?.outerHTML
+  return html?.replace("<turbo-frame", `<turbo-frame data-bridgekit-pager-loaded="${now}"`) ?? null
+}
+
+// When the server sent that frame; now, for one that comes from it this moment.
+export function loadedAt(html, now = Date.now()) {
+  return Number(html?.match(/^<turbo-frame data-bridgekit-pager-loaded="(\d+)"/)?.[1] ?? now)
+}
+
+// Whether a page loaded then may have changed since.
+export function isOld(loadedAt, now = Date.now()) {
+  return now - loadedAt > 30_000
+}
+
+// Whether new content would take away what somebody is doing in the page: a
+// field with the cursor in it or changed, an open dialog.
+export function isInUse(page, root = globalThis.document) {
+  const fields = [ ...page.querySelectorAll("input, textarea, select") ]
+  return page.querySelector("dialog[open]") !== null || fields.some(field => field === root.activeElement || isChanged(field))
+}
+
+function isChanged(field) {
+  if (field.type === "hidden") return false
+  if (field.type === "checkbox" || field.type === "radio") return field.checked !== field.defaultChecked
+  // These have a value of the browser's when the page gives none.
+  if ((field.type === "range" || field.type === "color") && !field.defaultValue) return false
+  if (!field.options) return field.value !== field.defaultValue
+
+  const options = [ ...field.options ]
+  return options.some(option => option.defaultSelected) && options.some(option => option.selected !== option.defaultSelected)
 }
 
 // A click that asks for a new tab or a download is the browser's.
