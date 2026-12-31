@@ -252,8 +252,10 @@ A page opened loads the two beside it as whole pages, and the one after the
 next, so four requests instead of one. A swipe then makes one more, to stay
 that far ahead: the page it turned to is there already, with the one it came
 from. A page that comes again (pull to refresh, going back to the screen, a
-visit) loads both sides anew. A [refresh](#keeping-pages-current) is up to four
-more: the page and those ahead.
+visit) loads both sides anew. The first swipe after
+that makes two, as the page it leaves was never loaded ahead. A
+[refresh](#keeping-pages-current) is up to four more, the page and those
+ahead, so a swipe to a page from more than 30 seconds ago can make six.
 The ones made ahead carry `X-Sec-Purpose: prefetch`, the header Turbo sends
 for its own.
 Skip what only a person's visit should do (marking as read, counting views):
